@@ -211,7 +211,7 @@ export function requestRender() {
 export function updateDesktopAndMobileNavHighlights() {
   if (!Core) return;
   const { currentRoute, currentMarketSubTab, activeTabName } = Core.state;
-  const isTorgActive = currentRoute === '/market' && ['privileges', 'art', 'garage', 'bazaar', 'realestate', 'cosmos'].includes(currentMarketSubTab);
+  const isTorgActive = currentRoute === '/market' && ['privileges', 'art', 'garage', 'realestate', 'cosmos'].includes(currentMarketSubTab);
   const isP2PAucActive = currentRoute === '/market' && currentMarketSubTab === 'p2pauction';
   const isExchangeActive = currentRoute === '/market' && currentMarketSubTab === 'exchange';
 
@@ -1437,11 +1437,6 @@ export function renderCasinoClubView() {
     dailyProfEl.innerText = `${formatBaity(dailyVal)} / ${formatBaity(POLYGON_DAILY_EARN_LIMIT)}`;
   }
 
-  const limText = document.getElementById('clubMinMaxBetText');
-  const limBadge = document.getElementById('clubBetLimitsBadge');
-  if (limText) limText.innerText = `${formatBaity(cSet.minBet || 10)} – ${formatBaity(cSet.maxBet || 50000)}`;
-  if (limBadge) limBadge.innerText = `Мин: ${formatBaity(cSet.minBet || 10)} | Макс: ${formatBaity(cSet.maxBet || 50000)}`;
-
   const boosters = u.polygonBoosters || {};
   const shCount = Number(boosters.shield || 0);
   const rdCount = Number(boosters.radar || 0);
@@ -1453,6 +1448,19 @@ export function renderCasinoClubView() {
 
   const shSt = document.getElementById('minesShieldStatusTxt');
   if (shSt) shSt.innerText = `в запасе: ${shCount}`;
+
+  const radarBtn = document.getElementById('minesUseRadarBtn');
+  if (radarBtn) {
+    radarBtn.disabled = !Core.minesState.active || Core.minesState.busy || rdCount <= 0;
+    radarBtn.innerText = `📡 Радар (${rdCount})`;
+  }
+
+  if (Core.minesState.active) return;
+
+  const limText = document.getElementById('clubMinMaxBetText');
+  const limBadge = document.getElementById('clubBetLimitsBadge');
+  if (limText) limText.innerText = `${formatBaity(cSet.minBet || 10)} – ${formatBaity(cSet.maxBet || 50000)}`;
+  if (limBadge) limBadge.innerText = `Мин: ${formatBaity(cSet.minBet || 10)} | Макс: ${formatBaity(cSet.maxBet || 50000)}`;
 
   const pSh = document.getElementById('boosterPriceShieldLbl');
   const pRd = document.getElementById('boosterPriceRadarLbl');
@@ -1466,7 +1474,9 @@ export function renderCasinoClubView() {
     activeWrap.classList.toggle('hidden', !cSet.enabled);
   }
 
-  renderMinesBoard();
+  if (!Core.minesState.active) {
+    renderMinesBoard();
+  }
   renderSpaceMiningView();
 }
 
@@ -1745,10 +1755,12 @@ export function renderMarketView() {
   if (sub === 'privileges') renderPrivilegeShop();
   if (sub === 'art') renderLuxuryArtShop();
   if (sub === 'garage') renderLuxuryGarageShop();
-  if (sub === 'bazaar') renderMarketListings();
   if (sub === 'realestate') renderRealEstateShop();
   if (sub === 'cosmos') renderCosmicEmpireShop();
-  if (sub === 'p2pauction') renderP2PAuctionsView();
+  if (sub === 'p2pauction') {
+    if (Core.state.currentAuctionSubMode === 'direct') renderMarketListings();
+    else renderP2PAuctionsView();
+  }
 }
 
 export function updateTradeTotalCost() {
