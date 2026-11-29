@@ -185,6 +185,7 @@ export const state = {
   activeTabName: 'dashboard',
   currentRoute: '/',
   currentMarketSubTab: 'privileges',
+  currentAuctionSubMode: 'p2p',
   currentAdminSubTab: 'users',
   adminUserFilter: 'all',
   currentCasinoGame: 'mines',
@@ -944,6 +945,7 @@ export async function createCourtTransferRecord(sellerName, buyerName, category,
     seller: sellerName,
     buyer: buyerName,
     category,
+    assetCategory: String(category || extracted?.category || 'bazaar'),
     title: extracted.title || 'Актив Империи',
     level: Number(extracted.level || 1),
     condition: Number(extracted.condition ?? 100),
@@ -960,6 +962,49 @@ export async function createCourtTransferRecord(sellerName, buyerName, category,
     `⚖️ Переоформление в суде: «${extracted.title}»`,
     `Объект «${extracted.title}» (Ур.${extracted.level || 1}, сост. ${extracted.condition ?? 100}%) поступил в Императорский Суд на переоформление. Время процедуры: ${formatDurationHuman(durationMs)}. Все улучшения полностью сохранены!`
   );
+}
+
+async function restoreAuctionAssetToSeller(seller, category, assetKey, extracted) {
+  const sellerRef = db.ref(`bankData/users/${normalizeLogin(seller.username)}`);
+
+  if (category === 'business') {
+    const payload = extracted.payload || {};
+    await sellerRef.child(`businesses/${assetKey}`).set(cleanFirebaseObject({
+      typeId: payload.typeId,
+      level: Number(payload.level || 1),
+      condition: Number(payload.condition ?? 100),
+      lastCollected: Number(payload.lastCollected || 0),
+      openedAt: Number(payload.openedAt || getServerTime())
+    }));
+    return;
+  }
+
+  if (category === 'realestate') {
+    const ref = sellerRef.child(`realEstate/${assetKey}`);
+    const result = await ref.transaction(current => {
+      const restored = current && typeof current === 'object' ? { ...current } : {};
+      restored.count = Number(restored.count || 0) + 1;
+      restored.status = restored.status || extracted.payload?.status || 'active';
+      restored.prepEndsAt = Number(restored.prepEndsAt || extracted.payload?.prepEndsAt || 0);
+      restored.lastCollected = Number(restored.lastCollected || extracted.payload?.lastCollected || 0);
+      return restored;
+    });
+    if (!result.committed) throw new Error('Failed to restore real estate asset');
+    return;
+  }
+
+  const item = extracted.payload?.invItem;
+  if (!item) throw new Error('Extracted inventory item is unavailable');
+  const ref = sellerRef.child('inventory');
+  const result = await ref.transaction(current => {
+    const inventory = Array.isArray(current) ? current : [];
+    const itemId = item.instanceId || item.id;
+    if (itemId && inventory.some(existing => existing && (existing.instanceId === itemId || existing.id === itemId))) {
+      return inventory;
+    }
+    return [item, ...inventory];
+  });
+  if (!result.committed) throw new Error('Failed to restore inventory asset');
 }
 
 export async function respondToP2POffer(offerId, accept, btnEl = null) {
@@ -1035,7 +1080,8 @@ export async function submitCreateP2PAuction(e) {
     const aucRecord = cleanFirebaseObject({
       id: aucId,
       seller: u.username,
-      category,
+      category: String(category),
+      assetCategory: String(category),
       title: extracted.title || 'Актив',
       level: Number(extracted.level || 1),
       condition: Number(extracted.condition ?? 100),
@@ -1048,7 +1094,20 @@ export async function submitCreateP2PAuction(e) {
       status: 'active'
     });
 
-    await db.ref(`bankData/p2pAuctions/${aucId}`).set(aucRecord);
+    try {
+      await db.ref(`bankData/p2pAuctions/${aucId}`).set(aucRecord);
+    } catch (error) {
+      console.error('Failed to publish P2P auction', error);
+      try {
+        await restoreAuctionAssetToSeller(u, category, assetKey, extracted);
+        showToast('Ошибка публикации лота в базе данных. Актив возвращён.', 'error');
+      } catch (restoreError) {
+        console.error('Failed to restore asset after P2P auction publication failure', restoreError);
+        showToast('Ошибка публикации лота в базе данных. Актив возвращён.', 'error');
+        showToast('Не удалось автоматически вернуть актив. Обратитесь к администратору.', 'error');
+      }
+      return;
+    }
     closeCreateP2PAuctionModal();
     openMarketDirect('p2pauction');
     showToast(`🔨 Лот «${extracted.title}» успешно выставлен на 24-часовой Аукцион со стартом ${formatBaity(startPrice)}!`, 'success');
@@ -1067,26 +1126,65 @@ export async function placeBidOnP2PAuction(aucId, btnEl = null) {
     const bidAmt = parseInt(inp?.value || '0', 10);
     const minNext = auc.highestBidder ? Math.round(auc.currentBid * 1.05) : auc.startPrice;
 
-    if (!validPositiveAmount(bidAmt) || bidAmt < minNext) {
+    if (!validPositiveAmount(bidAmt) || bidAmt < minNext || bidAmt <= Number(auc.currentBid || 0)) {
       return showToast(`Минимальная ставка: ${formatBaity(minNext)}!`, 'error');
     }
     if ((u.balance || 0) < bidAmt) return showToast('Недостаточно Байти на балансе!', 'error');
 
-    const prevBidder = auc.highestBidder;
-    const prevAmt = Number(auc.currentBid || 0);
     const opId = newOperationId('P2PBID');
 
     if (!await atomicBalanceChange(u.username, -bidAmt, { requireFunds: true, operationId: opId })) return;
 
-    if (prevBidder && prevAmt > 0) {
-      await atomicBalanceChange(prevBidder, prevAmt, { operationId: `${opId}_REF` });
-      await addSystemMessage(prevBidder, `🔨 Ваша ставка на 24ч Аукционе перебита!`, `@${u.username} поставил ${formatBaity(bidAmt)} за лот «${auc.title}». Ваши ${formatBaity(prevAmt)} мгновенно возвращены на баланс.`);
+    let prevBidder = null;
+    let prevAmt = 0;
+    let rejectedBid = false;
+    let endedAuction = false;
+    let invalidAuction = false;
+    let minTransactionBid = minNext;
+    let txRes;
+    try {
+      txRes = await runTransaction(`bankData/p2pAuctions/${aucId}`, current => {
+        if (!current || current.status !== 'active') {
+          invalidAuction = true;
+          return;
+        }
+        if (Number(current.endsAtMs || 0) <= getServerTime()) {
+          endedAuction = true;
+          return;
+        }
+
+        const currentBid = Number(current.currentBid || 0);
+        minTransactionBid = current.highestBidder ? Math.round(currentBid * 1.05) : Number(current.startPrice || 0);
+        if (bidAmt < minTransactionBid || bidAmt <= currentBid) {
+          rejectedBid = true;
+          return;
+        }
+
+        prevBidder = current.highestBidder || null;
+        prevAmt = currentBid;
+        return { ...current, currentBid: bidAmt, highestBidder: u.username };
+      });
+    } catch (error) {
+      const refunded = await atomicBalanceChange(u.username, bidAmt, { operationId: `${opId}_REFUND_NEW` });
+      console.error('Failed to update P2P auction bid', error);
+      if (!refunded) return showToast('Ошибка обновления аукциона, возврат средств не прошёл. Обратитесь к администратору.', 'error');
+      return showToast('Не удалось обновить аукцион. Средства возвращены.', 'error');
     }
 
-    await db.ref(`bankData/p2pAuctions/${aucId}`).update({
-      currentBid: bidAmt,
-      highestBidder: u.username
-    });
+    if (!txRes.committed) {
+      const refunded = await atomicBalanceChange(u.username, bidAmt, { operationId: `${opId}_REFUND_NEW` });
+      if (!refunded) return showToast('Ставка не принята; возврат средств не прошёл. Обратитесь к администратору.', 'error');
+      if (endedAuction) return showToast('Время аукциона истекло!', 'info');
+      if (invalidAuction) return showToast('Лот больше не активен!', 'info');
+      if (rejectedBid) return showToast(`Ставка уже перебита. Минимальная ставка: ${formatBaity(minTransactionBid)}!`, 'error');
+      return showToast('Не удалось принять ставку. Средства возвращены.', 'error');
+    }
+
+    if (prevBidder && prevAmt > 0) {
+      const refundedPrevBid = await atomicBalanceChange(prevBidder, prevAmt, { operationId: `${opId}_REFUND_PREV` });
+      if (!refundedPrevBid) return showToast('Ставка принята, но возврат предыдущей ставки не прошёл. Обратитесь к администратору.', 'error');
+      await addSystemMessage(prevBidder, `🔨 Ваша ставка на 24ч Аукционе перебита!`, `@${u.username} поставил ${formatBaity(bidAmt)} за лот «${auc.title}». Ваши ${formatBaity(prevAmt)} мгновенно возвращены на баланс.`);
+    }
 
     showToast(`🔨 Ставка ${formatBaity(bidAmt)} на лот «${auc.title}» принята!`, 'success');
   });
@@ -1856,11 +1954,11 @@ export async function startMinesGame(btnEl = null) {
       }
 
       gameStartTime = getServerTime();
-      minesState = {
+      Object.assign(minesState, {
         active: true, bet, minesCount, minePositions: positions,
         revealed: [], defusedMines: [], hasShield: hasShieldForRound,
         multiplier: 1.0, busy: false, startedAtServerMs: gameStartTime
-      };
+      });
       renderCasinoClubView();
       showToast(`Миссия начата! Пакет: ${formatBaity(bet)}${hasShieldForRound ? ' (🛡️ Щит активен)' : ''}`, 'info');
     } finally {
@@ -2235,8 +2333,13 @@ export function navigateTab(tabName) {
 }
 
 export function switchMarketSubTab(sub) {
+  if (sub === 'bazaar') {
+    switchMarketSubTab('p2pauction');
+    switchAuctionSubMode('direct');
+    return;
+  }
   state.currentMarketSubTab = sub;
-  ['exchange', 'privileges', 'art', 'garage', 'bazaar', 'realestate', 'cosmos', 'p2pauction'].forEach(k => {
+  ['exchange', 'privileges', 'art', 'garage', 'realestate', 'cosmos', 'p2pauction'].forEach(k => {
     const view = document.getElementById(`mktSubView-${k}`);
     const btn = document.getElementById(`mktSubBtn-${k}`);
     if (view) view.classList.toggle('hidden', k !== sub);
@@ -2253,10 +2356,26 @@ export function switchMarketSubTab(sub) {
   } else if (sub === 'privileges') renderPrivilegeShop();
   else if (sub === 'art') renderLuxuryArtShop();
   else if (sub === 'garage') renderLuxuryGarageShop();
-  else if (sub === 'bazaar') renderMarketListings();
   else if (sub === 'realestate') renderRealEstateShop();
   else if (sub === 'cosmos') renderCosmicEmpireShop();
-  else if (sub === 'p2pauction') renderP2PAuctionsView();
+  else if (sub === 'p2pauction') switchAuctionSubMode(state.currentAuctionSubMode);
+}
+
+export function switchAuctionSubMode(mode) {
+  state.currentAuctionSubMode = mode === 'direct' ? 'direct' : 'p2p';
+  ['p2p', 'direct'].forEach(key => {
+    const active = key === state.currentAuctionSubMode;
+    const view = document.getElementById(`auctionSubView-${key}`);
+    const btn = document.getElementById(`auctionSubModeBtn-${key}`);
+    if (view) view.classList.toggle('hidden', !active);
+    if (btn) {
+      btn.className = active
+        ? 'tap-btn px-3 py-2 rounded-xl text-[10px] sm:text-xs font-royal font-bold uppercase bg-bank-gold text-black shadow-md transition-all'
+        : 'tap-btn px-3 py-2 rounded-xl text-[10px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-bank-gold border border-bank-gold/40 hover:bg-bank-card transition-all';
+    }
+  });
+  if (state.currentAuctionSubMode === 'direct') renderMarketListings();
+  else renderP2PAuctionsView();
 }
 
 export function switchAdminTab(tabKey) {
@@ -5201,7 +5320,7 @@ const CoreExport = {
   guardDemoReadOnly, isCurrentUserOwner, isCurrentUserAdmin, isCurrentUserSuperAdmin,
   getEffectiveTaxPercent, getBusinessCatalog, getUnreadMessagesCount,
   checkAndFinalizeCompletedUpgrades, getUserPolygonDailyEarned, clickMinesTile,
-  switchMarketSubTab, openPlayerPublicProfileModal, openBanknoteModal,
+  switchMarketSubTab, switchAuctionSubMode, openPlayerPublicProfileModal, openBanknoteModal,
   performLazyTelegraphCleanup, renderAdminUsersCompactCards, populateAdminShopPriceEditor,
   renderTreasuryCardDesigns, populateCalibrationForm, renderAdminLoansList,
   renderAdminBusinessConfigInputs, renderAdminTopMagnates, populateAdminCasinoForm,
@@ -5309,14 +5428,14 @@ db.ref('bankData/transactions').limitToLast(150).on('value', (snap) => {
   if (state.currentRoute === '/admin') renderAdminTransactionsTable();
 });
 
-db.ref('bankData/mailBox').on('value', (snap) => {
+db.ref('bankData/mailBox').limitToLast(100).on('value', (snap) => {
   appData.mailBox = snap.val() || {};
   performLazyTelegraphCleanup();
   if (state.activeTabName === 'mail' && state.currentRoute === '/') renderMailView();
   if (state.currentRoute === '/admin' && state.currentAdminSubTab === 'casino') renderAdminAllMailsView();
 });
 
-db.ref('bankData/messages').on('value', (snap) => {
+db.ref('bankData/messages').limitToLast(100).on('value', (snap) => {
   const val = snap.val() || {};
   appData.messages = Object.entries(val).map(([k, item]) => ({ ...item, _dbKey: k })).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
   renderNavBarRight();
@@ -5438,7 +5557,7 @@ setInterval(() => { runDeviceTaxAndCarWearCycle(); }, 15000);
 
 // Глобальный проброс ВСЕХ функций в window для работы HTML onclick/onsubmit/oninput
 Object.assign(window, {
-  navigateRoute, navigateTab, openMarketDirect, switchMarketSubTab, switchAdminTab,
+  navigateRoute, navigateTab, openMarketDirect, switchMarketSubTab, switchAuctionSubMode, switchAdminTab,
   togglePhoneShellMode, toggleQuickAutoConvert, enterDemoMode, exitDemoModeToLogin,
   setAuthMode, processAuthForm, updateAuthPasswordStrength, updateSettingsPasswordStrength,
   togglePassVisibility, toggleProxySection, executeTransfer, stylizeTransferCommentAI,
