@@ -28,6 +28,9 @@ import {
   CARD_THEMES,
   normalizeLogin,
   escapeHtml,
+  sanitizeImageUrl,
+  escapeJsAttr,
+  sanitizeFaIcon,
   formatBaity as rawFormatBaity,
   formatDurationHuman,
   formatCountdownHMS,
@@ -178,8 +181,8 @@ export function renderBankEmblem() {
   const previewSmall = document.getElementById('currentEmblemPreviewSmall');
   if (!container) return;
   const defaultSvg = `<svg viewBox="0 0 100 100" class="w-full h-full"><circle cx="50" cy="50" r="46" fill="#091f16" stroke="#e6c875" stroke-width="2"/><circle cx="50" cy="50" r="38" fill="none" stroke="#10b981" stroke-width="1.5" stroke-dasharray="3,3"/><rect x="36" y="36" width="28" height="28" rx="6" fill="#05140d" stroke="#ffd700" stroke-width="2"/><text x="50" y="56" font-family="'Cinzel', serif" font-size="20" font-weight="900" fill="#e6c875" text-anchor="middle">฿</text></svg>`;
-  const currentImg = Core?.appData?.settings?.appIcon || Core?.appData?.bankEmblemImage || localStorage.getItem('mirobyte_cached_emblem');
-  container.innerHTML = currentImg ? `<img src="${currentImg}" class="w-full h-full object-cover">` : defaultSvg;
+  const currentImg = sanitizeImageUrl(Core?.appData?.settings?.appIcon || Core?.appData?.bankEmblemImage || localStorage.getItem('mirobyte_cached_emblem'));
+  container.innerHTML = currentImg ? `<img src="${escapeHtml(currentImg)}" class="w-full h-full object-cover">` : defaultSvg;
   if (previewSmall) previewSmall.innerHTML = container.innerHTML;
 }
 
@@ -187,8 +190,9 @@ export function applyCardThemeToDOM(themeKey, cardBgImage) {
   const card = document.getElementById('citizenMainCard');
   if (!card) return;
   Object.values(CARD_THEMES).forEach(cls => cls.split(' ').forEach(c => card.classList.remove(c)));
-  if (cardBgImage) {
-    card.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.7)), url(${cardBgImage})`;
+  const safeBgImage = sanitizeImageUrl(cardBgImage);
+  if (safeBgImage) {
+    card.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.7)), url("${safeBgImage.replace(/["'\\)]/g, '')}")`;
   } else {
     card.style.backgroundImage = '';
     (CARD_THEMES[themeKey] || CARD_THEMES.emerald).split(' ').forEach(c => card.classList.add(c));
@@ -426,7 +430,8 @@ export function renderNavBarRight() {
 
   const isAdmin = Core.isCurrentUserAdmin() || Core.isCurrentUserSuperAdmin();
   const unread = Core.getUnreadMessagesCount(u.username);
-  const avatarHtml = u.avatar ? `<img src="${u.avatar}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-xs text-bank-gold"></i>`;
+  const avatarUrl = sanitizeImageUrl(u.avatar);
+  const avatarHtml = avatarUrl ? `<img src="${escapeHtml(avatarUrl)}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-xs text-bank-gold"></i>`;
   const frameClass = getAvatarFrameClass(u.avatarFrame);
   const cornerEmoji = getAvatarFrameCornerEmoji(u.avatarFrame);
 
@@ -512,8 +517,8 @@ export function renderDashboard(u) {
 
   if (avatarContainer) {
     avatarContainer.className = `w-10 h-10 sm:w-14 sm:h-14 rounded-xl sm:rounded-2xl ${frameClass} overflow-hidden bg-black flex items-center justify-center shadow-lg cursor-pointer transition-all relative group flex-shrink-0`;
-    avatarContainer.innerHTML = u.avatar
-      ? `<img src="${u.avatar}" class="w-full h-full object-cover"><div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs"><i class="fa-solid fa-gear"></i></div>`
+    avatarContainer.innerHTML = sanitizeImageUrl(u.avatar)
+      ? `<img src="${escapeHtml(sanitizeImageUrl(u.avatar))}" class="w-full h-full object-cover"><div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs"><i class="fa-solid fa-gear"></i></div>`
       : `<i class="fa-solid fa-user-astronaut text-base sm:text-2xl text-bank-gold"></i><div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center transition-opacity text-white text-xs"><i class="fa-solid fa-gear"></i></div>`;
   }
 
@@ -617,7 +622,7 @@ export function renderPlayerAnalyticsDashboard(u) {
       return `
         <div class="space-y-0.5">
           <div class="flex items-center justify-between text-[11px]">
-            <span class="text-emerald-100 flex items-center gap-1.5"><i class="fa-solid ${item.icon} text-[10px] text-emerald-400"></i>${item.label}</span>
+            <span class="text-emerald-100 flex items-center gap-1.5"><i class="fa-solid ${sanitizeFaIcon(item.icon)} text-[10px] text-emerald-400"></i>${item.label}</span>
             <span class="font-mono font-bold text-emerald-300">+${formatBaity(item.val)} <span class="text-[9px] text-emerald-500">(${pct}%)</span></span>
           </div>
           <div class="h-1.5 w-full bg-black rounded-full overflow-hidden">
@@ -635,7 +640,7 @@ export function renderPlayerAnalyticsDashboard(u) {
       return `
         <div class="space-y-0.5">
           <div class="flex items-center justify-between text-[11px]">
-            <span class="text-emerald-100 flex items-center gap-1.5"><i class="fa-solid ${item.icon} text-[10px] text-rose-400"></i>${item.label}</span>
+            <span class="text-emerald-100 flex items-center gap-1.5"><i class="fa-solid ${sanitizeFaIcon(item.icon)} text-[10px] text-rose-400"></i>${item.label}</span>
             <span class="font-mono font-bold text-rose-300">-${formatBaity(item.val)} <span class="text-[9px] text-rose-400/70">(${pct}%)</span></span>
           </div>
           <div class="h-1.5 w-full bg-black rounded-full overflow-hidden">
@@ -849,10 +854,10 @@ export function renderP2PAuctionSelectableItems() {
   grid.innerHTML = filtered.map(it => {
     const isSel = it.val === p2pSelectedOptionVal;
     return `
-      <div onclick="selectP2PAuctionCardItem('${escapeHtml(it.val)}', ${it.recommendedPrice})" class="cursor-pointer p-2.5 rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${isSel ? 'bg-bank-card border-2 border-bank-gold shadow-[0_0_15px_rgba(230,200,117,0.3)]' : 'bg-bank-darkest/90 border-bank-border hover:border-bank-gold/50'}">
+      <div onclick="selectP2PAuctionCardItem('${escapeJsAttr(it.val)}', ${it.recommendedPrice})" class="cursor-pointer p-2.5 rounded-2xl border transition-all flex items-center justify-between gap-2.5 ${isSel ? 'bg-bank-card border-2 border-bank-gold shadow-[0_0_15px_rgba(230,200,117,0.3)]' : 'bg-bank-darkest/90 border-bank-border hover:border-bank-gold/50'}">
         <div class="flex items-center gap-2.5 min-w-0">
           <div class="w-9 h-9 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center flex-shrink-0 overflow-hidden">
-            ${it.image ? `<img src="${it.image}" class="w-full h-full object-cover">` : `<i class="fa-solid ${it.icon} text-xs"></i>`}
+            ${sanitizeImageUrl(it.image) ? `<img src="${escapeHtml(sanitizeImageUrl(it.image))}" class="w-full h-full object-cover">` : `<i class="fa-solid ${sanitizeFaIcon(it.icon)} text-xs"></i>`}
           </div>
           <div class="min-w-0">
             <span class="text-[9px] font-mono text-amber-300 block truncate">${escapeHtml(it.badge)}</span>
@@ -941,7 +946,7 @@ export function renderP2PAuctionsView() {
         <div>
           <div class="flex items-center justify-between text-[10px] font-mono mb-1">
             <span class="px-2 py-0.5 rounded bg-rose-950 border border-rose-500/40 text-rose-300">⏱ Осталось: ${formatCountdownHMS(leftMs)}</span>
-            <span class="text-emerald-300 cursor-pointer hover:underline" onclick="openPlayerPublicProfileModal('${escapeHtml(auc.seller)}')">Продавец: @${escapeHtml(auc.seller)}</span>
+            <span class="text-emerald-300 cursor-pointer hover:underline" onclick="openPlayerPublicProfileModal('${escapeJsAttr(auc.seller)}')">Продавец: @${escapeHtml(auc.seller)}</span>
           </div>
           <h4 class="font-royal font-black text-sm sm:text-base text-white">${escapeHtml(auc.title)}</h4>
           <div class="text-[11px] text-emerald-300/85 mt-0.5">
@@ -1242,7 +1247,7 @@ export function renderBusinessesCatalog() {
         <div class="flex items-start justify-between gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
             <div onclick="openBusinessInspectorModal('${slotKey}')" class="cursor-pointer w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-bank-darkest border border-bank-gold/60 text-bank-gold flex items-center justify-center text-base sm:text-xl flex-shrink-0 shadow-md">
-              <i class="fa-solid ${cfg.icon}"></i>
+              <i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i>
             </div>
             <div class="min-w-0">
               <div class="flex items-center gap-1 flex-wrap">
@@ -1489,7 +1494,7 @@ export function renderMinesBoard(revealAll = false) {
   for (let idx = 0; idx < 25; idx++) {
     const isRev = minesState.revealed.includes(idx);
     const isDefused = minesState.defusedMines.includes(idx);
-    const isMine = minesState.minePositions.includes(idx);
+    const isMine = false;
     const btn = document.createElement('button');
     btn.type = 'button';
 
@@ -1501,9 +1506,6 @@ export function renderMinesBoard(revealAll = false) {
         ? 'w-full h-full rounded-xl bg-rose-900 border-2 border-rose-400 text-white flex items-center justify-center text-lg shadow-[0_0_15px_rgba(244,63,94,0.8)] animate-bounce'
         : 'w-full h-full rounded-xl bg-emerald-900/90 border-2 border-emerald-400 text-bank-gold flex items-center justify-center text-lg shadow-[0_0_12px_rgba(16,185,129,0.5)]';
       btn.innerHTML = isMine ? '💣' : '💎';
-    } else if (revealAll && isMine) {
-      btn.className = 'w-full h-full rounded-xl bg-rose-950/60 border border-rose-500/50 text-rose-300 flex items-center justify-center text-base opacity-80';
-      btn.innerHTML = '💣';
     } else {
       btn.className = `w-full h-full rounded-xl bg-bank-darkest hover:bg-bank-card border ${minesState.active ? 'border-emerald-500/50 hover:border-bank-gold cursor-pointer' : 'border-bank-border opacity-75'} flex items-center justify-center text-emerald-500/40 text-xs font-mono transition-all active:scale-95`;
       btn.innerHTML = '<i class="fa-solid fa-cube"></i>';
@@ -1514,7 +1516,7 @@ export function renderMinesBoard(revealAll = false) {
   grid.innerHTML = '';
   grid.appendChild(frag);
 
-  const safeOpenedCount = minesState.revealed.filter(i => !minesState.minePositions.includes(i)).length;
+  const safeOpenedCount = minesState.revealed.length;
   const multLbl = document.getElementById('minesCurrentMultLabel');
   const revLbl = document.getElementById('minesRevealedCountLabel');
   const shBadge = document.getElementById('minesActiveShieldBadge');
@@ -1561,7 +1563,7 @@ export function renderSpaceMiningView() {
         <div>
           <div class="flex items-center justify-between gap-2 mb-1.5">
             <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-amber-950 border border-bank-gold/60 text-bank-gold flex items-center justify-center text-base sm:text-xl shadow-md">
-              <i class="fa-solid ${m.icon}"></i>
+              <i class="fa-solid ${sanitizeFaIcon(m.icon)}"></i>
             </div>
             <span class="px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-400/50 text-emerald-300 font-mono text-[10px] font-bold">
               ⏱ ${m.durationMinutes} мин
@@ -1676,7 +1678,7 @@ export function renderMarketView() {
       item.innerHTML = `
         <div class="flex items-center gap-2 min-w-0">
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black border border-bank-gold/40 flex items-center justify-center text-bank-gold flex-shrink-0">
-            <i class="fa-solid ${asset.icon} text-xs sm:text-sm"></i>
+            <i class="fa-solid ${sanitizeFaIcon(asset.icon)} text-xs sm:text-sm"></i>
           </div>
           <div class="truncate">
             <div class="text-xs font-bold text-white flex items-center gap-1">
@@ -1718,7 +1720,7 @@ export function renderMarketView() {
       const totalBought = Number(a.totalSharesBought || 0);
       return `
         <tr class="hover:bg-bank-card/50 cursor-pointer transition-colors" onclick="selectMarketAsset('${a.id}')">
-          <td class="py-2 px-2 font-bold text-white flex items-center gap-1.5"><i class="fa-solid ${a.icon} text-bank-gold"></i><span>${escapeHtml(a.name)} (<span class="text-bank-gold font-mono">${a.id}</span>)</span></td>
+          <td class="py-2 px-2 font-bold text-white flex items-center gap-1.5"><i class="fa-solid ${sanitizeFaIcon(a.icon)} text-bank-gold"></i><span>${escapeHtml(a.name)} (<span class="text-bank-gold font-mono">${a.id}</span>)</span></td>
           <td class="py-2 px-2 text-right font-royal font-bold text-bank-gold">${formatBaity(a.price || 0)}</td>
           <td class="py-2 px-2 text-right font-mono text-emerald-300">${formatBaity(curMean)} <span class="text-[9px] text-emerald-500">(мин ${minMean})</span></td>
           <td class="py-2 px-2 text-right font-mono text-amber-300 hidden sm:table-cell">${totalBought.toLocaleString()} шт.</td>
@@ -1732,7 +1734,7 @@ export function renderMarketView() {
   if (sel) {
     const minMean = Number(sel.minMeanPrice || DEFAULT_MARKET_ASSETS[sel.id]?.minMeanPrice || 100);
     const curMean = Math.min(Math.round(minMean * 2.5), Math.max(minMean, Number(sel.meanPrice || minMean)));
-    document.getElementById('selectedAssetIconBox').innerHTML = `<i class="fa-solid ${sel.icon}"></i>`;
+    document.getElementById('selectedAssetIconBox').innerHTML = `<i class="fa-solid ${sanitizeFaIcon(sel.icon)}"></i>`;
     document.getElementById('selectedAssetTitle').innerText = sel.name;
     document.getElementById('selectedAssetTicker').innerText = sel.id;
     document.getElementById('selectedAssetPrice').innerText = formatBaity(sel.price || 0);
@@ -1925,7 +1927,7 @@ export function renderPrivilegeShop() {
       return `
         <div class="p-3 sm:p-4 rounded-2xl bg-bank-darkest/90 border ${isEquipped ? 'border-bank-gold' : 'border-bank-border'} flex flex-col justify-between space-y-2.5">
           <div class="flex items-center gap-2">
-            <div class="w-8 h-8 rounded-xl bg-emerald-950 border border-bank-gold/40 text-bank-gold flex items-center justify-center flex-shrink-0"><i class="fa-solid ${t.icon} text-xs"></i></div>
+            <div class="w-8 h-8 rounded-xl bg-emerald-950 border border-bank-gold/40 text-bank-gold flex items-center justify-center flex-shrink-0"><i class="fa-solid ${sanitizeFaIcon(t.icon)} text-xs"></i></div>
             <h4 class="font-royal font-bold text-xs sm:text-sm text-white">«${escapeHtml(t.title)}»</h4>
           </div>
           <div class="pt-2 border-t border-bank-border/60 flex items-center justify-between gap-2">
@@ -1952,7 +1954,8 @@ export function renderPrivilegeShop() {
       const dynPrice = getDynamicShopPrice(c.id, c.price);
       const isOwned = ownedCards.includes(c.id) || dynPrice === 0;
       const bgClass = CARD_THEMES[c.theme] || CARD_THEMES.emerald;
-      const previewStyle = c.bgImage ? `background-image: url(${c.bgImage}); background-size: cover;` : '';
+      const safeCardBg = sanitizeImageUrl(c.bgImage);
+      const previewStyle = safeCardBg ? `background-image: url("${safeCardBg.replace(/["'\\)]/g, '')}"); background-size: cover;` : '';
       return `
         <div class="p-3 sm:p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border flex flex-col justify-between space-y-2.5">
           <div>
@@ -1965,8 +1968,8 @@ export function renderPrivilegeShop() {
           <div class="flex items-center justify-between pt-2 border-t border-bank-border/60">
             <span class="font-royal font-black text-xs sm:text-sm text-bank-gold">${formatBaity(dynPrice)}</span>
             ${isOwned
-              ? `<button onclick="selectCardTheme('${c.theme}', '${c.bgImage || ''}', '${escapeHtml(c.name)}')" class="px-3 py-1 rounded-xl bg-bank-gold text-black font-royal font-bold text-[10px] uppercase">Применить</button>`
-              : `<button onclick="buyPrivilegeCardDesign('${c.id}', ${dynPrice}, '${c.theme}', '${escapeHtml(c.name)}', this)" class="px-3 py-1 rounded-xl bg-emerald-600 text-emerald-950 font-royal font-bold text-[10px] uppercase shadow-md">Купить</button>`
+              ? `<button onclick="selectCardThemeById('${escapeJsAttr(c.id)}')" class="px-3 py-1 rounded-xl bg-bank-gold text-black font-royal font-bold text-[10px] uppercase">Применить</button>`
+              : `<button onclick="buyPrivilegeCardDesign('${escapeJsAttr(c.id)}', ${dynPrice}, '${escapeJsAttr(c.theme)}', '${escapeJsAttr(c.name)}', this)" class="px-3 py-1 rounded-xl bg-emerald-600 text-emerald-950 font-royal font-bold text-[10px] uppercase shadow-md">Купить</button>`
             }
           </div>
         </div>
@@ -1992,7 +1995,7 @@ export function renderLuxuryArtShop() {
       <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? 'border-emerald-500/70' : 'border-amber-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'art')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${item.image}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.onerror=null;this.src=generateRoyalArtSvgDataUrl('crown', this.alt||'MIROBYTE');">
+            <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🖼️ ×${ownedCount}</span>` : ''}
           </div>
           <div class="text-[9px] font-mono text-amber-300 uppercase truncate">${escapeHtml(item.author)}</div>
@@ -2047,7 +2050,7 @@ export function renderLuxuryGarageShop() {
       <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? (carCond < 40 ? 'border-rose-500' : 'border-emerald-500/70') : 'border-sky-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'garage')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${item.image}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.onerror=null;this.src=generateRoyalArtSvgDataUrl('crown', this.alt||'MIROBYTE');">
+            <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏎️ ×${ownedCount} (${carCond}%)</span>` : ''}
           </div>
           <div class="text-[9px] font-mono text-sky-300 uppercase truncate">${escapeHtml(item.subtitle)}</div>
@@ -2127,7 +2130,7 @@ export function renderRealEstateShop() {
       <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${count > 0 ? 'border-emerald-400/70' : 'border-emerald-500/30 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${item.image}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.onerror=null;this.src=generateRoyalArtSvgDataUrl('crown', this.alt||'MIROBYTE');">
+            <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
             <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-emerald-400/60 text-emerald-300 text-[9px] font-mono font-bold">+${formatBaity(unitHourly)}/ч</span>
             ${count > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏢 ×${count}</span>` : ''}
           </div>
@@ -2196,7 +2199,7 @@ export function renderCosmicEmpireShop() {
       <div class="group p-3 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? 'border-purple-400 ring-1 ring-purple-400/50' : 'border-purple-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-2xl transition-all">
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'cosmos')" class="cursor-pointer w-full h-28 sm:h-40 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${item.image}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.onerror=null;this.src=generateRoyalArtSvgDataUrl('crown', this.alt||'MIROBYTE');">
+            <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
             <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-purple-400/60 text-purple-200 text-[9px] font-mono font-bold">Макс. баз: ${item.maxHourlyRatePct}%/ч</span>
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-purple-950/95 border border-purple-400 text-purple-200 text-[9px] font-mono font-black">🌌 ×${ownedCount}</span>` : ''}
           </div>
@@ -2239,9 +2242,9 @@ export function renderMarketListings() {
       <div class="p-2.5 sm:p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border hover:border-bank-gold/60 flex flex-col justify-between space-y-2 shadow-lg">
         <div>
           <div class="w-full h-28 sm:h-36 rounded-xl overflow-hidden bg-black border border-bank-gold/30 mb-2">
-            <img src="${lot.artwork || generateRoyalArtSvgDataUrl('crown', lot.title)}" class="w-full h-full object-cover" loading="lazy" onerror="this.onerror=null;this.src=generateRoyalArtSvgDataUrl('crown', 'MIROBYTE');">
+            <img src="${escapeHtml(sanitizeImageUrl(lot.artwork, generateRoyalArtSvgDataUrl('crown', lot.title)))}" class="w-full h-full object-cover" loading="lazy">
           </div>
-          <div class="text-[9px] text-bank-gold font-mono truncate cursor-pointer" onclick="openPlayerPublicProfileModal('${escapeHtml(lot.seller)}')">@${escapeHtml(lot.seller)}</div>
+          <div class="text-[9px] text-bank-gold font-mono truncate cursor-pointer" onclick="openPlayerPublicProfileModal('${escapeJsAttr(lot.seller)}')">@${escapeHtml(lot.seller)}</div>
           <h4 class="font-royal font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(lot.title)}</h4>
           <p class="text-[10px] text-emerald-200/80 line-clamp-2 mt-0.5">${escapeHtml(lot.desc)}</p>
         </div>
@@ -2330,9 +2333,9 @@ export function renderUserInventoryVault(u) {
 
     return `
       <div class="group p-2.5 rounded-2xl bg-bank-darkest border border-bank-gold/40 hover:border-bank-gold flex flex-col justify-between space-y-1.5 shadow-md transition-all">
-        <div onclick="openAssetPhotoInspectorModal('${escapeHtml(item.id)}', '${escapeHtml(item.category)}')" class="cursor-pointer">
+        <div onclick="openAssetPhotoInspectorModal('${escapeJsAttr(item.id)}', '${escapeJsAttr(item.category)}')" class="cursor-pointer">
           <div class="w-full h-24 sm:h-32 rounded-xl overflow-hidden bg-black border border-bank-gold/30 mb-1.5 relative">
-            <img src="${item.artwork || generateRoyalArtSvgDataUrl('crown', item.title)}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy" onerror="this.onerror=null;this.src=generateRoyalArtSvgDataUrl('crown', this.alt||'MIROBYTE');">
+            <img src="${escapeHtml(sanitizeImageUrl(item.artwork, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
             ${badgeHtml}
             <span class="absolute bottom-1.5 right-1.5 px-1.5 py-0.5 rounded bg-black/90 border border-bank-gold text-bank-gold font-mono font-black text-[9px]">×${item.count}</span>
           </div>
@@ -2341,13 +2344,13 @@ export function renderUserInventoryVault(u) {
         </div>
         <div class="pt-1 border-t border-bank-border/50 flex flex-wrap items-center justify-between gap-1">
           ${item.category === 'garage' && item.condition < 100 ? `
-            <button onclick="serviceSingleCar('${escapeHtml(item.instanceId)}', this)" class="w-full py-1 rounded-lg bg-sky-500 text-black font-royal font-black text-[9px] uppercase">🔧 ТО до 100% (${formatBaity(item.srvCost)})</button>
+            <button onclick="serviceSingleCar('${escapeJsAttr(item.instanceId)}', this)" class="w-full py-1 rounded-lg bg-sky-500 text-black font-royal font-black text-[9px] uppercase">🔧 ТО до 100% (${formatBaity(item.srvCost)})</button>
           ` : ''}
           ${item.category === 'cosmos' ? `
-            <button onclick="openCosmicBasesModal('${escapeHtml(item.id)}')" class="w-full py-1 rounded-lg bg-purple-600 text-white font-royal font-bold text-[9px] uppercase">🛰️ Базы (1–5 ур.)</button>
+            <button onclick="openCosmicBasesModal('${escapeJsAttr(item.id)}')" class="w-full py-1 rounded-lg bg-purple-600 text-white font-royal font-bold text-[9px] uppercase">🛰️ Базы (1–5 ур.)</button>
           ` : ''}
-          <button onclick="openCreateP2PAuctionModal('${escapeHtml(item.category)}|${escapeHtml(item.instanceId || item.id)}')" class="flex-1 py-1 rounded-lg bg-bank-surface hover:bg-bank-card border border-bank-gold/40 text-[9px] font-bold text-bank-gold" title="Выставить на 24ч Аукцион">🔨 Аукцион</button>
-          <button onclick="sellLuxuryOrVaultAsset('${escapeHtml(item.category)}', '${escapeHtml(item.id)}', this)" class="flex-1 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-800 border border-rose-500/40 text-[9px] font-bold text-rose-200" title="Продать (-25% налог)">💰 Продать</button>
+          <button onclick="openCreateP2PAuctionModal('${escapeJsAttr(item.category)}|${escapeJsAttr(item.instanceId || item.id)}')" class="flex-1 py-1 rounded-lg bg-bank-surface hover:bg-bank-card border border-bank-gold/40 text-[9px] font-bold text-bank-gold" title="Выставить на 24ч Аукцион">🔨 Аукцион</button>
+          <button onclick="sellLuxuryOrVaultAsset('${escapeJsAttr(item.category)}', '${escapeJsAttr(item.id)}', this)" class="flex-1 py-1 rounded-lg bg-rose-950/80 hover:bg-rose-800 border border-rose-500/40 text-[9px] font-bold text-rose-200" title="Продать (-25% налог)">💰 Продать</button>
         </div>
       </div>
     `;
@@ -2387,7 +2390,7 @@ export function renderLeaderboard() {
     if (globalRank === 2) medal = `🥈 2`;
     if (globalRank === 3) medal = `🥉 3`;
 
-    const avatarMini = u.avatar ? `<img src="${u.avatar}" class="w-full h-full object-cover" loading="lazy">` : `<i class="fa-solid fa-user text-[10px] text-bank-gold"></i>`;
+    const avatarMini = sanitizeImageUrl(u.avatar) ? `<img src="${escapeHtml(sanitizeImageUrl(u.avatar))}" class="w-full h-full object-cover" loading="lazy">` : `<i class="fa-solid fa-user text-[10px] text-bank-gold"></i>`;
     const frameClass = getAvatarFrameClass(u.avatarFrame);
     const cornerEmoji = getAvatarFrameCornerEmoji(u.avatarFrame);
     const calc = calculateUserPendingBusinessRevenue(u, Core.appData.loans, Core.appData.settings, Core.getServerTime(), Core.state.isDemoMode);
@@ -2416,8 +2419,8 @@ export function renderLeaderboard() {
       <td class="py-2 px-1.5 sm:px-3 text-right font-mono font-bold text-bank-gold whitespace-nowrap text-[11px] sm:text-xs">${formatBaity(u.balance || 0)}</td>
       <td class="py-2 px-1.5 sm:px-3 text-right whitespace-nowrap">
         <div class="inline-flex items-center gap-1">
-          <button onclick="event.stopPropagation(); openPlayerPublicProfileModal('${escapeHtml(u.username)}');" class="px-2.5 py-1 bg-bank-darkest hover:bg-bank-gold hover:text-black border border-bank-gold/50 text-bank-gold rounded-lg text-[9px] sm:text-[10px] font-royal font-bold uppercase">Посмотреть профиль</button>
-          ${!isMe ? `<button onclick="event.stopPropagation(); openTelegraphChatWithUser('${escapeHtml(u.username)}');" class="px-2 py-1 bg-emerald-600/30 hover:bg-emerald-600 text-emerald-200 hover:text-black rounded-lg text-[9px] sm:text-[10px] font-bold hidden sm:inline-block" title="Открыть чат"><i class="fa-solid fa-comments"></i></button>` : ''}
+          <button onclick="event.stopPropagation(); openPlayerPublicProfileModal('${escapeJsAttr(u.username)}');" class="px-2.5 py-1 bg-bank-darkest hover:bg-bank-gold hover:text-black border border-bank-gold/50 text-bank-gold rounded-lg text-[9px] sm:text-[10px] font-royal font-bold uppercase">Посмотреть профиль</button>
+          ${!isMe ? `<button onclick="event.stopPropagation(); openTelegraphChatWithUser('${escapeJsAttr(u.username)}');" class="px-2 py-1 bg-emerald-600/30 hover:bg-emerald-600 text-emerald-200 hover:text-black rounded-lg text-[9px] sm:text-[10px] font-bold hidden sm:inline-block" title="Открыть чат"><i class="fa-solid fa-comments"></i></button>` : ''}
         </div>
       </td>
     `;
@@ -2438,7 +2441,7 @@ export function renderBanknotes() {
     card.className = 'group bg-bank-surface border border-bank-border hover:border-bank-gold/60 rounded-2xl p-2.5 sm:p-4 flex flex-col justify-between transition-all cursor-pointer';
     card.innerHTML = `
       <div class="aspect-[16/9] rounded-xl border border-bank-border bg-[#071911] p-2 sm:p-3 flex flex-col justify-between overflow-hidden mb-2 banknote-pattern relative">
-        ${customImg ? `<img src="${customImg}" class="w-full h-full object-cover rounded-lg" loading="lazy">` : `<div class="text-center my-auto text-bank-gold"><i class="fa-solid ${n.icon} text-xl sm:text-3xl mb-1"></i><div class="font-royal font-bold text-sm sm:text-lg">${n.value} ฿</div><div class="text-[8px] sm:text-[9px] text-emerald-400/70 font-mono">${n.titleEn}</div></div>`}
+        ${sanitizeImageUrl(customImg) ? `<img src="${escapeHtml(sanitizeImageUrl(customImg))}" class="w-full h-full object-cover rounded-lg" loading="lazy">` : `<div class="text-center my-auto text-bank-gold"><i class="fa-solid ${sanitizeFaIcon(n.icon)} text-xl sm:text-3xl mb-1"></i><div class="font-royal font-bold text-sm sm:text-lg">${n.value} ฿</div><div class="text-[8px] sm:text-[9px] text-emerald-400/70 font-mono">${n.titleEn}</div></div>`}
       </div>
       <div>
         <div class="flex items-baseline justify-between mb-0.5">
@@ -2491,9 +2494,9 @@ export function renderMailView() {
       : peersList.map(p => {
           const isSel = activeTelegraphPeer && normalizeLogin(activeTelegraphPeer) === normalizeLogin(p.username) && mailFilter === 'dialog';
           const uObj = Core.findUser(p.username);
-          const av = uObj?.avatar ? `<img src="${uObj.avatar}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-bank-gold text-[10px]"></i>`;
+          const av = sanitizeImageUrl(uObj?.avatar) ? `<img src="${escapeHtml(sanitizeImageUrl(uObj.avatar))}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-bank-gold text-[10px]"></i>`;
           return `
-            <div onclick="openTelegraphChatWithUser('${escapeHtml(p.username)}')" class="p-2 rounded-xl cursor-pointer border transition-all flex items-center justify-between gap-2 ${isSel ? 'bg-bank-card border-bank-gold shadow-md' : 'bg-bank-darkest/80 border-bank-border hover:border-bank-gold/40'}">
+            <div onclick="openTelegraphChatWithUser('${escapeJsAttr(p.username)}')" class="p-2 rounded-xl cursor-pointer border transition-all flex items-center justify-between gap-2 ${isSel ? 'bg-bank-card border-bank-gold shadow-md' : 'bg-bank-darkest/80 border-bank-border hover:border-bank-gold/40'}">
               <div class="flex items-center gap-2 min-w-0">
                 <div class="w-7 h-7 rounded-lg bg-black border border-bank-gold/40 overflow-hidden flex items-center justify-center flex-shrink-0">${av}</div>
                 <div class="min-w-0">
@@ -2552,14 +2555,14 @@ export function renderMailView() {
         return `
           <div class="p-3 rounded-2xl ${isMine ? 'ml-auto bg-emerald-950/80 border border-emerald-500/50' : 'mr-auto bg-bank-darkest border border-bank-gold/40'} max-w-[92%] space-y-1 text-xs shadow-md">
             <div class="flex justify-between items-center gap-3 text-[10px] text-emerald-400 border-b border-bank-border/40 pb-1">
-              <span class="font-bold text-bank-gold cursor-pointer hover:underline" onclick="openTelegraphChatWithUser('${escapeHtml(peer)}')">
+              <span class="font-bold text-bank-gold cursor-pointer hover:underline" onclick="openTelegraphChatWithUser('${escapeJsAttr(peer)}')">
                 ${isMine ? 'Вы → @' + escapeHtml(m.to) : 'От: @' + escapeHtml(m.from)}
               </span>
               <span class="font-mono text-[9px] text-emerald-500">${escapeHtml(m.timestamp || '')} • ⏳ ${leftHours}ч</span>
             </div>
             <p class="text-white whitespace-pre-wrap leading-relaxed">${escapeHtml(m.text)}</p>
             <div class="flex items-center justify-end gap-2 pt-1">
-              <button onclick="openPlayerPublicProfileModal('${escapeHtml(peer)}')" class="text-[9px] text-emerald-400 hover:underline">Профиль</button>
+              <button onclick="openPlayerPublicProfileModal('${escapeJsAttr(peer)}')" class="text-[9px] text-emerald-400 hover:underline">Профиль</button>
               <button onclick="promptDeleteMail('${m._dbKey}', ${isMine})" class="px-2 py-0.5 bg-rose-950/70 hover:bg-rose-800 border border-rose-600/40 text-rose-200 rounded text-[9px] font-bold">
                 <i class="fa-solid fa-trash-can mr-0.5"></i> Удалить
               </button>
@@ -2593,7 +2596,7 @@ export function renderPublicProfileTabItems(target) {
       return `
         <div class="p-3 rounded-2xl bg-bank-darkest border border-emerald-500/40 flex flex-col justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <div class="w-10 h-10 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center flex-shrink-0"><i class="fa-solid ${cfg.icon}"></i></div>
+            <div class="w-10 h-10 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center flex-shrink-0"><i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i></div>
             <div class="min-w-0 flex-1">
               <div class="text-[9px] font-mono text-emerald-400">Слот #${i + 1} • Уровень ${lvl}/20 • Сост: ${cond}%</div>
               <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(cfg.name)}</div>
@@ -2601,7 +2604,7 @@ export function renderPublicProfileTabItems(target) {
             </div>
           </div>
           ${!isMe ? `
-            <button type="button" onclick="openP2PDirectOfferModal('${escapeHtml(target.username)}', 'business', '${slotKey}', '${escapeHtml(cfg.name)}', ${lvl}, ${cond}, ${val})" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-[10px] uppercase shadow-md">
+            <button type="button" onclick="openP2PDirectOfferModal('${escapeJsAttr(target.username)}', 'business', '${escapeJsAttr(slotKey)}', '${escapeJsAttr(cfg.name)}', ${lvl}, ${cond}, ${val})" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-[10px] uppercase shadow-md">
               🤝 Предложить цену (P2P)
             </button>
           ` : ''}
@@ -2632,7 +2635,7 @@ export function renderPublicProfileTabItems(target) {
           <div class="text-[10px] font-mono text-bank-gold">Рента 1 шт.: +${formatBaity(hourly)}/ч</div>
         </div>
         ${!isMe ? `
-          <button type="button" onclick="openP2PDirectOfferModal('${escapeHtml(target.username)}', 'realestate', '${cfg.id}', '${escapeHtml(cfg.title)}', 1, 100, ${price})" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-[10px] uppercase shadow-md">
+          <button type="button" onclick="openP2PDirectOfferModal('${escapeJsAttr(target.username)}', 'realestate', '${escapeJsAttr(cfg.id)}', '${escapeJsAttr(cfg.title)}', 1, 100, ${price})" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-[10px] uppercase shadow-md">
             🤝 Предложить цену (P2P)
           </button>
         ` : ''}
@@ -2660,7 +2663,7 @@ export function renderPublicProfileTabItems(target) {
             <div class="text-[10px] font-mono text-bank-gold">Выработка баз: +${formatBaity(hr)}/ч</div>
           </div>
           ${!isMe ? `
-            <button type="button" onclick="openP2PDirectOfferModal('${escapeHtml(target.username)}', 'cosmos', '${item.id}', '${escapeHtml(item.title)}', ${Math.max(1, lvls)}, 100, ${Number(item.price || 150000000000)})" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-purple-500 to-amber-400 text-black font-royal font-black text-[10px] uppercase shadow-md">
+            <button type="button" onclick="openP2PDirectOfferModal('${escapeJsAttr(target.username)}', 'cosmos', '${escapeJsAttr(item.id)}', '${escapeJsAttr(item.title)}', ${Math.max(1, lvls)}, 100, ${Number(item.price || 150000000000)})" class="w-full py-1.5 rounded-xl bg-gradient-to-r from-purple-500 to-amber-400 text-black font-royal font-black text-[10px] uppercase shadow-md">
               🤝 Предложить цену (P2P)
             </button>
           ` : ''}
@@ -2682,7 +2685,7 @@ export function renderPublicProfileTabItems(target) {
     return `
       <div class="p-2.5 rounded-2xl bg-bank-darkest border border-bank-gold/40 flex flex-col justify-between space-y-1.5">
         <div class="w-full h-24 rounded-xl overflow-hidden bg-black border border-bank-border relative">
-          <img src="${item.artwork || generateRoyalArtSvgDataUrl('crown', item.title)}" class="w-full h-full object-cover" loading="lazy">
+          <img src="${escapeHtml(sanitizeImageUrl(item.artwork, generateRoyalArtSvgDataUrl('crown', item.title)))}" class="w-full h-full object-cover" loading="lazy">
           ${item.category === 'garage' ? `<span class="absolute bottom-1.5 right-1.5 px-2 py-0.5 rounded bg-black/90 border border-sky-400 text-sky-300 font-mono text-[9px]">Сост: ${cond}%</span>` : ''}
         </div>
         <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(item.title)}</div>
