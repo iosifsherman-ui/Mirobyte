@@ -39,6 +39,10 @@ import {
   CARD_THEMES,
   normalizeLogin,
   escapeHtml,
+  sanitizeImageUrl,
+  escapeJsAttr,
+  sanitizeFaIcon,
+  parseStrictPositiveInt,
   validPositiveAmount,
   cleanFirebaseObject,
   formatDurationHuman,
@@ -809,8 +813,8 @@ export async function submitDirectP2POffer(e) {
   return withOperationLock('submit_p2p_offer', btn, async () => {
     if (!pendingDirectOfferPayload || !state.currentUser) return;
     const u = findUser(state.currentUser);
-    const amount = parseInt(document.getElementById('p2pDirectOfferAmount')?.value || '0', 10);
-    if (!u || !validPositiveAmount(amount)) return showToast('Введите корректную сумму предложения!', 'error');
+    const amount = parseStrictPositiveInt(document.getElementById('p2pDirectOfferAmount')?.value);
+    if (!u || amount === null) return showToast('Введите корректную целую сумму предложения!', 'error');
     if ((u.balance || 0) < amount) return showToast(`На вашем счету недостаточно средств (${formatBaity(amount)})!`, 'error');
 
     const offerId = newOperationId('P2POFF');
@@ -1014,9 +1018,13 @@ export async function respondToP2POffer(offerId, accept, btnEl = null) {
     if (!state.currentUser || normalizeLogin(state.currentUser) !== normalizeLogin(offer.seller)) return;
 
     if (!accept) {
-      await db.ref(`bankData/p2pOffers/${offerId}`).remove();
-      await addSystemMessage(offer.buyer, '❌ Отказ по сделке', `@${offer.seller} отклонил ваше предложение по покупке «${offer.title}».`);
-      showToast('Предложение отклонено.', 'info');
+      const rejection = await runTransaction(db.ref(`bankData/p2pOffers/${offerId}`), cur =>
+        cur && cur.status === 'pending' ? null : undefined
+      );
+      if (rejection.committed) {
+        await addSystemMessage(offer.buyer, '❌ Отказ по сделке', `@${offer.seller} отклонил ваше предложение по покупке «${offer.title}».`);
+        showToast('Предложение отклонено.', 'info');
+      }
       return;
     }
 
@@ -1028,9 +1036,21 @@ export async function respondToP2POffer(offerId, accept, btnEl = null) {
       return showToast(`У покупателя @${buyer.username} сейчас недостаточно средств!`, 'error');
     }
 
+    let claimedOffer = null;
+    const offerClaim = await runTransaction(db.ref(`bankData/p2pOffers/${offerId}`), cur => {
+      if (!cur || cur.status !== 'pending') return;
+      claimedOffer = cur;
+      return null;
+    });
+    if (!offerClaim.committed) return showToast('Предложение уже обработано!', 'info');
+    const claimed = claimedOffer || offer;
+    if (normalizeLogin(claimed.seller) !== normalizeLogin(offer.seller) ||
+        normalizeLogin(claimed.buyer) !== normalizeLogin(offer.buyer)) {
+      return;
+    }
+
     const extracted = await extractAssetFromSellerForCourt(seller, offer.assetCategory, offer.assetKey);
     if (!extracted) {
-      await db.ref(`bankData/p2pOffers/${offerId}`).remove();
       return showToast('Актив больше не найден у продавца!', 'error');
     }
 
@@ -1045,7 +1065,6 @@ export async function respondToP2POffer(offerId, accept, btnEl = null) {
     await recordPlayerFinancialStat(buyer.username, 'expense', 'transfersOut', price);
     await recordPlayerFinancialStat(seller.username, 'income', 'transfersIn', sellerNet);
 
-    await db.ref(`bankData/p2pOffers/${offerId}`).remove();
     await createCourtTransferRecord(seller.username, buyer.username, offer.assetCategory, extracted, price);
 
     showToast(`⚖️ Сделка заключена! Вы получили +${formatBaity(sellerNet)} (комиссия Банка 5%). Объект передан в Суд для переоформления!`, 'success');
@@ -1066,9 +1085,9 @@ export async function submitCreateP2PAuction(e) {
 
     const category = rawVal.slice(0, pipeIdx);
     const assetKey = rawVal.slice(pipeIdx + 1);
-    const startPrice = parseInt(document.getElementById('p2pAuctionStartPrice')?.value || '0', 10);
+    const startPrice = parseStrictPositiveInt(document.getElementById('p2pAuctionStartPrice')?.value);
 
-    if (!category || !assetKey || !validPositiveAmount(startPrice)) {
+    if (!category || !assetKey || startPrice === null) {
       return showToast('Проверьте выбранный актив и стартовую цену!', 'error');
     }
 
@@ -1123,10 +1142,10 @@ export async function placeBidOnP2PAuction(aucId, btnEl = null) {
     if (normalizeLogin(u.username) === normalizeLogin(auc.seller)) return showToast('Нельзя делать ставки на собственный лот!', 'error');
 
     const inp = document.getElementById(`p2pBidInput_${aucId}`);
-    const bidAmt = parseInt(inp?.value || '0', 10);
+    const bidAmt = parseStrictPositiveInt(inp?.value);
     const minNext = auc.highestBidder ? Math.round(auc.currentBid * 1.05) : auc.startPrice;
 
-    if (!validPositiveAmount(bidAmt) || bidAmt < minNext || bidAmt <= Number(auc.currentBid || 0)) {
+    if (bidAmt === null || bidAmt < minNext || bidAmt <= Number(auc.currentBid || 0)) {
       return showToast(`Минимальная ставка: ${formatBaity(minNext)}!`, 'error');
     }
     if ((u.balance || 0) < bidAmt) return showToast('Недостаточно Байти на балансе!', 'error');
@@ -1202,49 +1221,63 @@ export async function checkAndFinalizeCourtTransfers() {
     finalizingCourtSet.add(item.id);
 
     try {
-      const buyer = findUser(item.buyer);
+      let claimedItem = null;
+      const claim = await runTransaction(db.ref(`bankData/courtTransfers/${item.id}`), cur => {
+        if (!cur || cur.status !== 'in_court' || Number(cur.endsAtMs || 0) > getServerTime()) return;
+        claimedItem = cur;
+        return null;
+      });
+      if (!claim.committed) continue;
+      const claimed = claimedItem || item;
+      const buyer = findUser(claimed.buyer);
       if (buyer) {
         const bKey = normalizeLogin(buyer.username);
-        const ext = item.extractedData || {};
+        const ext = claimed.extractedData || {};
 
         if (ext.category === 'business') {
-          const newSlotKey = `slot_${now}_${Math.random().toString(36).slice(2, 5)}`;
+          const newSlotKey = `slot_${getServerTime()}_${Math.random().toString(36).slice(2, 5)}`;
           await db.ref(`bankData/users/${bKey}/businesses/${newSlotKey}`).set(cleanFirebaseObject({
             ...ext.payload,
-            lastCollected: now
+            lastCollected: getServerTime()
           }));
         } else if (ext.category === 'realestate') {
-          const curRe = buyer.realEstate?.[ext.reId] || { count: 0, status: 'active', prepEndsAt: 0, lastCollected: now };
-          await db.ref(`bankData/users/${bKey}/realEstate/${ext.reId}`).set({
-            count: Number(curRe.count || 0) + 1,
-            status: 'active',
-            prepEndsAt: 0,
-            lastCollected: now
+          const inventoryNow = getServerTime();
+          await runTransaction(db.ref(`bankData/users/${bKey}/realEstate/${ext.reId}`), cur => {
+            const safe = cur && typeof cur === 'object' ? cur : {};
+            return cleanFirebaseObject({
+              ...safe,
+              count: Number(safe.count || 0) + 1,
+              status: 'active',
+              prepEndsAt: 0,
+              lastCollected: inventoryNow
+            });
           });
         } else if (ext.category === 'cosmos') {
-          const inv = Array.isArray(buyer.inventory) ? [...buyer.inventory] : [];
-          if (ext.payload?.invItem) inv.unshift(ext.payload.invItem);
-          await db.ref(`bankData/users/${bKey}/inventory`).set(cleanFirebaseObject(inv));
+          await runTransaction(db.ref(`bankData/users/${bKey}/inventory`), cur => {
+            const inv = Array.isArray(cur) ? [...cur] : [];
+            if (ext.payload?.invItem) inv.unshift(cleanFirebaseObject(ext.payload.invItem));
+            return cleanFirebaseObject(inv);
+          });
           if (ext.payload?.bases) {
             await db.ref(`bankData/users/${bKey}/cosmicBases/${ext.cosId}`).set(cleanFirebaseObject({
               ...ext.payload.bases,
-              lastCollected: now
+              lastCollected: getServerTime()
             }));
           }
         } else {
-          // Автопарк (garage), Картины (art), Товары (bazaar)
-          const inv = Array.isArray(buyer.inventory) ? [...buyer.inventory] : [];
-          if (ext.payload?.invItem) inv.unshift(ext.payload.invItem);
-          await db.ref(`bankData/users/${bKey}/inventory`).set(cleanFirebaseObject(inv));
+          await runTransaction(db.ref(`bankData/users/${bKey}/inventory`), cur => {
+            const inv = Array.isArray(cur) ? [...cur] : [];
+            if (ext.payload?.invItem) inv.unshift(cleanFirebaseObject(ext.payload.invItem));
+            return cleanFirebaseObject(inv);
+          });
         }
 
         await addSystemMessage(
           buyer.username,
-          `🎉 Судебное переоформление завершено: «${item.title}»!`,
-          `Суд завершил регистрацию права собственности! Объект «${item.title}» со всеми улучшениями передан в ваше владение.`
+          `🎉 Судебное переоформление завершено: «${claimed.title}»!`,
+          `Суд завершил регистрацию права собственности! Объект «${claimed.title}» со всеми улучшениями передан в ваше владение.`
         );
       }
-      await db.ref(`bankData/courtTransfers/${item.id}`).remove();
     } catch (e) {}
   }
 }
@@ -1261,19 +1294,26 @@ export async function checkAndFinalizeExpiredP2PAuctions() {
     finalizingP2PAucSet.add(auc.id);
 
     try {
-      await db.ref(`bankData/p2pAuctions/${auc.id}`).remove();
-      if (auc.highestBidder) {
-        const winBid = Number(auc.currentBid || auc.startPrice || 0);
+      let claimedAuction = null;
+      const claim = await runTransaction(db.ref(`bankData/p2pAuctions/${auc.id}`), cur => {
+        if (!cur || cur.status !== 'active' || Number(cur.endsAtMs || 0) > getServerTime()) return;
+        claimedAuction = cur;
+        return null;
+      });
+      if (!claim.committed) continue;
+      const claimed = claimedAuction || auc;
+      if (claimed.highestBidder) {
+        const winBid = Number(claimed.currentBid || claimed.startPrice || 0);
         const fee = Math.max(1, Math.round(winBid * P2P_BANK_FEE_RATE));
         const sellerNet = Math.max(1, winBid - fee);
 
-        await atomicBalanceChange(auc.seller, sellerNet, { operationId: newOperationId('AUCWINSELL') });
+        await atomicBalanceChange(claimed.seller, sellerNet, { operationId: newOperationId('AUCWINSELL') });
         await addTreasuryTaxOrProfit(fee);
-        await recordPlayerFinancialStat(auc.seller, 'income', 'transfersIn', sellerNet);
+        await recordPlayerFinancialStat(claimed.seller, 'income', 'transfersIn', sellerNet);
 
-        await createCourtTransferRecord(auc.seller, auc.highestBidder, auc.category, auc.extractedData, winBid);
+        await createCourtTransferRecord(claimed.seller, claimed.highestBidder, claimed.category, claimed.extractedData, winBid);
       } else {
-        await createCourtTransferRecord(auc.seller, auc.seller, auc.category, auc.extractedData, 0);
+        await createCourtTransferRecord(claimed.seller, claimed.seller, claimed.category, claimed.extractedData, 0);
       }
     } catch (e) {}
   }
@@ -1433,7 +1473,7 @@ export function openNewBusinessRegistryModal() {
         <div class="p-3.5 rounded-2xl bg-bank-darkest border border-bank-gold/50 flex flex-col justify-between space-y-2.5">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2.5">
-              <div class="w-10 h-10 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center text-base flex-shrink-0"><i class="fa-solid ${cfg.icon}"></i></div>
+              <div class="w-10 h-10 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center text-base flex-shrink-0"><i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i></div>
               <div class="min-w-0">
                 <span class="text-[9px] font-mono uppercase text-emerald-400 block">${escapeHtml(cfg.tier)}</span>
                 <h4 class="font-royal font-bold text-xs sm:text-sm text-white">${escapeHtml(cfg.name)}</h4>
@@ -1577,7 +1617,7 @@ export function openBusinessInspectorModal(slotKey) {
   const totalInvested = calculateTotalBusinessInvestment(cfg, lvl);
   const refund = Math.max(1, Math.round(totalInvested * 0.50));
 
-  document.getElementById('bizInspIconBox').innerHTML = `<i class="fa-solid ${cfg.icon}"></i>`;
+  document.getElementById('bizInspIconBox').innerHTML = `<i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i>`;
   document.getElementById('bizInspTierBadge').innerText = cfg.tier;
   document.getElementById('bizInspTitle').innerText = cfg.name;
   document.getElementById('bizInspLevel').innerText = `${lvl} / ${MAX_BUSINESS_LEVEL} (Состояние: ${cond}%)`;
@@ -1800,6 +1840,19 @@ export async function upgradeCosmicBaseLevel(cosId, baseKey, btnEl = null) {
 export let minesState = { active: false, bet: 0, minesCount: 3, minePositions: [], revealed: [], defusedMines: [], hasShield: false, multiplier: 1.0, busy: false, startedAtServerMs: 0 };
 let gameStartTime = 0;
 
+function validateImageUploadFile(file) {
+  if (!file) return false;
+  if (!String(file.type || '').startsWith('image/') || file.type === 'image/svg+xml') {
+    showToast('Разрешены только растровые изображения!', 'error');
+    return false;
+  }
+  if (file.size > MAX_IMAGE_BYTES) {
+    showToast('Файл больше 5 МБ!', 'error');
+    return false;
+  }
+  return true;
+}
+
 export function getPolygonServerDateKey() {
   const d = new Date(getServerTime());
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
@@ -1878,7 +1931,7 @@ export function getValidatedCasinoBet() {
     return null;
   }
 
-  const raw = parseInt(document.getElementById('casinoBetInput')?.value || '0', 10);
+  const raw = parseStrictPositiveInt(document.getElementById('casinoBetInput')?.value);
   const minBet = Number(cSet.minBet || 10);
   const maxBet = Number(cSet.maxBet || 50000);
 
@@ -2111,26 +2164,40 @@ export async function claimSpaceMiningExpedition(btnEl = null) {
     if (!state.currentUser) return;
     const u = findUser(state.currentUser);
     if (!u || !u.spaceExpedition || !u.spaceExpedition.active) return;
-    const exp = u.spaceExpedition;
     const now = getServerTime();
-
-    const minDurationMs = Math.max(60000, Number(exp.endsAt || 0) - Number(exp.startedAt || 0));
-    const deltaTime = now - Number(exp.startedAt || 0);
-    if (now < Number(exp.endsAt || 0) || deltaTime < minDurationMs - 2000) {
-      return showToast('Корабль ещё в полёте (проверка серверного времени)!', 'info');
+    const uKey = normalizeLogin(u.username);
+    let claimedExpedition = null;
+    let claimedReward = 0;
+    const txRes = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
+      if (!cur || !cur.spaceExpedition?.active) return;
+      const exp = cur.spaceExpedition;
+      const serverNow = getServerTime();
+      const minDurationMs = Math.max(60000, Number(exp.endsAt || 0) - Number(exp.startedAt || 0));
+      const deltaTime = serverNow - Number(exp.startedAt || 0);
+      if (serverNow < Number(exp.endsAt || 0) || deltaTime < minDurationMs - 2000) return;
+      const reward = Math.max(1, Number(exp.reward || exp.cost || 1000));
+      claimedExpedition = exp;
+      claimedReward = reward;
+      const balance = Math.round(Number(cur.balance || 0));
+      if (!Number.isSafeInteger(balance) || balance < 0) return;
+      cur.balance = balance + reward;
+      cur.spaceExpedition = null;
+      return cleanFirebaseObject(cur);
+    });
+    if (!txRes.committed) {
+      return showToast('Корабль ещё в полёте или награда уже получена!', 'info');
     }
 
-    const reward = Math.max(1, Number(exp.reward || exp.cost || 1000));
-    const netProfit = Math.max(0, reward - Number(exp.cost || 0));
+    const exp = claimedExpedition;
+    const reward = claimedReward;
+    const netProfit = Math.max(0, reward - Number(exp?.cost || 0));
     const dailyCheck = await checkAndRecordPolygonDailyProfit(u.username, netProfit);
     if (!dailyCheck.allowed) {
       showToast(dailyCheck.message, 'error');
       return;
     }
 
-    const uKey = normalizeLogin(u.username), opId = newOperationId('SPGOLD');
-    await db.ref(`bankData/users/${uKey}/spaceExpedition`).set(null);
-    await atomicBalanceChange(u.username, reward, { operationId: opId });
+    const opId = newOperationId('SPGOLD');
     await recordPlayerFinancialStat(u.username, 'income', 'polygon', netProfit > 0 ? netProfit : reward);
     await db.ref(`bankData/transactions/${opId}`).set({
       id: opId, from: 'КОСМИЧЕСКАЯ ЗОЛОТОДОБЫЧА (/club)', to: u.username, amount: reward,
@@ -2423,8 +2490,8 @@ export async function executeAssetTrade(mode, btnEl = null) {
     const asset = appData.marketAssets[state.selectedMarketAssetId];
     if (!u || !asset || u.isBlocked) return showToast('Ваш счёт заблокирован!', 'error');
 
-    const qty = parseInt(document.getElementById('tradeAssetQty').value, 10);
-    if (!validPositiveAmount(qty, MAX_TRADE_QTY)) {
+    const qty = parseStrictPositiveInt(document.getElementById('tradeAssetQty').value, 1, MAX_TRADE_QTY);
+    if (qty === null) {
       return showToast(`За одну сделку можно купить или продать от 1 до ${MAX_TRADE_QTY} бумаг!`, 'error');
     }
 
@@ -2741,16 +2808,40 @@ export async function sellLuxuryOrVaultAsset(category, itemId, btnEl = null) {
     if (!ok) return;
 
     let cosmicBonusRent = 0;
+    let txTargetItem = null;
+    let txNetRefund = netRefund;
     if (category === 'cosmos' || targetItem.category === 'cosmos') {
       const cosCalc = calculateUserCosmicRent(u, appData.settings, now);
       cosmicBonusRent = Math.floor(cosCalc.perItem[targetItem.id]?.earned || 0);
-      await db.ref(`bankData/users/${uKey}/cosmicBases/${targetItem.id}/lastCollected`).set(now);
     }
 
-    inv.splice(matchIndex, 1);
     const opId = newOperationId('LUXSELL');
-    await db.ref(`bankData/users/${uKey}/inventory`).set(cleanFirebaseObject(inv));
-    await atomicBalanceChange(u.username, netRefund + cosmicBonusRent, { operationId: opId });
+    const sellTx = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
+      if (!cur) return;
+      const curInv = Array.isArray(cur.inventory) ? [...cur.inventory] : [];
+      const curIndex = curInv.findIndex(x => x && (x.id === itemId || x.instanceId === itemId || x.title === itemId));
+      if (curIndex === -1) return;
+      txTargetItem = curInv[curIndex];
+      curInv.splice(curIndex, 1);
+      cur.inventory = cleanFirebaseObject(curInv);
+
+      const balance = Math.round(Number(cur.balance || 0));
+      if (!Number.isSafeInteger(balance) || balance < 0) return;
+      let bonus = 0;
+      if (category === 'cosmos' || txTargetItem.category === 'cosmos') {
+        const cosCalc = calculateUserCosmicRent(cur, appData.settings, getServerTime());
+        bonus = Math.floor(cosCalc.perItem[txTargetItem.id]?.earned || 0);
+        cosmicBonusRent = bonus;
+        if (!cur.cosmicBases) cur.cosmicBases = {};
+        if (cur.cosmicBases[txTargetItem.id]) {
+          cur.cosmicBases[txTargetItem.id].lastCollected = getServerTime();
+        }
+      }
+      txNetRefund = netRefund;
+      cur.balance = balance + txNetRefund + bonus;
+      return cleanFirebaseObject(cur);
+    });
+    if (!sellTx.committed) return showToast('Предмет уже был продан или отсутствует в Сокровищнице!', 'error');
     await addTreasuryTaxOrProfit(taxAmt);
 
     await db.ref(`bankData/transactions/${opId}`).set({
@@ -2830,22 +2921,34 @@ export async function collectAllRealEstateRent(btnEl = null) {
     const totalFloor = Math.floor(reCalc.totalPending);
     if (totalFloor < 1) return showToast('На счетах аренды ещё не накопился 1 ฿!', 'info');
 
-    const uKey = normalizeLogin(u.username), updates = {};
-    Object.keys(u.realEstate || {}).forEach(reId => {
-      if (u.realEstate[reId]?.status === 'active' && now >= Number(u.realEstate[reId]?.prepEndsAt || 0)) {
-        updates[`bankData/users/${uKey}/realEstate/${reId}/lastCollected`] = now;
-      }
-    });
-
     const opId = newOperationId('RENT');
-    await db.ref().update(updates);
-    await atomicBalanceChange(u.username, totalFloor, { operationId: opId });
-    await recordPlayerFinancialStat(u.username, 'income', 'crafts', totalFloor);
+    const uKey = normalizeLogin(u.username);
+    let collectedAmount = 0;
+    const rentTx = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
+      if (!cur) return;
+      const serverNow = getServerTime();
+      const rentCalc = calculateUserRealEstateRent(cur, appData.settings, serverNow, false);
+      const amount = Math.floor(rentCalc.totalPending);
+      if (amount < 1) return;
+      const balance = Math.round(Number(cur.balance || 0));
+      if (!Number.isSafeInteger(balance) || balance < 0) return;
+      Object.keys(cur.realEstate || {}).forEach(reId => {
+        if (cur.realEstate[reId]?.status === 'active' && serverNow >= Number(cur.realEstate[reId]?.prepEndsAt || 0)) {
+          cur.realEstate[reId].lastCollected = serverNow;
+        }
+      });
+      collectedAmount = amount;
+      cur.balance = balance + amount;
+      return cleanFirebaseObject(cur);
+    });
+    if (!rentTx.committed) return showToast('Арендная плата уже собрана или ещё не накопилась!', 'info');
+    const collected = collectedAmount || totalFloor;
+    await recordPlayerFinancialStat(u.username, 'income', 'crafts', collected);
     await db.ref(`bankData/transactions/${opId}`).set({
-      id: opId, from: 'АРЕНДА НЕДВИЖИМОСТИ (5%/Ч)', to: u.username, amount: totalFloor,
+      id: opId, from: 'АРЕНДА НЕДВИЖИМОСТИ (5%/Ч)', to: u.username, amount: collected,
       comment: 'Сбор арендной платы недвижимости', timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
-    showToast(`🏢 Арендная плата собрана: +${formatBaity(totalFloor)}!`, 'success');
+    showToast(`🏢 Арендная плата собрана: +${formatBaity(collected)}!`, 'success');
     renderRealEstateShop();
   });
 }
@@ -2861,24 +2964,40 @@ export async function collectAllCosmicRent(btnEl = null) {
     const totalFloor = Math.floor(cosCalc.totalPending);
     if (totalFloor < 1) return showToast('На складах космических баз ещё не накопился минимум 1 ฿! Постройте и прокачайте базы внутри локаций.', 'info');
 
-    const uKey = normalizeLogin(u.username), updates = {};
-    COSMIC_EMPIRE_CATALOG.forEach(cfg => {
-      if (countUserOwnedAssetById(u, cfg.id) > 0) {
-        updates[`bankData/users/${uKey}/cosmicBases/${cfg.id}/lastCollected`] = now;
-        updates[`bankData/users/${uKey}/cosmicRentLastCollected/${cfg.id}`] = now;
-      }
-    });
-
     const opId = newOperationId('COSRENT');
-    await db.ref().update(updates);
-    await atomicBalanceChange(u.username, totalFloor, { operationId: opId });
-    await recordPlayerFinancialStat(u.username, 'income', 'crafts', totalFloor);
+    const uKey = normalizeLogin(u.username);
+    let collectedAmount = 0;
+    const rentTx = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
+      if (!cur) return;
+      const serverNow = getServerTime();
+      const rentCalc = calculateUserCosmicRent(cur, appData.settings, serverNow);
+      const amount = Math.floor(rentCalc.totalPending);
+      if (amount < 1) return;
+      const balance = Math.round(Number(cur.balance || 0));
+      if (!Number.isSafeInteger(balance) || balance < 0) return;
+      if (!cur.cosmicBases) cur.cosmicBases = {};
+      COSMIC_EMPIRE_CATALOG.forEach(cfg => {
+        if (countUserOwnedAssetById(cur, cfg.id) > 0 && cur.cosmicBases[cfg.id]) {
+          cur.cosmicBases[cfg.id].lastCollected = serverNow;
+        }
+      });
+      if (!cur.cosmicRentLastCollected) cur.cosmicRentLastCollected = {};
+      COSMIC_EMPIRE_CATALOG.forEach(cfg => {
+        if (countUserOwnedAssetById(cur, cfg.id) > 0) cur.cosmicRentLastCollected[cfg.id] = serverNow;
+      });
+      collectedAmount = amount;
+      cur.balance = balance + amount;
+      return cleanFirebaseObject(cur);
+    });
+    if (!rentTx.committed) return showToast('Выработка уже собрана или ещё не накопилась!', 'info');
+    const collected = collectedAmount || totalFloor;
+    await recordPlayerFinancialStat(u.username, 'income', 'crafts', collected);
     await db.ref(`bankData/transactions/${opId}`).set({
-      id: opId, from: 'ИНФРАСТРУКТУРНЫЕ БАЗЫ КОСМОСА', to: u.username, amount: totalFloor,
+      id: opId, from: 'ИНФРАСТРУКТУРНЫЕ БАЗЫ КОСМОСА', to: u.username, amount: collected,
       comment: 'Сбор выработки космических баз (0% налогов)', timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
 
-    showToast(`🪐 Выработка Космо-Баз собрана: +${formatBaity(totalFloor)}!`, 'success');
+    showToast(`🪐 Выработка Космо-Баз собрана: +${formatBaity(collected)}!`, 'success');
     renderCosmicEmpireShop();
   });
 }
@@ -3034,18 +3153,18 @@ export function handleCreateMarketListing(e) {
     if (!u || u.isBlocked) return;
     const title = document.getElementById('marketItemTitle').value.trim();
     const desc = document.getElementById('marketItemDesc').value.trim();
-    const price = parseInt(document.getElementById('marketItemPrice').value, 10);
+    const price = parseStrictPositiveInt(document.getElementById('marketItemPrice').value, 1, 100000000000);
     const preset = document.getElementById('marketItemArtPreset')?.value || 'crown';
     const fileInput = document.getElementById('marketItemImageFile');
     const file = fileInput?.files?.[0];
-    if (!title || !desc || !validPositiveAmount(price, 100000000000)) return showToast('Проверьте поля лота!', 'error');
+    if (!title || !desc || price === null) return showToast('Проверьте название, описание и целую цену лота!', 'error');
 
     const saveListing = async (artworkUrl) => {
       const itemId = newOperationId('LOT');
-      await db.ref(`bankData/marketListings/${itemId}`).set({
+      await db.ref(`bankData/marketListings/${itemId}`).set(cleanFirebaseObject({
         id: itemId, seller: u.username, title, desc, price, artwork: artworkUrl,
         createdAt: new Date(getServerTime()).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
-      });
+      }));
       document.getElementById('marketItemTitle').value = '';
       document.getElementById('marketItemDesc').value = '';
       document.getElementById('marketItemPrice').value = '';
@@ -3054,6 +3173,7 @@ export function handleCreateMarketListing(e) {
     };
 
     if (file) {
+      if (!validateImageUploadFile(file)) return;
       const dataUrl = await new Promise((resolve) => {
         const reader = new FileReader();
         reader.onload = function(evt) {
@@ -3091,18 +3211,41 @@ export async function buyMarketListingItem(lotId, btnEl = null) {
     const ok = await askRoyalConfirm({ title: 'Покупка на Рынке', message: `Приобрести «${lot.title}» у @${seller.username} за ${formatBaity(price)}?`, okText: `Купить` });
     if (!ok) return;
 
+    let claimedLot = null;
+    const lotClaim = await runTransaction(db.ref(`bankData/marketListings/${lotId}`), cur => {
+      if (!cur) return;
+      claimedLot = cur;
+      return null;
+    });
+    if (!lotClaim.committed) return showToast('Лот уже куплен!', 'error');
+    const actualLot = claimedLot || lot;
+
     const opId = newOperationId('FAIR');
-    if (!await atomicBalanceChange(buyer.username, -price, { requireFunds: true, operationId: opId })) return;
-    await atomicBalanceChange(seller.username, price, { operationId: `${opId}_SELL` });
+    if (!await atomicBalanceChange(buyer.username, -price, { requireFunds: true, operationId: opId })) {
+      await db.ref(`bankData/marketListings/${lotId}`).set(cleanFirebaseObject(actualLot));
+      return showToast('Лот уже куплен или средств недостаточно!', 'error');
+    }
+    await atomicBalanceChange(actualLot.seller, price, { operationId: `${opId}_SELL` });
     await recordPlayerFinancialStat(buyer.username, 'expense', 'transfersOut', price);
-    await recordPlayerFinancialStat(seller.username, 'income', 'transfersIn', price);
-    await db.ref(`bankData/marketListings/${lotId}`).remove();
+    await recordPlayerFinancialStat(actualLot.seller, 'income', 'transfersIn', price);
 
     const bKey = normalizeLogin(buyer.username);
-    const curInv = Array.isArray(buyer.inventory) ? [...buyer.inventory] : [];
-    curInv.unshift({ id: lot.id, instanceId: lot.id, category: 'bazaar', title: lot.title, desc: lot.desc, artwork: lot.artwork, boughtFrom: seller.username, price, boughtAt: new Date(getServerTime()).toLocaleDateString('ru-RU') });
-    await db.ref(`bankData/users/${bKey}/inventory`).set(cleanFirebaseObject(curInv));
-    showToast(`«${lot.title}» куплен в Сокровищницу!`, 'success');
+    await runTransaction(db.ref(`bankData/users/${bKey}/inventory`), cur => {
+      const inv = Array.isArray(cur) ? [...cur] : [];
+      inv.unshift(cleanFirebaseObject({
+        id: actualLot.id,
+        instanceId: actualLot.id,
+        category: 'bazaar',
+        title: actualLot.title,
+        desc: actualLot.desc,
+        artwork: actualLot.artwork,
+        boughtFrom: actualLot.seller,
+        price,
+        boughtAt: new Date(getServerTime()).toLocaleDateString('ru-RU')
+      }));
+      return cleanFirebaseObject(inv);
+    });
+    showToast(`«${actualLot.title}» куплен в Сокровищницу!`, 'success');
   });
 }
 
@@ -3156,8 +3299,8 @@ export function openPlayerPublicProfileModal(username) {
 
   if (avatarBox) {
     avatarBox.className = `w-14 h-14 sm:w-20 sm:h-20 rounded-2xl ${frameClass} overflow-hidden bg-black flex items-center justify-center shadow-xl`;
-    avatarBox.innerHTML = target.avatar
-      ? `<img src="${target.avatar}" class="w-full h-full object-cover">`
+    avatarBox.innerHTML = sanitizeImageUrl(target.avatar)
+      ? `<img src="${escapeHtml(sanitizeImageUrl(target.avatar))}" class="w-full h-full object-cover">`
       : `<i class="fa-solid fa-user-astronaut text-xl sm:text-2xl text-bank-gold"></i>`;
   }
   if (cornerEmoji) {
@@ -3184,7 +3327,10 @@ export function openPlayerPublicProfileModal(username) {
   if (vCard) {
     Object.values(CARD_THEMES).forEach(cls => cls.split(' ').forEach(c => vCard.classList.remove(c)));
     if (target.cardBgImage) {
-      vCard.style.backgroundImage = `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)), url(${target.cardBgImage})`;
+      const safeProfileCardBg = sanitizeImageUrl(target.cardBgImage);
+      vCard.style.backgroundImage = safeProfileCardBg
+        ? `linear-gradient(rgba(0,0,0,0.55), rgba(0,0,0,0.75)), url("${safeProfileCardBg.replace(/["'\\)]/g, '')}")`
+        : '';
     } else {
       vCard.style.backgroundImage = '';
       const themeCls = CARD_THEMES[target.cardTheme || 'emerald'] || CARD_THEMES.emerald;
@@ -3238,16 +3384,37 @@ export async function executeEarnContract(type, reward, title, btnEl = null) {
   return withOperationLock(`earn_contract_${type}`, btnEl, async () => {
     if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
     const now = getServerTime(), cooldownMs = 12000;
-    if (now - state.lastEarnActionTime < cooldownMs) return showToast(`Подождите ${Math.ceil((cooldownMs - (now - state.lastEarnActionTime)) / 1000)} сек.!`, 'info');
     const u = findUser(state.currentUser);
     if (!u || u.isBlocked) return;
-    state.lastEarnActionTime = now;
+    const uKey = normalizeLogin(u.username);
+    let transactionNow = now;
+    let cooldownRemaining = 0;
+    const earnTx = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
+      if (!cur) return;
+      const serverNow = getServerTime();
+      transactionNow = serverNow;
+      const last = Number(cur.lastEarnContractMs || 0);
+      if (serverNow - last < cooldownMs) {
+        cooldownRemaining = Math.ceil((cooldownMs - (serverNow - last)) / 1000);
+        return;
+      }
+      const balance = Math.round(Number(cur.balance || 0));
+      if (!Number.isSafeInteger(balance) || balance < 0) return;
+      const cleanReward = Math.round(Number(reward || 0));
+      if (!Number.isSafeInteger(cleanReward) || cleanReward <= 0) return;
+      cur.balance = balance + cleanReward;
+      cur.lastEarnContractMs = serverNow;
+      return cleanFirebaseObject(cur);
+    });
+    if (!earnTx.committed) {
+      if (cooldownRemaining > 0) return showToast(`Подождите ${cooldownRemaining} сек.!`, 'info');
+      return showToast('Подряд не выполнен: неверная награда или повторный запрос!', 'error');
+    }
     const opId = newOperationId('WORK');
-    if (!await atomicBalanceChange(u.username, reward, { operationId: opId })) return;
     await recordPlayerFinancialStat(u.username, 'income', 'crafts', reward);
     await db.ref(`bankData/transactions/${opId}`).set({
       id: opId, from: 'КАЗЁННЫЙ ПРОМЫСЕЛ (/earn)', to: u.username, amount: reward,
-      comment: `Подряд: ${title}`, timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+      comment: `Подряд: ${title}`, timestamp: new Date(transactionNow).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
     showToast(`Подряд «${title}» выполнен! +${reward} ฿`, 'success');
     renderEarnAndLoansView();
@@ -3593,7 +3760,7 @@ export function presentScannedQrResult(parsed) {
   lastScannedQrData = { to: targetUser.username, amount: parsed.amount || '', comment: parsed.comment || '' };
   document.getElementById('qrScanTargetName').innerText = `@${targetUser.username}`;
   document.getElementById('qrScanTargetStatus').innerText = targetUser.customStatus || 'Гражданин';
-  document.getElementById('qrScanTargetAvatar').innerHTML = targetUser.avatar ? `<img src="${targetUser.avatar}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-bank-gold"></i>`;
+  document.getElementById('qrScanTargetAvatar').innerHTML = sanitizeImageUrl(targetUser.avatar) ? `<img src="${escapeHtml(sanitizeImageUrl(targetUser.avatar))}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-bank-gold"></i>`;
   document.getElementById('qrScanPayAmount').value = parsed.amount || '';
   document.getElementById('qrScanPayComment').value = parsed.comment || 'Оплата по QR-коду';
   document.getElementById('qrScannedResultBox').classList.remove('hidden');
@@ -3612,7 +3779,7 @@ export async function executeInstantQrPayment(btnEl = null) {
   return withOperationLock('instant_qr_pay', btnEl, async () => {
     if (!lastScannedQrData || !state.currentUser) return;
     const to = lastScannedQrData.to;
-    const amt = parseInt(document.getElementById('qrScanPayAmount').value, 10);
+    const amt = parseStrictPositiveInt(document.getElementById('qrScanPayAmount').value);
     const comment = (document.getElementById('qrScanPayComment').value || 'Оплата по QR-коду').trim().slice(0, MAX_COMMENT_LENGTH);
     if (!validPositiveAmount(amt)) return showToast('Укажите сумму!', 'error');
     const sender = findUser(state.currentUser), recipient = findUser(to);
@@ -3717,7 +3884,7 @@ export function handleAutocompleteInput(e) {
   const frag = document.createDocumentFragment();
   candidates.forEach(u => {
     const isRec = recentSet.has(normalizeLogin(u.username));
-    const avatarMini = u.avatar ? `<img src="${u.avatar}" class="w-full h-full object-cover" loading="lazy">` : `<i class="fa-solid fa-user text-[10px] text-bank-gold"></i>`;
+    const avatarMini = sanitizeImageUrl(u.avatar) ? `<img src="${escapeHtml(sanitizeImageUrl(u.avatar))}" class="w-full h-full object-cover" loading="lazy">` : `<i class="fa-solid fa-user text-[10px] text-bank-gold"></i>`;
     const row = document.createElement('div');
     row.className = 'px-3 py-2 hover:bg-bank-card/90 cursor-pointer flex items-center justify-between border-b border-bank-border/30 last:border-0 transition-colors';
     row.innerHTML = `
@@ -3805,10 +3972,10 @@ export function openBanknoteModal(val) {
   document.getElementById('modalNoteTitle').innerText = `${note.value} БАЙТИ (฿) — ${note.titleEn}`;
   document.getElementById('modalNominalValueText').innerText = `${note.value} ฿`;
   const renderBox = document.getElementById('modalBanknoteRender');
-  const customImg = appData.banknoteImages && appData.banknoteImages[note.value];
+  const customImg = sanitizeImageUrl(appData.banknoteImages && appData.banknoteImages[note.value]);
   renderBox.innerHTML = customImg
-    ? `<img src="${customImg}" class="w-full h-full object-cover rounded-xl">`
-    : `<div class="my-auto text-center py-6"><i class="fa-solid ${note.icon} text-4xl text-bank-gold mb-2"></i><div class="font-royal font-bold text-lg text-white">${note.motif} (${note.value} ฿)</div></div>`;
+    ? `<img src="${escapeHtml(customImg)}" class="w-full h-full object-cover rounded-xl">`
+    : `<div class="my-auto text-center py-6"><i class="fa-solid ${sanitizeFaIcon(note.icon)} text-4xl text-bank-gold mb-2"></i><div class="font-royal font-bold text-lg text-white">${note.motif} (${note.value} ฿)</div></div>`;
   document.getElementById('modalAddToTransferBtn').onclick = () => { addAmountToTransferInput(note.value); closeBanknoteModal(); };
   document.getElementById('banknoteModal').classList.remove('hidden');
   document.getElementById('banknoteModal').classList.add('flex');
@@ -3823,6 +3990,7 @@ export function closeBanknoteModal() {
 // 12. ФУНКЦИИ АДМИНКИ (/admin), КАЗНЫ И САНКЦИЙ
 // -------------------------------------------------------------------------
 export function launchPresetBankEvent(presetKey) {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const presets = {
     art_boom: { active: true, type: 'art_boom', badge: '🎨 АУКЦИОННЫЙ БУМ', title: 'Скидка 20% на все Шедевры Живописи и Редкие Марки!', desc: 'Пополните коллекцию в разделе «Искусство»', startedAt: serverTimestamp() },
@@ -3836,12 +4004,14 @@ export function launchPresetBankEvent(presetKey) {
 }
 
 export function stopGlobalActiveEvent() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   db.ref('bankData/settings/activeEvent').set(null).then(() => showToast('Активный ивент завершён.', 'info'));
 }
 
 export function launchImperialAuctionEvent(e) {
   e.preventDefault();
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const title = (document.getElementById('auctionLotTitleInput')?.value || '').trim();
   const startBid = Math.max(100, parseInt(document.getElementById('auctionStartBidInput')?.value || '50000', 10));
@@ -3878,9 +4048,9 @@ export async function submitImperialAuctionBid(e) {
     if (!state.currentUser) return;
     const u = findUser(state.currentUser), ev = appData.settings?.activeEvent;
     if (!u || u.isBlocked || !ev || !ev.active || ev.type !== 'auction') return;
-    const newBid = parseInt(document.getElementById('auctionUserBidInput')?.value || '0', 10);
+    const newBid = parseStrictPositiveInt(document.getElementById('auctionUserBidInput')?.value);
     const curBid = Number(ev.currentBid || ev.startBid || 100);
-    if (!validPositiveAmount(newBid) || newBid <= curBid) return showToast(`Ставка должна быть выше ${formatBaity(curBid)}!`, 'error');
+    if (newBid === null || newBid <= curBid) return showToast(`Ставка должна быть целым числом выше ${formatBaity(curBid)}!`, 'error');
     if ((u.balance || 0) < newBid) return showToast('Недостаточно Байти на балансе!', 'error');
 
     const prevBidder = ev.highestBidder, prevBidAmt = Number(ev.currentBid || 0);
@@ -3898,6 +4068,7 @@ export async function submitImperialAuctionBid(e) {
 }
 
 export async function finalizeImperialAuctionWinner() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const ev = appData.settings?.activeEvent;
   if (!ev || !ev.active || ev.type !== 'auction') return showToast('Нет активного аукциона!', 'error');
@@ -3953,6 +4124,7 @@ export function syncAdminSelectedShopItemPrice() {
 
 export function handleAdminSaveShopItemPrice(e) {
   e.preventDefault();
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const itemId = document.getElementById('adminShopPriceItemSelect')?.value;
   const newPrice = parseInt(document.getElementById('adminShopPriceValueInput')?.value || '0', 10);
@@ -3963,6 +4135,7 @@ export function handleAdminSaveShopItemPrice(e) {
 }
 
 export function resetAllShopPricesToDefault() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   db.ref('bankData/settings/shopPrices').set(null).then(() => { populateAdminShopPriceEditor(); showToast('Все цены магазина сброшены!', 'info'); });
 }
@@ -4009,7 +4182,7 @@ export function renderAdminUsersCompactCards() {
         <div class="flex items-start justify-between gap-2">
           <div class="min-w-0">
             <div class="font-royal font-bold text-xs sm:text-sm text-white flex items-center gap-1 flex-wrap">
-              <span class="cursor-pointer hover:text-bank-gold" onclick="fillAdminTarget('${escapeHtml(u.username)}')">@${escapeHtml(u.username)}</span>
+              <span class="cursor-pointer hover:text-bank-gold" onclick="fillAdminTarget('${escapeJsAttr(u.username)}')">@${escapeHtml(u.username)}</span>
               ${isOwnerAcc ? '<span class="px-1.5 py-0.2 bg-bank-gold text-black rounded text-[8px] font-bold">OWNER</span>' : (u.isSuperAdmin ? '<span class="px-1.5 py-0.2 bg-purple-900 text-purple-200 rounded text-[8px]">SUPER</span>' : (u.isAdmin ? '<span class="px-1.5 py-0.2 bg-emerald-900 text-emerald-200 rounded text-[8px]">КАЗНАЧЕЙ</span>' : ''))}
               ${u.isBlocked ? '<span class="px-1.5 py-0.2 bg-rose-900 text-white rounded text-[8px]">БЛОК</span>' : ''}
             </div>
@@ -4018,28 +4191,28 @@ export function renderAdminUsersCompactCards() {
           </div>
           <div class="text-right flex-shrink-0">
             <div class="font-mono font-black text-xs sm:text-base text-bank-gold">${formatBaity(u.balance || 0)}</div>
-            <button onclick="openPlayerPublicProfileModal('${escapeHtml(u.username)}')" class="text-[9px] text-emerald-400 underline">Профиль</button>
+            <button onclick="openPlayerPublicProfileModal('${escapeJsAttr(u.username)}')" class="text-[9px] text-emerald-400 underline">Профиль</button>
           </div>
         </div>
         <div class="pt-2 border-t border-bank-border/50 space-y-1.5">
           <div class="flex items-center gap-1">
             <input type="number" id="admCardAmt_${safeKey}" min="1" placeholder="Сумма ฿..." class="w-24 bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-xs font-bold text-bank-gold focus:outline-none">
-            <button onclick="adminCardCustomSumAction('${escapeHtml(u.username)}', 'admCardAmt_${safeKey}', 'grant', this)" class="px-2 py-1 bg-emerald-600 text-emerald-950 font-bold rounded-lg text-[10px] uppercase">+Дать</button>
-            <button onclick="adminCardCustomSumAction('${escapeHtml(u.username)}', 'admCardAmt_${safeKey}', 'deduct', this)" class="px-2 py-1 bg-rose-700 text-white font-bold rounded-lg text-[10px] uppercase">-Снять</button>
+            <button onclick="adminCardCustomSumAction('${escapeJsAttr(u.username)}', 'admCardAmt_${escapeJsAttr(safeKey)}', 'grant', this)" class="px-2 py-1 bg-emerald-600 text-emerald-950 font-bold rounded-lg text-[10px] uppercase">+Дать</button>
+            <button onclick="adminCardCustomSumAction('${escapeJsAttr(u.username)}', 'admCardAmt_${escapeJsAttr(safeKey)}', 'deduct', this)" class="px-2 py-1 bg-rose-700 text-white font-bold rounded-lg text-[10px] uppercase">-Снять</button>
             <div class="ml-auto flex gap-1">
-              <button onclick="adminQuickAction('${escapeHtml(u.username)}', 1000, 'grant', this)" class="px-2 py-1 bg-bank-surface border border-bank-gold/40 text-bank-gold rounded-lg text-[10px] font-bold">+1К</button>
-              <button onclick="adminQuickAction('${escapeHtml(u.username)}', 1000000, 'grant', this)" class="px-2 py-1 bg-bank-surface border border-bank-gold/40 text-bank-gold rounded-lg text-[10px] font-bold">+1М</button>
+              <button onclick="adminQuickAction('${escapeJsAttr(u.username)}', 1000, 'grant', this)" class="px-2 py-1 bg-bank-surface border border-bank-gold/40 text-bank-gold rounded-lg text-[10px] font-bold">+1К</button>
+              <button onclick="adminQuickAction('${escapeJsAttr(u.username)}', 1000000, 'grant', this)" class="px-2 py-1 bg-bank-surface border border-bank-gold/40 text-bank-gold rounded-lg text-[10px] font-bold">+1М</button>
             </div>
           </div>
           <div class="flex items-center justify-between gap-1">
-            <button onclick="adminFinishUserUpgrades('${escapeHtml(u.username)}')" class="px-2 py-1 bg-amber-950/70 border border-amber-500/40 text-amber-300 rounded-lg text-[10px]">
+            <button onclick="adminFinishUserUpgrades('${escapeJsAttr(u.username)}')" class="px-2 py-1 bg-amber-950/70 border border-amber-500/40 text-amber-300 rounded-lg text-[10px]">
               ⚡ Завершить стройки
             </button>
             ${!isOwnerAcc ? `
               <div class="flex gap-1">
-                <button onclick="adminToggleBlockDirect('${escapeHtml(u.username)}')" class="px-2 py-1 bg-bank-surface border border-rose-500/40 text-rose-300 rounded-lg text-[10px]"><i class="fa-solid ${u.isBlocked ? 'fa-unlock' : 'fa-lock'}"></i></button>
-                <button onclick="adminToggleHideDirect('${escapeHtml(u.username)}')" class="px-2 py-1 bg-bank-surface border border-indigo-500/40 text-indigo-300 rounded-lg text-[10px]"><i class="fa-solid fa-eye-slash"></i></button>
-                <button onclick="adminZeroUserDirect('${escapeHtml(u.username)}')" class="px-2 py-1 bg-amber-950/60 border border-amber-500/40 text-amber-300 rounded-lg text-[10px]">0฿</button>
+                <button onclick="adminToggleBlockDirect('${escapeJsAttr(u.username)}')" class="px-2 py-1 bg-bank-surface border border-rose-500/40 text-rose-300 rounded-lg text-[10px]"><i class="fa-solid ${u.isBlocked ? 'fa-unlock' : 'fa-lock'}"></i></button>
+                <button onclick="adminToggleHideDirect('${escapeJsAttr(u.username)}')" class="px-2 py-1 bg-bank-surface border border-indigo-500/40 text-indigo-300 rounded-lg text-[10px]"><i class="fa-solid fa-eye-slash"></i></button>
+                <button onclick="adminZeroUserDirect('${escapeJsAttr(u.username)}')" class="px-2 py-1 bg-amber-950/60 border border-amber-500/40 text-amber-300 rounded-lg text-[10px]">0฿</button>
               </div>
             ` : '<span class="text-[9px] text-bank-gold font-mono">Неприкосновенен</span>'}
           </div>
@@ -4144,6 +4317,7 @@ export async function adminZeroUserDirect(username) {
 
 export function saveEconomySettingsForm(e) {
   e.preventDefault();
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const startBalance = Math.max(0, parseInt(document.getElementById('econStartBalanceInput').value || '50', 10));
   const taxPercent = Math.min(50, Math.max(0, parseInt(document.getElementById('econTaxPercentInput').value || '5', 10)));
@@ -4153,8 +4327,8 @@ export function saveEconomySettingsForm(e) {
 export async function executeImperialGlobalGrant(btnEl = null) {
   return withOperationLock('admin_global_grant', btnEl, async () => {
     if (!guardAdminAction(false)) return;
-    const amt = parseInt(document.getElementById('globalGrantAmountInput')?.value || '0', 10);
-    if (!validPositiveAmount(amt, 100000000000)) return showToast('Укажите сумму раздачи!', 'error');
+    const amt = parseStrictPositiveInt(document.getElementById('globalGrantAmountInput')?.value, 1, 100000000000);
+    if (amt === null) return showToast('Укажите целую корректную сумму раздачи!', 'error');
     const ok = await askRoyalConfirm({ title: 'Императорская Раздача', message: `Начислить по +${formatBaity(amt)} каждому активному гражданину?`, okText: `Раздать по ${formatBaity(amt)}` });
     if (!ok) return;
 
@@ -4192,7 +4366,7 @@ export function renderAdminBusinessConfigInputs() {
   box.innerHTML = cat.map((item, idx) => `
     <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border space-y-1.5">
       <div class="font-royal font-bold text-xs text-white flex items-center justify-between gap-2">
-        <span><i class="fa-solid ${item.icon} text-bank-gold mr-1"></i>${escapeHtml(item.name)}</span>
+        <span><i class="fa-solid ${sanitizeFaIcon(item.icon)} text-bank-gold mr-1"></i>${escapeHtml(item.name)}</span>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="block text-[9px] text-emerald-400 uppercase">Цена (฿)</label><input type="number" id="admBizCost_${idx}" value="${item.baseCost}" min="10" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-2 text-xs font-bold text-bank-gold"></div>
@@ -4203,6 +4377,7 @@ export function renderAdminBusinessConfigInputs() {
 }
 
 export function saveAdminBusinessCatalog() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const cat = getBusinessCatalog().map((item, idx) => {
     const newCost = parseInt(document.getElementById(`admBizCost_${idx}`)?.value || String(item.baseCost), 10);
@@ -4213,6 +4388,7 @@ export function saveAdminBusinessCatalog() {
 }
 
 export function resetBusinessCatalogToDefault() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   db.ref('bankData/settings/business/catalog').set(DEFAULT_BUSINESS_CATALOG).then(() => showToast('Каталог корпораций сброшен!', 'info'));
 }
@@ -4254,6 +4430,7 @@ export function populateAdminCasinoForm() {
 }
 
 export function saveAdminCasinoSettings() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const newCasino = {
     enabled: !!document.getElementById('admCasinoMasterSwitch')?.checked,
@@ -4401,7 +4578,7 @@ export function renderAdminTransactionsTable() {
     : txs.slice(0, 80).map(t => `
         <tr class="hover:bg-bank-card/60 transition-colors">
           <td class="py-1.5 px-2 text-[9px] text-emerald-500/80 font-mono whitespace-nowrap">${escapeHtml(t.timestamp || '—')}</td>
-          <td class="py-1.5 px-2 font-bold text-white"><span class="cursor-pointer hover:text-bank-gold" onclick="fillAdminTarget('${escapeHtml(t.from)}')">@${escapeHtml(t.from)}</span> → <span class="text-emerald-300 cursor-pointer hover:text-bank-gold" onclick="fillAdminTarget('${escapeHtml(t.to)}')">@${escapeHtml(t.to)}</span></td>
+          <td class="py-1.5 px-2 font-bold text-white"><span class="cursor-pointer hover:text-bank-gold" onclick="fillAdminTarget('${escapeJsAttr(t.from)}')">@${escapeHtml(t.from)}</span> → <span class="text-emerald-300 cursor-pointer hover:text-bank-gold" onclick="fillAdminTarget('${escapeJsAttr(t.to)}')">@${escapeHtml(t.to)}</span></td>
           <td class="py-1.5 px-2 text-right font-mono font-bold text-bank-gold whitespace-nowrap">+${formatBaity(t.amount || 0)}</td>
           <td class="py-1.5 px-2 text-[10px] text-emerald-200/80 max-w-[140px] truncate">${escapeHtml(t.comment || '—')}</td>
         </tr>
@@ -4427,11 +4604,13 @@ export function renderAdminAllMailsView() {
 }
 
 export async function deleteAdminMailDirect(mailKey) {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   db.ref(`bankData/mailBox/${mailKey}`).remove().then(() => showToast('Депеша удалена!', 'info'));
 }
 
 export async function promptClearAllTransactions() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(true)) return;
   const ok = await askRoyalConfirm({ title: 'Очистка журнала переводов', message: 'Очистить всю историю переводов?', okText: 'Очистить', isDanger: true });
   if (ok) db.ref('bankData/transactions').set(null).then(() => showToast('История очищена!', 'info'));
@@ -4465,13 +4644,14 @@ export function handleCreateCardDesign(e) {
 
   const designId = 'design_' + getServerTime();
   const saveDesignObj = (bgImg) => {
-    db.ref(`bankData/cardDesigns/${designId}`).set({ id: designId, name, theme, price, bgImage: bgImg || null, createdAt: serverTimestamp() }).then(() => {
+    db.ref(`bankData/cardDesigns/${designId}`).set(cleanFirebaseObject({ id: designId, name, theme, price, bgImage: bgImg || null, createdAt: serverTimestamp() })).then(() => {
       document.getElementById('newDesignName').value = '';
       showToast(`Стиль «${name}» добавлен!`, 'success');
     });
   };
 
   if (file) {
+    if (!validateImageUploadFile(file)) return;
     const reader = new FileReader();
     reader.onload = function(evt) {
       const img = new Image();
@@ -4530,18 +4710,31 @@ export function openCardCustomizerModal() {
 
 export function addDesignOptionToModal(container, name, themeKey, bgImage, isSelected) {
   const bgClass = CARD_THEMES[themeKey] || CARD_THEMES.emerald;
-  const previewStyle = bgImage ? `background-image: url(${bgImage}); background-size: cover;` : '';
   const item = document.createElement('div');
   item.className = `p-3 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${isSelected ? 'bg-bank-darkest border-bank-gold ring-1 ring-bank-gold shadow-lg' : 'bg-bank-darkest/70 border-bank-border/80 hover:border-bank-gold/40'}`;
   item.innerHTML = `
     <div class="flex items-center gap-3">
-      <div class="w-10 h-7 rounded-lg ${!bgImage ? bgClass : ''} border border-bank-gold/50 flex-shrink-0" style="${previewStyle}"></div>
+      <div class="card-design-preview w-10 h-7 rounded-lg ${!sanitizeImageUrl(bgImage) ? bgClass : ''} border border-bank-gold/50 flex-shrink-0"></div>
       <div><div class="text-xs font-bold text-white">${escapeHtml(name)}</div><div class="text-[10px] text-emerald-400/70">${isSelected ? 'Активный стиль' : 'Нажмите для выбора'}</div></div>
     </div>
     ${isSelected ? '<i class="fa-solid fa-circle-check text-bank-gold text-base"></i>' : '<span class="text-[10px] text-emerald-300 font-bold">Выбрать</span>'}
   `;
-  item.onclick = () => selectCardTheme(themeKey, bgImage, name);
+  const preview = item.querySelector('.card-design-preview');
+  const safeBgImage = sanitizeImageUrl(bgImage);
+  if (preview && safeBgImage) {
+    preview.style.backgroundImage = `url("${safeBgImage.replace(/["'\\)]/g, '')}")`;
+    preview.style.backgroundSize = 'cover';
+  }
+  item.onclick = () => selectCardTheme(themeKey, safeBgImage, name);
   container.appendChild(item);
+}
+
+export function selectCardThemeById(cardId) {
+  const builtin = BUILTIN_PAID_CARDS_CATALOG.find(c => c.id === cardId);
+  const custom = appData.cardDesigns && appData.cardDesigns[cardId];
+  const card = custom || builtin;
+  if (!card) return showToast('Дизайн карты не найден!', 'error');
+  selectCardTheme(card.theme || 'emerald', sanitizeImageUrl(card.bgImage), card.name);
 }
 
 export function selectCardTheme(themeKey, bgImage, themeName) {
@@ -4571,9 +4764,9 @@ export async function executeTreasuryAction(e) {
   return withOperationLock('treasury_form_op', btn, async () => {
     if (!guardAdminAction(false)) return;
     const target = document.getElementById('treasuryTargetUser').value.trim();
-    const amt = parseInt(document.getElementById('treasuryAmount').value, 10);
+    const amt = parseStrictPositiveInt(document.getElementById('treasuryAmount').value);
     const reason = document.getElementById('treasuryReason').value.trim().slice(0, MAX_COMMENT_LENGTH);
-    if (!validPositiveAmount(amt)) return showToast('Введите сумму!', 'error');
+    if (amt === null) return showToast('Введите целую корректную сумму!', 'error');
     const user = findUser(target);
     if (!user) return showToast('Гражданин не найден!', 'error');
 
@@ -4719,6 +4912,7 @@ export function promptEditBankReserve() {
 export function closeBankReserveModal() { document.getElementById('bankReserveModal').classList.add('hidden'); document.getElementById('bankReserveModal').classList.remove('flex'); }
 export function saveBankReserve(e) {
   e.preventDefault();
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const val = parseInt(document.getElementById('inputBankReserveAmount').value, 10);
   if (!isNaN(val) && val >= 0) db.ref('bankData/bankReserve').set(val).then(() => { closeBankReserveModal(); showToast(`Казна: ${formatBaity(val)}`, 'success'); });
@@ -4734,11 +4928,13 @@ export function promptEditMoneySupply() {
 export function closeMoneySupplyModal() { document.getElementById('moneySupplyModal').classList.add('hidden'); document.getElementById('moneySupplyModal').classList.remove('flex'); }
 export function saveCustomMoneySupply(e) {
   e.preventDefault();
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   const val = parseInt(document.getElementById('inputCustomMoneySupply').value, 10);
   if (!isNaN(val) && val >= 0) db.ref('bankData/customMoneySupply').set(val).then(() => { closeMoneySupplyModal(); showToast(`Денежная масса: ${formatBaity(val)}`, 'success'); });
 }
 export function resetMoneySupplyToAuto() {
+  if (guardDemoReadOnly()) return;
   if (!guardAdminAction(false)) return;
   db.ref('bankData/customMoneySupply').set(null).then(() => showToast('Денежная масса в авто-режиме', 'info'));
 }
@@ -4776,7 +4972,14 @@ export function updateSettingsPasswordStrength() {
 
 const AUTH_RATE_LIMIT = { maxAttempts: 5, baseLockMs: 30000 };
 function getRateLimitState(scopeKey) {
-  try { return JSON.parse(sessionStorage.getItem(`mb_rl_${scopeKey}`) || '{"fails":0,"lockUntil":0}'); }
+  try {
+    const sessionValue = JSON.parse(sessionStorage.getItem(`mb_rl_${scopeKey}`) || '{"fails":0,"lockUntil":0}');
+    const localValue = JSON.parse(localStorage.getItem(`mb_rl_${scopeKey}`) || '{"fails":0,"lockUntil":0}');
+    return {
+      fails: Math.max(Number(sessionValue.fails || 0), Number(localValue.fails || 0)),
+      lockUntil: Math.max(Number(sessionValue.lockUntil || 0), Number(localValue.lockUntil || 0))
+    };
+  }
   catch (e) { return { fails: 0, lockUntil: 0 }; }
 }
 function checkRateLimitAllowed(scopeKey) {
@@ -4796,10 +4999,16 @@ function recordAuthFailure(scopeKey) {
     const multiplier = Math.min(8, Math.pow(2, st.fails - AUTH_RATE_LIMIT.maxAttempts));
     st.lockUntil = getServerTime() + AUTH_RATE_LIMIT.baseLockMs * multiplier;
   }
-  try { sessionStorage.setItem(`mb_rl_${scopeKey}`, JSON.stringify(st)); } catch (e) {}
+  try {
+    sessionStorage.setItem(`mb_rl_${scopeKey}`, JSON.stringify(st));
+    localStorage.setItem(`mb_rl_${scopeKey}`, JSON.stringify(st));
+  } catch (e) {}
 }
 function resetAuthFailures(scopeKey) {
-  try { sessionStorage.removeItem(`mb_rl_${scopeKey}`); } catch (e) {}
+  try {
+    sessionStorage.removeItem(`mb_rl_${scopeKey}`);
+    localStorage.removeItem(`mb_rl_${scopeKey}`);
+  } catch (e) {}
 }
 
 export async function processAuthForm(e) {
@@ -4861,10 +5070,10 @@ export async function executeTransfer(e) {
   const btn = document.getElementById('transferSubmitBtn');
   return withOperationLock('transfer_execute', btn, async () => {
     const to = document.getElementById('transferTarget').value.trim();
-    const amt = parseInt(document.getElementById('transferAmount').value, 10);
+    const amt = parseStrictPositiveInt(document.getElementById('transferAmount').value);
     const comment = document.getElementById('transferComment').value.trim().slice(0, MAX_COMMENT_LENGTH);
     const isProxy = document.getElementById('proxyTransferCheck').checked;
-    if (!validPositiveAmount(amt)) return showToast('Введите корректную сумму!', 'error');
+    if (amt === null) return showToast('Введите корректную целую сумму!', 'error');
     const recipient = findUser(to);
     if (!recipient) return showToast('Получатель не найден!', 'error');
     let sender = findUser(state.currentUser);
@@ -4947,10 +5156,10 @@ export async function executeStateFine(e) {
   return withOperationLock('state_fine_op', btn, async () => {
     if (!guardAdminAction(false)) return;
     const target = document.getElementById('fineTargetUser').value.trim();
-    const amt = parseInt(document.getElementById('fineAmount').value, 10);
+    const amt = parseStrictPositiveInt(document.getElementById('fineAmount').value);
     const reason = document.getElementById('fineReason').value.trim();
     const user = findUser(target);
-    if (!user || !validPositiveAmount(amt)) return showToast('Проверьте логин и сумму штрафа!', 'error');
+    if (!user || amt === null) return showToast('Проверьте логин и целую сумму штрафа!', 'error');
 
     const curBal = Math.max(0, Number(user.balance || 0));
     const actualFine = Math.min(curBal, amt);
@@ -5015,6 +5224,7 @@ export function handleSaveBanknoteImage() {
   const denom = document.getElementById('bmDenomSelect').value;
   const file = document.getElementById('bmFileInput')?.files?.[0];
   if (!file) return showToast('Выберите файл купюры!', 'error');
+  if (!validateImageUploadFile(file)) return;
 
   const reader = new FileReader();
   reader.onload = function(evt) {
@@ -5040,6 +5250,7 @@ export function handleSaveBankEmblem() {
   if (!guardAdminAction(false)) return;
   const file = document.getElementById('bankEmblemFileInput')?.files?.[0];
   if (!file) return showToast('Выберите файл герба!', 'error');
+  if (!validateImageUploadFile(file)) return;
   const reader = new FileReader();
   reader.onload = function(e) {
     const img = new Image();
@@ -5082,7 +5293,7 @@ export function openSettingsModal() {
   const cornerBadge = document.getElementById('settingsAvatarCornerEmoji');
   if (prev && u) {
     prev.className = `w-11 h-11 rounded-xl ${getAvatarFrameClass(u.avatarFrame)} overflow-hidden bg-black flex items-center justify-center`;
-    prev.innerHTML = u.avatar ? `<img src="${u.avatar}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-bank-gold"></i>`;
+    prev.innerHTML = sanitizeImageUrl(u.avatar) ? `<img src="${escapeHtml(sanitizeImageUrl(u.avatar))}" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-bank-gold"></i>`;
     const emoji = getAvatarFrameCornerEmoji(u.avatarFrame);
     if (cornerBadge) {
       if (emoji) { cornerBadge.innerText = emoji; cornerBadge.classList.remove('hidden'); }
@@ -5127,7 +5338,7 @@ export function handleAvatarSelected(e) {
   const file = e.target.files?.[0];
   e.target.value = '';
   if (!file || !state.currentUser) return;
-  if (file.size > MAX_IMAGE_BYTES) return showToast('Файл больше 5 МБ!', 'error');
+  if (!validateImageUploadFile(file)) return;
 
   const reader = new FileReader();
   reader.onload = function(evt) {
@@ -5141,7 +5352,7 @@ export function handleAvatarSelected(e) {
       const compressed = canvas.toDataURL('image/jpeg', 0.85);
       db.ref(`bankData/users/${normalizeLogin(state.currentUser)}/avatar`).set(compressed).then(() => {
         const prev = document.getElementById('settingsAvatarPreview');
-        if (prev) prev.innerHTML = `<img src="${compressed}" class="w-full h-full object-cover">`;
+        if (prev) prev.innerHTML = `<img src="${escapeHtml(sanitizeImageUrl(compressed))}" class="w-full h-full object-cover">`;
         showToast('Аватар обновлён!', 'success');
       });
     };
@@ -5315,7 +5526,19 @@ async function hydrateFromMirobyteCache() {
 
 // Связываем Core и UI
 const CoreExport = {
-  db, state, appData, userPrefs, minesState, MirobyteCache,
+  db, state, appData, userPrefs,
+  minesState: Object.freeze({
+    get active() { return minesState.active; },
+    get bet() { return minesState.bet; },
+    get minesCount() { return minesState.minesCount; },
+    get revealed() { return minesState.revealed; },
+    get defusedMines() { return minesState.defusedMines; },
+    get hasShield() { return minesState.hasShield; },
+    get multiplier() { return minesState.multiplier; },
+    get busy() { return minesState.busy; },
+    get startedAtServerMs() { return minesState.startedAtServerMs; }
+  }),
+  MirobyteCache,
   getServerTime, serverTimestamp, findUser, createDemoGuestProfile,
   guardDemoReadOnly, isCurrentUserOwner, isCurrentUserAdmin, isCurrentUserSuperAdmin,
   getEffectiveTaxPercent, getBusinessCatalog, getUnreadMessagesCount,
@@ -5344,19 +5567,16 @@ let hasCheckedUrlQrParams = false;
 
 db.ref('bankData/users').on('value', (snap) => {
   appData.users = snap.val() || {};
-  const ownerKey = OWNER_USERNAME.toLowerCase();
-  if (appData.users[ownerKey] && (!appData.users[ownerKey].isOwner || !appData.users[ownerKey].isAdmin || !appData.users[ownerKey].isSuperAdmin || appData.users[ownerKey].isBlocked)) {
-    db.ref(`bankData/users/${ownerKey}`).update({ isOwner: true, isAdmin: true, isSuperAdmin: true, isBlocked: false });
-  }
   MirobyteCache.set('users', appData.users);
   if (!state.isDemoMode) {
     const savedUser = localStorage.getItem('mirobyte_active_user');
     if (savedUser && findUser(savedUser)) {
       const sessionUser = findUser(savedUser);
-      if (sessionUser.isBlocked && normalizeLogin(sessionUser.username) !== OWNER_USERNAME) {
+      if (sessionUser.isBlocked) {
         state.currentUser = null;
         localStorage.removeItem('mirobyte_active_user');
         localStorage.removeItem('mirobyte_cached_profile');
+        renderCurrentView();
       } else {
         state.currentUser = sessionUser.username;
       }
@@ -5366,6 +5586,7 @@ db.ref('bankData/users').on('value', (snap) => {
       localStorage.removeItem('mirobyte_cached_profile');
     }
   }
+  subscribeAdminSecurityLogs();
   updateOnlineIndicator(true);
   requestRender();
   if (!hasCheckedUrlQrParams && Object.keys(appData.users).length > 0) {
@@ -5415,11 +5636,18 @@ db.ref('config/icon').on('value', (snap) => {
   }
 });
 
-db.ref('bankData/securityLogs').limitToLast(40).on('value', (snap) => {
-  const val = snap.val() || {};
-  appData.securityLogs = Object.values(val).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
-  if (state.currentRoute === '/admin' && state.currentAdminSubTab === 'casino') renderAdminSecurityLogs();
-});
+let securityLogsSubscriptionActive = false;
+function subscribeAdminSecurityLogs() {
+  if (securityLogsSubscriptionActive || state.isDemoMode) return;
+  if (!isCurrentUserAdmin() && !isCurrentUserSuperAdmin()) return;
+  securityLogsSubscriptionActive = true;
+  db.ref('bankData/securityLogs').limitToLast(40).on('value', (snap) => {
+    const val = snap.val() || {};
+    appData.securityLogs = Object.values(val).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+    if (state.currentRoute === '/admin' && state.currentAdminSubTab === 'casino') renderAdminSecurityLogs();
+  });
+}
+subscribeAdminSecurityLogs();
 
 db.ref('bankData/transactions').limitToLast(150).on('value', (snap) => {
   const val = snap.val() || {};
@@ -5568,7 +5796,7 @@ Object.assign(window, {
   openAiAssistantModal, closeAiAssistantModal, askRoyalAiPreset, handleSendAiChatQuestion,
   openSettingsModal, closeSettingsModal, triggerAvatarSelect, handleAvatarSelected,
   saveUserLocalPrefs, processChangeNickname, processPasswordChange, handleLogout,
-  openCardCustomizerModal, closeCardCustomizerModal, selectCardTheme,
+  openCardCustomizerModal, closeCardCustomizerModal, selectCardTheme, selectCardThemeById,
   openMessagesModal, closeMessagesModal, clearUserMessages, openStatsModal, closeStatsModal,
   setVaultCategoryFilter, openAssetPhotoInspectorModal, closeAssetPhotoInspectorModal,
   sellLuxuryOrVaultAsset, serviceSingleCar, serviceAllUserCars,
