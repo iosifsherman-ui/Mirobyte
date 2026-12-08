@@ -209,6 +209,62 @@ export function escapeHtml(value) {
   }[ch]));
 }
 
+export function sanitizeImageUrl(url, fallback = '') {
+  const value = String(url ?? '').trim();
+  if (!value || /[\u0000-\u001F\u007F"'<>]/.test(value)) return fallback;
+
+  if (/^https:\/\//i.test(value)) {
+    try {
+      const parsed = new URL(value);
+      if (parsed.protocol === 'https:' && parsed.hostname) return value;
+    } catch (_) {}
+    return fallback;
+  }
+
+  if (/^data:image\/(?:png|jpe?g|webp|gif);base64,/i.test(value)) {
+    const payload = value.slice(value.indexOf(',') + 1);
+    if (payload && /^[a-z0-9+/=\r\n]+$/i.test(payload)) return value;
+    return fallback;
+  }
+
+  if (/^data:image\/svg\+xml;utf8,/i.test(value)) {
+    const lower = value.toLowerCase();
+    if (!/script|onload|onerror|javascript\s*:|foreignobject|<\s*script/i.test(lower)) return value;
+  }
+
+  return fallback;
+}
+
+export function escapeJsAttr(value) {
+  const escaped = String(value ?? '').replace(/[\\'\n\r\u2028\u2029<>&\u0000-\u001F]/g, ch => {
+    const replacements = {
+      '\\': '\\\\',
+      "'": "\\'",
+      '\n': '\\n',
+      '\r': '\\r',
+      '\u2028': '\\u2028',
+      '\u2029': '\\u2029',
+      '<': '\\x3c',
+      '>': '\\x3e',
+      '&': '\\x26'
+    };
+    return replacements[ch] || `\\u${ch.charCodeAt(0).toString(16).padStart(4, '0')}`;
+  });
+  return escapeHtml(escaped);
+}
+
+export function sanitizeFaIcon(iconClass, fallback = 'fa-cube') {
+  const value = String(iconClass ?? '').trim();
+  return /^fa-[a-z0-9-]+$/i.test(value) ? value : fallback;
+}
+
+export function parseStrictPositiveInt(raw, min = 1, max = 1000000000000000) {
+  const value = String(raw ?? '').trim();
+  if (!/^\d+$/.test(value)) return null;
+  const number = Number(value);
+  return Number.isSafeInteger(number) && number >= min && number <= max ? number : null;
+}
+
 export function validPositiveAmount(value, max = 1000000000000000) {
   return Number.isSafeInteger(value) && value > 0 && value <= max;
 }
