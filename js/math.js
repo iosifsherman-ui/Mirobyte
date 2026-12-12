@@ -13,10 +13,27 @@ export const MAX_BUSINESS_LEVEL = 20;
 export const BASE_UPGRADE_DURATION_MS = 5 * 60 * 1000;
 export const OWNER_USERNAME = 'iosif';
 
-export const MAX_HOLDINGS_PER_ASSET = 1000;
-export const MAX_TRADE_QTY = 200;
-export const TRADE_COOLDOWN_MS = 20000;
+export const MAX_HOLDINGS_PER_ASSET = 1000000000;
+export const MAX_TRADE_QTY = 1000000;
+export const TRADE_COOLDOWN_MS = 3000;
 export const ASSET_SELL_TAX_RATE = 0.10;
+export const EXCHANGE_FEE_RATE = 0.015; // 1.5% биржевая комиссия на покупку и продажу (в Казну)
+export const EXCHANGE_PROFIT_TAX_RATE = 0.10; // 10% налог только с чистой прибыли при продаже в плюс
+export const EXCHANGE_DIVIDEND_MAX_HOURS = 24;
+export const MAX_USER_LIMIT_ORDERS = 5;
+export const MAX_USER_TREASURY_DEPOSITS = 3;
+
+export const TREASURY_DEPOSIT_PLANS = [
+  { id: '1h', hours: 1, ratePct: 1.5, label: '1 час (+1.5%)' },
+  { id: '6h', hours: 6, ratePct: 6, label: '6 часов (+6%)' },
+  { id: '24h', hours: 24, ratePct: 18, label: '24 часа (+18%)' }
+];
+
+export const DAILY_QUESTS_CATALOG = [
+  { id: 'trade', title: 'Биржевой Оборот', desc: 'Совершите 1 сделку на Бирже Акций', target: 1, rewardBaity: 500, rewardPrestige: 15, icon: 'fa-chart-line' },
+  { id: 'collect', title: 'Сбор Казны', desc: 'Соберите выручку с Промыслов, Недвижимости, Космоса или оплатите налог', target: 1, rewardBaity: 750, rewardPrestige: 20, icon: 'fa-industry' },
+  { id: 'polygon', title: 'Испытание Полигона', desc: 'Сыграйте раунд в Кибер-Полигоне или отправьте Телеграмму', target: 1, rewardBaity: 1000, rewardPrestige: 25, icon: 'fa-shuttle-space' }
+];
 export const LUXURY_RESALE_TAX_RATE = 0.25;
 export const P2P_BANK_FEE_RATE = 0.05; // 5% комиссия Банка при P2P-сделках и 24ч Аукционе
 export const TELEGRAPH_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 дней (168 часов) для автоочистки Телеграфа
@@ -128,11 +145,14 @@ export const BANKNOTES_CONFIG = [
 ];
 
 export const DEFAULT_MARKET_ASSETS = {
-  SHRM: { id: 'SHRM', name: 'Акции «Шерманстрой»', desc: 'Имперский строительный синдикат Миробайта', icon: 'fa-hammer', price: 120, prevPrice: 116, minMeanPrice: 120, meanPrice: 120, totalSharesBought: 0, dailyPct: 5, weeklyPct: 15, history: [112, 114, 117, 115, 118, 121, 119, 122, 120, 117, 116, 120] },
-  TLGR: { id: 'TLGR', name: 'Телеграфъ Миробайт', desc: 'Государственная сеть депеш и дальней связи', icon: 'fa-paper-plane', price: 85, prevPrice: 82, minMeanPrice: 85, meanPrice: 85, totalSharesBought: 0, dailyPct: 5, weeklyPct: 18, history: [78, 80, 81, 83, 82, 85, 87, 84, 86, 83, 82, 85] },
-  MGLD: { id: 'MGLD', name: 'Золотой Резерв Mirobyte', desc: 'Золотой эталон Королевского Казначейства', icon: 'fa-coins', price: 250, prevPrice: 246, minMeanPrice: 250, meanPrice: 250, totalSharesBought: 0, dailyPct: 5, weeklyPct: 12, history: [238, 240, 244, 242, 247, 251, 249, 253, 248, 245, 246, 250] },
-  MINT: { id: 'MINT', name: 'Императорский Монетный Двор', desc: 'Чеканка монеты и выпуск ассигнаций Байти', icon: 'fa-stamp', price: 180, prevPrice: 175, minMeanPrice: 180, meanPrice: 180, totalSharesBought: 0, dailyPct: 5, weeklyPct: 14, history: [168, 170, 174, 172, 177, 181, 179, 183, 178, 176, 175, 180] },
-  FLOT: { id: 'FLOT', name: 'Боярский Торговый Флот', desc: 'Караваны, морские фактории и оптовые поставки', icon: 'fa-anchor', price: 95, prevPrice: 97, minMeanPrice: 95, meanPrice: 95, totalSharesBought: 0, dailyPct: 5, weeklyPct: 20, history: [88, 91, 93, 90, 94, 98, 96, 99, 95, 96, 97, 95] }
+  SHRM: { id: 'SHRM', name: 'Акции «Шерманстрой»', desc: 'Имперский строительный синдикат Миробайта', icon: 'fa-hammer', price: 120, prevPrice: 116, minMeanPrice: 120, meanPrice: 120, totalSharesBought: 0, liquidityDepth: 30000, dividendHourlyPct: 0.50, dailyPct: 5, weeklyPct: 15, history: [112, 114, 117, 115, 118, 121, 119, 122, 120, 117, 116, 120] },
+  TLGR: { id: 'TLGR', name: 'Телеграфъ Миробайт', desc: 'Государственная сеть депеш и дальней связи', icon: 'fa-paper-plane', price: 85, prevPrice: 82, minMeanPrice: 85, meanPrice: 85, totalSharesBought: 0, liquidityDepth: 35000, dividendHourlyPct: 0.55, dailyPct: 5, weeklyPct: 18, history: [78, 80, 81, 83, 82, 85, 87, 84, 86, 83, 82, 85] },
+  MGLD: { id: 'MGLD', name: 'Золотой Резерв Mirobyte', desc: 'Золотой эталон Королевского Казначейства', icon: 'fa-coins', price: 250, prevPrice: 246, minMeanPrice: 250, meanPrice: 250, totalSharesBought: 0, liquidityDepth: 25000, dividendHourlyPct: 0.45, dailyPct: 5, weeklyPct: 12, history: [238, 240, 244, 242, 247, 251, 249, 253, 248, 245, 246, 250] },
+  MINT: { id: 'MINT', name: 'Императорский Монетный Двор', desc: 'Чеканка монеты и выпуск ассигнаций Байти', icon: 'fa-stamp', price: 180, prevPrice: 175, minMeanPrice: 180, meanPrice: 180, totalSharesBought: 0, liquidityDepth: 28000, dividendHourlyPct: 0.50, dailyPct: 5, weeklyPct: 14, history: [168, 170, 174, 172, 177, 181, 179, 183, 178, 176, 175, 180] },
+  FLOT: { id: 'FLOT', name: 'Боярский Торговый Флот', desc: 'Караваны, морские фактории и оптовые поставки', icon: 'fa-anchor', price: 95, prevPrice: 97, minMeanPrice: 95, meanPrice: 95, totalSharesBought: 0, liquidityDepth: 32000, dividendHourlyPct: 0.60, dailyPct: 5, weeklyPct: 20, history: [88, 91, 93, 90, 94, 98, 96, 99, 95, 96, 97, 95] },
+  MRSV: { id: 'MRSV', name: 'Корпорация «МироСвязь»', desc: 'Голубая фишка • Спутниковая 6G-связь и квантовые магистрали', icon: 'fa-satellite-dish', price: 5000, prevPrice: 4920, minMeanPrice: 5000, meanPrice: 5000, totalSharesBought: 0, liquidityDepth: 22000, dividendHourlyPct: 0.40, dailyPct: 6, weeklyPct: 18, history: [4780, 4850, 4910, 4880, 4950, 5040, 4990, 5080, 5020, 4960, 4920, 5000] },
+  CHZL: { id: 'CHZL', name: '«Чёрное Золото» Империи', desc: 'Голубая фишка • Глубоководная нефтедобыча и сырьевой экспорт', icon: 'fa-oil-well', price: 25000, prevPrice: 24650, minMeanPrice: 25000, meanPrice: 25000, totalSharesBought: 0, liquidityDepth: 18000, dividendHourlyPct: 0.35, dailyPct: 6, weeklyPct: 16, history: [23900, 24200, 24600, 24400, 24800, 25300, 25050, 25400, 24950, 24700, 24650, 25000] },
+  HELI: { id: 'HELI', name: 'Комплекс «Гелиос»', desc: 'Высшая голубая фишка • Орбитальная термоядерная энергетика', icon: 'fa-sun', price: 100000, prevPrice: 98500, minMeanPrice: 100000, meanPrice: 100000, totalSharesBought: 0, liquidityDepth: 15000, dividendHourlyPct: 0.30, dailyPct: 7, weeklyPct: 22, history: [95000, 96500, 98000, 97200, 99100, 101500, 100200, 102000, 99800, 99000, 98500, 100000] }
 };
 
 export const PRIVILEGE_FRAMES_CATALOG = [
@@ -725,23 +745,27 @@ export function computeGrowingAssetMeanPrice(minMeanPrice, totalSharesBought) {
   const maxMean = Math.round(base * 2.5);
   const shares = Math.max(0, Number(totalSharesBought || 0));
   if (shares <= 0) return base;
-  const growth = Math.round(shares * (base * 0.0005));
-  return Math.min(maxMean, base + growth);
+  // Мягкий логарифмический рост фундаментальной нормы от совокупного спроса (без линейного пампа)
+  const mult = 1 + Math.min(1.5, 0.14 * Math.log10(1 + shares / 250));
+  return Math.min(maxMean, Math.round(base * mult));
 }
 
 export function sanitizeMarketAssetRecord(def, saved) {
-  const minMean = Math.max(5, Number(def.minMeanPrice || def.meanPrice || 100));
+  const minMean = Math.max(5, Number(saved?.minMeanPrice || def.minMeanPrice || def.meanPrice || 100));
   const maxAllowedMean = Math.round(minMean * 2.5);
-  const minAllowedPrice = Math.max(5, Math.round(minMean * 0.75));
-  const maxAllowedPrice = Math.round(minMean * 3.0);
+  const minAllowedPrice = Math.max(5, Math.round(minMean * 0.55));
+  const maxAllowedPrice = Math.round(minMean * 3.5);
 
-  let shares = Math.max(0, Math.min(50000, Math.round(Number(saved?.totalSharesBought || 0))));
+  const shares = Math.max(0, Math.round(Number(saved?.totalSharesBought || 0)));
+  const liquidityDepth = Math.max(2000, Math.round(Number(saved?.liquidityDepth || def.liquidityDepth || 25000)));
+  const dividendHourlyPct = Math.max(0.05, Number(saved?.dividendHourlyPct || def.dividendHourlyPct || 0.45));
+
   let rawMean = Number(saved?.meanPrice || minMean);
   let rawPrice = Number(saved?.price || minMean);
   let needsDbRepair = false;
 
   if (!Number.isFinite(rawMean) || rawMean < minMean || rawMean > maxAllowedMean) {
-    rawMean = Math.min(maxAllowedMean, Math.max(minMean, computeGrowingAssetMeanPrice(minMean, Math.min(shares, 3000))));
+    rawMean = computeGrowingAssetMeanPrice(minMean, shares);
     needsDbRepair = true;
   }
   if (!Number.isFinite(rawPrice) || rawPrice < minAllowedPrice || rawPrice > maxAllowedPrice) {
@@ -761,6 +785,8 @@ export function sanitizeMarketAssetRecord(def, saved) {
       ...def,
       ...saved,
       minMeanPrice: minMean,
+      liquidityDepth,
+      dividendHourlyPct,
       totalSharesBought: shares,
       meanPrice: Math.round(rawMean),
       price: Math.round(rawPrice),
@@ -771,13 +797,165 @@ export function sanitizeMarketAssetRecord(def, saved) {
   };
 }
 
+// АММ-формула биржи с непрерывным проскальзыванием (интеграл P0 * exp(±x/L)):
+// гарантирует отсутствие арбитража и pump-and-dump при любых объёмах покупки/продажи.
+export function calculateExchangeTradeQuote(asset, mode, rawQty, userAvgBuyPrice = 0) {
+  const qty = Math.max(1, Math.min(MAX_TRADE_QTY, Math.floor(Number(rawQty || 1))));
+  const def = DEFAULT_MARKET_ASSETS[asset?.id] || {};
+  const minMean = Math.max(5, Number(asset?.minMeanPrice || def.minMeanPrice || 100));
+  const minAllowedPrice = Math.max(5, Math.round(minMean * 0.55));
+  const maxAllowedPrice = Math.round(minMean * 3.5);
+  const spotPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Number(asset?.price || minMean)));
+  const L = Math.max(2000, Number(asset?.liquidityDepth || def.liquidityDepth || 25000));
+
+  if (mode === 'buy') {
+    const xCap = spotPrice < maxAllowedPrice ? L * Math.log(maxAllowedPrice / spotPrice) : 0;
+    let grossAmount = 0;
+    let nextPriceRaw = spotPrice;
+    if (qty <= xCap) {
+      const ratio = qty / L;
+      grossAmount = spotPrice * L * (Math.exp(ratio) - 1);
+      nextPriceRaw = spotPrice * Math.exp(ratio);
+    } else {
+      const preCapCost = xCap > 0 ? spotPrice * L * (Math.exp(xCap / L) - 1) : 0;
+      grossAmount = preCapCost + (qty - xCap) * maxAllowedPrice;
+      nextPriceRaw = maxAllowedPrice;
+    }
+    const grossRounded = Math.max(1, Math.round(grossAmount));
+    const feeAmt = Math.max(1, Math.round(grossRounded * EXCHANGE_FEE_RATE));
+    const totalCost = grossRounded + feeAmt;
+    const avgExecPrice = grossAmount / qty;
+    const nextPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Math.round(nextPriceRaw)));
+    const impactPct = ((nextPriceRaw - spotPrice) / Math.max(1, spotPrice)) * 100;
+    return {
+      qty, mode: 'buy', spotPrice, avgExecPrice, nextPrice, impactPct,
+      grossAmount: grossRounded, feeAmt, profitTaxAmt: 0, realizedProfit: 0,
+      totalCost, netPayout: 0, minAllowedPrice, maxAllowedPrice
+    };
+  } else {
+    const xFloor = spotPrice > minAllowedPrice ? L * Math.log(spotPrice / minAllowedPrice) : 0;
+    let grossAmount = 0;
+    let nextPriceRaw = spotPrice;
+    if (qty <= xFloor) {
+      const ratio = qty / L;
+      grossAmount = spotPrice * L * (1 - Math.exp(-ratio));
+      nextPriceRaw = spotPrice * Math.exp(-ratio);
+    } else {
+      const preFloorProceeds = xFloor > 0 ? spotPrice * L * (1 - Math.exp(-xFloor / L)) : 0;
+      grossAmount = preFloorProceeds + (qty - xFloor) * minAllowedPrice;
+      nextPriceRaw = minAllowedPrice;
+    }
+    const grossRounded = Math.max(1, Math.round(grossAmount));
+    const feeAmt = Math.max(1, Math.round(grossRounded * EXCHANGE_FEE_RATE));
+    const afterFee = Math.max(1, grossRounded - feeAmt);
+    const basisPrice = Math.max(0, Number(userAvgBuyPrice || 0));
+    const costBasis = basisPrice > 0 ? Math.round(qty * basisPrice) : afterFee;
+    const realizedProfit = Math.max(0, afterFee - costBasis);
+    const profitTaxAmt = realizedProfit > 0 ? Math.round(realizedProfit * EXCHANGE_PROFIT_TAX_RATE) : 0;
+    const netPayout = Math.max(1, afterFee - profitTaxAmt);
+    const avgExecPrice = grossAmount / qty;
+    const nextPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Math.round(nextPriceRaw)));
+    const impactPct = ((nextPriceRaw - spotPrice) / Math.max(1, spotPrice)) * 100;
+    return {
+      qty, mode: 'sell', spotPrice, avgExecPrice, nextPrice, impactPct,
+      grossAmount: grossRounded, feeAmt, profitTaxAmt, realizedProfit,
+      totalCost: 0, netPayout, minAllowedPrice, maxAllowedPrice
+    };
+  }
+}
+
+export function calculateMaxAffordableShares(asset, balance) {
+  const bal = Math.floor(Number(balance || 0));
+  if (!asset || bal <= 0) return 0;
+  const q1 = calculateExchangeTradeQuote(asset, 'buy', 1);
+  if (q1.totalCost > bal) return 0;
+  let lo = 1;
+  let hi = Math.min(MAX_TRADE_QTY, Math.max(1, Math.floor(bal / Math.max(1, q1.spotPrice))));
+  let best = 1;
+  while (lo <= hi) {
+    const mid = Math.floor((lo + hi) / 2);
+    const quote = calculateExchangeTradeQuote(asset, 'buy', mid);
+    if (quote.totalCost <= bal) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  return best;
+}
+
+export function calculatePendingStockDividends(userObj, marketAssetsMap = {}, nowMs = Date.now()) {
+  if (!userObj || !userObj.portfolio) {
+    return { totalPending: 0, hourlyRate: 0, hoursAccumulated: 0, breakdown: [] };
+  }
+  let hourlyRate = 0;
+  const breakdown = [];
+  Object.entries(userObj.portfolio).forEach(([ticker, rawQty]) => {
+    const qty = Math.max(0, Math.floor(Number(rawQty || 0)));
+    const asset = marketAssetsMap[ticker];
+    if (!asset || qty <= 0) return;
+    const pct = Math.max(0.05, Number(asset.dividendHourlyPct || DEFAULT_MARKET_ASSETS[ticker]?.dividendHourlyPct || 0.45));
+    const holdingVal = qty * Number(asset.price || 0);
+    const assetHourly = holdingVal * (pct / 100);
+    hourlyRate += assetHourly;
+    breakdown.push({ ticker, qty, pct, hourly: assetHourly });
+  });
+  if (hourlyRate <= 0) return { totalPending: 0, hourlyRate: 0, hoursAccumulated: 0, breakdown };
+  const lastClaimMs = Number(userObj.lastDividendClaimMs || 0);
+  if (!lastClaimMs) {
+    return { totalPending: 0, hourlyRate: Math.round(hourlyRate), hoursAccumulated: 0, breakdown };
+  }
+  const hoursAccumulated = Math.min(EXCHANGE_DIVIDEND_MAX_HOURS, Math.max(0, (nowMs - lastClaimMs) / 3600000));
+  const totalPending = Math.floor(hourlyRate * hoursAccumulated);
+  return { totalPending, hourlyRate: Math.round(hourlyRate), hoursAccumulated, breakdown };
+}
+
+export function getServerDayKey(nowMs = Date.now()) {
+  const d = new Date(Number(nowMs || Date.now()));
+  const y = d.getUTCFullYear();
+  const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+  const day = String(d.getUTCDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
+export function normalizeUserDailyQuests(userObj, nowMs = Date.now()) {
+  const todayKey = getServerDayKey(nowMs);
+  const yesterdayKey = getServerDayKey(nowMs - 86400000);
+  const raw = (userObj && userObj.dailyQuests && typeof userObj.dailyQuests === 'object') ? userObj.dailyQuests : {};
+  const isSameDay = raw.dayKey === todayKey;
+  let streak = Math.max(0, Math.floor(Number(raw.streak || 0)));
+  const lastDone = String(raw.lastCompletedDayKey || '');
+  if (lastDone && lastDone !== todayKey && lastDone !== yesterdayKey) {
+    streak = 0;
+  }
+  const progress = isSameDay && raw.progress ? { ...raw.progress } : { trade: 0, collect: 0, polygon: 0 };
+  const claimed = isSameDay && raw.claimed ? { ...raw.claimed } : { trade: false, collect: false, polygon: false };
+  const streakMultiplier = 1 + Math.min(1.0, streak * 0.10);
+  return { dayKey: todayKey, streak, lastCompletedDayKey: lastDone, progress, claimed, streakMultiplier };
+}
+
+export function calculateTreasuryDepositStatus(dep, nowMs = Date.now()) {
+  const principal = Math.max(0, Math.round(Number(dep?.principal || 0)));
+  const ratePct = Math.max(0, Number(dep?.ratePct || 0));
+  const createdAtMs = Number(dep?.createdAtMs || nowMs);
+  const maturesAtMs = Number(dep?.maturesAtMs || (createdAtMs + 3600000));
+  const totalMs = Math.max(1000, maturesAtMs - createdAtMs);
+  const elapsedMs = Math.max(0, nowMs - createdAtMs);
+  const remainingMs = Math.max(0, maturesAtMs - nowMs);
+  const isMatured = nowMs >= maturesAtMs;
+  const progressPct = Math.min(100, Math.round((elapsedMs / totalMs) * 100));
+  const interestAmt = Math.max(1, Math.round(principal * (ratePct / 100)));
+  return { isMatured, remainingMs, progressPct, principal, interestAmt, totalReturn: principal + interestAmt };
+}
+
 export function calculateUserPortfolioValue(userObj, marketAssetsMap = {}, settingsObj = null) {
   if (!userObj) return 0;
   let total = 0;
   if (userObj.portfolio) {
     Object.entries(userObj.portfolio).forEach(([ticker, qty]) => {
       const asset = marketAssetsMap[ticker];
-      if (asset && Number(qty) > 0) total += Math.round(Number(asset.price || 0) * Math.min(MAX_HOLDINGS_PER_ASSET, Number(qty)));
+      if (asset && Number(qty) > 0) total += Math.round(Number(asset.price || 0) * Number(qty));
     });
   }
   if (Array.isArray(userObj.inventory)) {
