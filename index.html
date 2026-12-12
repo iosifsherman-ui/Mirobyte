@@ -1113,61 +1113,19 @@
             <div id="businessesCatalogGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-4"></div>
           </div>
 
-          <!-- Быстрые государственные подряды + Налоговая Декларация (72ч) и Долговая Расписка -->
+          <!-- Ежедневные Императорские Поручения + Налоговая Декларация (72ч) и Долговая Расписка -->
           <div class="grid grid-cols-1 lg:grid-cols-3 gap-3 sm:gap-5">
             <div class="lg:col-span-2 bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
-              <div class="flex items-center justify-between border-b border-bank-border pb-2">
+              <div class="flex items-center justify-between border-b border-bank-border pb-2 gap-2">
                 <div>
                   <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-1.5">
-                    <i class="fa-solid fa-briefcase text-emerald-400"></i> Разовые Государственные Подряды
+                    <i class="fa-solid fa-award text-emerald-400"></i> Ежедневные Императорские Поручения
                   </h3>
+                  <p class="text-[10px] text-emerald-400/75 hidden sm:block">Выполняйте задания дня, копите серию и получайте до x2 награды в Байти и Престиже</p>
                 </div>
-                <span id="earnCooldownBadge" class="text-[9px] sm:text-[10px] font-mono px-2 py-0.5 rounded-full bg-bank-darkest border border-emerald-500/40 text-emerald-300">Готово к труду</span>
+                <span id="dailyQuestStreakBadge" class="text-[9px] sm:text-[10px] font-mono px-2.5 py-1 rounded-full bg-bank-darkest border border-bank-gold/50 text-bank-gold whitespace-nowrap">🔥 Серия: 0 дн. (x1.0)</span>
               </div>
-              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border flex flex-col justify-between space-y-2">
-                  <div class="flex items-center gap-2 sm:block">
-                    <div class="w-8 h-8 rounded-xl bg-emerald-950 border border-emerald-500/40 text-emerald-300 flex items-center justify-center sm:mb-1.5 flex-shrink-0">
-                      <i class="fa-solid fa-trowel-bricks text-xs"></i>
-                    </div>
-                    <div>
-                      <div class="text-xs font-royal font-bold text-white">Подряд «Шерманстрой»</div>
-                      <p class="text-[10px] text-emerald-400/70 hidden sm:block">Проверка чертежей и смет Империи.</p>
-                    </div>
-                  </div>
-                  <button onclick="executeEarnContract('sherman', 15, 'Подряд Шерманстроя', this)" class="tap-btn w-full py-1.5 bg-emerald-700 hover:bg-emerald-600 text-white font-royal font-bold rounded-xl text-[11px] uppercase transition-all">
-                    Выполнить (+15 ฿)
-                  </button>
-                </div>
-                <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border flex flex-col justify-between space-y-2">
-                  <div class="flex items-center gap-2 sm:block">
-                    <div class="w-8 h-8 rounded-xl bg-amber-950 border border-bank-gold/40 text-bank-gold flex items-center justify-center sm:mb-1.5 flex-shrink-0">
-                      <i class="fa-solid fa-scroll text-xs"></i>
-                    </div>
-                    <div>
-                      <div class="text-xs font-royal font-bold text-white">Служба Телеграфа</div>
-                      <p class="text-[10px] text-emerald-400/70 hidden sm:block">Шифрование государственных грамот.</p>
-                    </div>
-                  </div>
-                  <button onclick="executeEarnContract('telegraph', 25, 'Служба в Телеграфе', this)" class="tap-btn w-full py-1.5 bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-bold rounded-xl text-[11px] uppercase transition-all">
-                    Выполнить (+25 ฿)
-                  </button>
-                </div>
-                <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border flex flex-col justify-between space-y-2">
-                  <div class="flex items-center gap-2 sm:block">
-                    <div class="w-8 h-8 rounded-xl bg-purple-950 border border-purple-500/40 text-purple-300 flex items-center justify-center sm:mb-1.5 flex-shrink-0">
-                      <i class="fa-solid fa-coins text-xs"></i>
-                    </div>
-                    <div>
-                      <div class="text-xs font-royal font-bold text-white">Монетный Двор</div>
-                      <p class="text-[10px] text-emerald-400/70 hidden sm:block">Пересчёт золотого резерва Банка.</p>
-                    </div>
-                  </div>
-                  <button onclick="executeEarnContract('mint', 40, 'Ревизия Монетного Двора', this)" class="tap-btn w-full py-1.5 bg-purple-700 hover:bg-purple-600 text-white font-royal font-bold rounded-xl text-[11px] uppercase transition-all">
-                    Выполнить (+40 ฿)
-                  </button>
-                </div>
-              </div>
+              <div id="dailyQuestsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
             </div>
 
             <!-- Налоговая Декларация (72ч) и Долговая Расписка -->
@@ -1185,6 +1143,37 @@
                 <i class="fa-solid fa-circle-info text-bank-gold mr-1"></i> Налоги не списываются сами! У вас есть 72 часа на ручную оплату декларации или оформление расписки в 4 части (с мгновенной разморозкой доходов).
               </div>
             </div>
+          </div>
+
+          <!-- Казначейские Вклады (Депозиты с процентом) -->
+          <div class="bg-bank-surface border border-emerald-500/40 rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border pb-2">
+              <div>
+                <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-1.5">
+                  <i class="fa-solid fa-piggy-bank text-emerald-400"></i> Казначейские Вклады (Депозиты)
+                </h3>
+                <p class="text-[10px] text-emerald-400/75 hidden sm:block">Надёжный доход без риска волатильности • Досрочное снятие в любой момент (возврат тела без %)</p>
+              </div>
+              <span id="treasuryDepositsCountBadge" class="text-[9px] sm:text-[10px] font-mono px-2.5 py-1 rounded-full bg-bank-darkest border border-emerald-500/40 text-emerald-300">0 / 3 вкл.</span>
+            </div>
+            <form onsubmit="openTreasuryDeposit(event)" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-end">
+              <div>
+                <label class="block text-[9px] sm:text-[10px] font-semibold text-emerald-400 uppercase mb-1">Сумма вклада (мин. 100 ฿)</label>
+                <input type="number" id="treasuryDepositAmount" min="100" required placeholder="Например: 5000" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2 px-3 text-xs font-bold text-white focus:outline-none">
+              </div>
+              <div>
+                <label class="block text-[9px] sm:text-[10px] font-semibold text-emerald-400 uppercase mb-1">Срок и ставка</label>
+                <select id="treasuryDepositPlan" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2 px-3 text-xs font-bold text-bank-gold focus:outline-none">
+                  <option value="1h">1 час (+1.5%)</option>
+                  <option value="6h">6 часов (+6%)</option>
+                  <option value="24h">24 часа (+18%)</option>
+                </select>
+              </div>
+              <button type="submit" id="openDepositSubmitBtn" class="tap-btn py-2 px-4 bg-gradient-to-r from-emerald-500 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase shadow-lg transition-all">
+                <i class="fa-solid fa-vault mr-1"></i> Открыть вклад
+              </button>
+            </form>
+            <div id="treasuryDepositsList" class="space-y-2"></div>
           </div>
         </section>
 
@@ -1436,7 +1425,7 @@
                       <span id="selectedAssetTicker" class="px-1.5 py-0.5 rounded bg-bank-card border border-bank-gold/40 text-bank-gold font-mono text-[9px] sm:text-[10px] font-bold">SHRM</span>
                       <span id="selectedAssetCalibrationBadge" class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/30 text-emerald-300 font-mono text-[9px] sm:text-[10px]">Средняя: 120 ฿</span>
                     </div>
-                    <p id="selectedAssetDesc" class="text-[10px] sm:text-[11px] text-emerald-400/80 hidden sm:block">Лимит портфеля: 1 000 шт. • Макс. за сделку: 200 шт. • Налог продажи: 10%</p>
+                    <p id="selectedAssetDesc" class="text-[10px] sm:text-[11px] text-emerald-400/80 hidden sm:block">Без лимита владения • Глубина стакана (AMM) • Комиссия 1.5% • Налог 10% только с прибыли</p>
                   </div>
                 </div>
                 <div class="text-right">
@@ -1460,27 +1449,33 @@
 
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 sm:gap-4 pt-1 items-end">
                 <div>
-                  <label class="block text-[9px] sm:text-[10px] font-semibold text-emerald-400 uppercase mb-1">Количество бумаг (макс. 200 шт.)</label>
-                  <div class="flex items-center gap-1.5">
-                    <input type="number" id="tradeAssetQty" min="1" max="200" value="1" oninput="updateTradeTotalCost()" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-1.5 sm:py-2 px-3 text-xs sm:text-sm font-bold text-white focus:outline-none">
-                    <button type="button" onclick="setMaxBuyQty()" class="tap-btn px-2.5 py-1.5 sm:py-2 bg-bank-darkest hover:bg-bank-card border border-bank-border text-bank-gold rounded-xl text-[10px] font-bold uppercase">Макс</button>
+                  <div class="flex items-center justify-between mb-1">
+                    <label class="text-[9px] sm:text-[10px] font-semibold text-emerald-400 uppercase">Количество бумаг</label>
+                    <div class="flex items-center gap-1">
+                      <button type="button" onclick="setTradeQtyFraction(0.25)" class="px-1.5 py-0.5 bg-bank-darkest hover:bg-bank-card border border-bank-border text-emerald-300 rounded text-[9px] font-mono">25%</button>
+                      <button type="button" onclick="setTradeQtyFraction(0.5)" class="px-1.5 py-0.5 bg-bank-darkest hover:bg-bank-card border border-bank-border text-emerald-300 rounded text-[9px] font-mono">50%</button>
+                      <button type="button" onclick="setMaxBuyQty()" class="px-1.5 py-0.5 bg-bank-darkest hover:bg-bank-card border border-bank-gold/50 text-bank-gold rounded text-[9px] font-mono font-bold">Макс</button>
+                      <button type="button" onclick="setSellAllQty()" class="px-1.5 py-0.5 bg-amber-950/60 hover:bg-amber-900/60 border border-amber-500/40 text-amber-300 rounded text-[9px] font-mono font-bold">Всё</button>
+                    </div>
                   </div>
+                  <input type="number" id="tradeAssetQty" min="1" max="1000000" value="1" oninput="updateTradeTotalCost()" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-1.5 sm:py-2 px-3 text-xs sm:text-sm font-bold text-white focus:outline-none">
                 </div>
 
                 <div class="p-2 rounded-xl bg-bank-darkest border border-bank-border flex flex-col justify-center">
-                  <div class="flex justify-between text-[9px] sm:text-[10px] text-emerald-400/70">
-                    <span>Сумма сделки:</span>
-                    <span id="userOwnedSelectedAssetQty" class="text-bank-gold font-mono">У вас: 0 / 1000 шт.</span>
+                  <div class="flex justify-between text-[9px] sm:text-[10px] text-emerald-400/70 gap-1">
+                    <span>К оплате (покупка):</span>
+                    <span id="userOwnedSelectedAssetQty" class="text-bank-gold font-mono truncate">У вас: 0 шт.</span>
                   </div>
-                  <div id="tradeTotalCostLabel" class="font-royal font-black text-sm sm:text-base text-white mt-0.5">120 ฿</div>
+                  <div id="tradeTotalCostLabel" class="font-royal font-black text-sm sm:text-base text-white mt-0.5">122 ฿</div>
+                  <div id="tradeQuoteDetails" class="text-[9px] font-mono text-emerald-400/75 truncate">Слиппедж: +0.00% • Ком. 1.5%</div>
                 </div>
 
                 <div class="grid grid-cols-2 gap-2">
-                  <button type="button" onclick="executeAssetTrade('buy', this)" class="tap-btn py-2 bg-gradient-to-r from-emerald-600 to-emerald-700 hover:from-emerald-500 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase shadow-lg transition-all">
+                  <button type="button" onclick="executeAssetTrade('buy', this)" class="tap-btn py-2.5 bg-gradient-to-r from-emerald-500 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase shadow-lg transition-all">
                     <i class="fa-solid fa-arrow-trend-up mr-1"></i> Купить
                   </button>
-                  <button type="button" onclick="executeAssetTrade('sell', this)" class="tap-btn py-2 bg-gradient-to-r from-amber-500 to-yellow-600 hover:brightness-110 text-black font-royal font-black rounded-xl text-xs uppercase shadow-lg transition-all">
-                    <i class="fa-solid fa-coins mr-1"></i> Продать (-10%)
+                  <button type="button" onclick="executeAssetTrade('sell', this)" class="tap-btn py-2.5 bg-gradient-to-r from-amber-500 to-yellow-600 hover:brightness-110 text-black font-royal font-black rounded-xl text-xs uppercase shadow-lg transition-all">
+                    <i class="fa-solid fa-coins mr-1"></i> Продать
                   </button>
                 </div>
               </div>
@@ -1490,24 +1485,75 @@
               <div class="lg:col-span-2 bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2.5">
                 <div class="flex items-center justify-between pb-2 border-b border-bank-border">
                   <h3 class="font-royal text-xs sm:text-sm font-bold text-bank-gold flex items-center gap-1.5">
-                    <i class="fa-solid fa-scroll text-emerald-400"></i> Царские Активы (5 Компаний)
+                    <i class="fa-solid fa-scroll text-emerald-400"></i> Царские Активы и Голубые Фишки (8 Компаний)
                   </h3>
-                  <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400/70">Лимит: 1000 шт.</span>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400/70">Без лимита владения</span>
                 </div>
                 <div id="marketAssetsList" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
               </div>
 
-              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel flex flex-col justify-between space-y-2.5">
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel flex flex-col justify-between space-y-3">
                 <div>
                   <div class="text-xs font-royal font-bold text-bank-gold flex items-center justify-between pb-2 border-b border-bank-border">
                     <span><i class="fa-solid fa-vault mr-1"></i> Ваш Портфель Бумаг</span>
-                    <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400">Live БД</span>
+                    <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400">P&amp;L Live</span>
                   </div>
-                  <div id="userHoldingsSummaryList" class="space-y-1.5 text-xs max-h-48 overflow-y-auto custom-scrollbar pr-1 mt-2"></div>
+                  <div id="userHoldingsSummaryList" class="space-y-1 text-xs max-h-44 overflow-y-auto custom-scrollbar pr-1 mt-2"></div>
+                </div>
+                <div class="p-2.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 space-y-1.5">
+                  <div class="flex items-center justify-between text-[10px] font-mono">
+                    <span class="text-emerald-300 font-bold"><i class="fa-solid fa-gem text-bank-gold mr-1"></i> Дивиденды</span>
+                    <span id="stockDividendsHourlyRate" class="text-emerald-400/80">+0 ฿/ч (до 24ч)</span>
+                  </div>
+                  <div class="flex items-center justify-between gap-2">
+                    <span id="stockDividendsPendingVal" class="font-royal font-black text-sm text-bank-gold">0 ฿</span>
+                    <button type="button" onclick="claimStockDividends(this)" class="tap-btn px-3 py-1 bg-gradient-to-r from-emerald-500 to-emerald-600 text-emerald-950 font-royal font-black rounded-xl text-[10px] uppercase shadow">Забрать</button>
+                  </div>
                 </div>
                 <div class="p-2.5 rounded-2xl bg-bank-darkest/90 border border-bank-border text-[9px] sm:text-[10px] text-emerald-400/80">
-                  <i class="fa-solid fa-shield-halved text-bank-gold mr-1"></i> Защита Казны: макс. 1 000 бумаг одной компании, до 200 шт. за сделку, интервал 20 сек и комиссия 10% при продаже.
+                  <i class="fa-solid fa-shield-halved text-bank-gold mr-1"></i> Рыночный стакан (AMM): без лимита акций на руки, комиссия 1.5% + налог 10% только с чистой прибыли при продаже в плюс.
                 </div>
+              </div>
+            </div>
+
+            <!-- Приказы Брокеру (Лимитные ордера) + Живая лента сделок («Стакан китов») -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6">
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2.5">
+                <div class="flex items-center justify-between pb-2 border-b border-bank-border">
+                  <h3 class="font-royal text-xs sm:text-sm font-bold text-bank-gold flex items-center gap-1.5">
+                    <i class="fa-solid fa-robot text-emerald-400"></i> Приказы Брокеру (Лимитные ордера)
+                  </h3>
+                  <span id="userLimitOrdersCount" class="text-[9px] sm:text-[10px] font-mono text-emerald-300">0/5</span>
+                </div>
+                <form onsubmit="createMarketLimitOrder(event)" class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-end">
+                  <div>
+                    <label class="block text-[9px] text-emerald-400/80 uppercase mb-0.5">Актив / Тип</label>
+                    <select id="limitOrderMode" class="tap-btn w-full bg-bank-darkest border border-bank-border rounded-xl py-1.5 px-2 text-[11px] font-bold text-bank-gold">
+                      <option value="buy">Купить (≤)</option>
+                      <option value="sell">Продать (≥)</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label class="block text-[9px] text-emerald-400/80 uppercase mb-0.5">Цель (<span id="limitOrderAssetLabel">SHRM</span>)</label>
+                    <input type="number" id="limitOrderTargetPrice" min="1" required placeholder="Курс ฿" class="tap-btn w-full bg-bank-darkest border border-bank-border rounded-xl py-1.5 px-2 text-xs font-bold text-white">
+                  </div>
+                  <div>
+                    <label class="block text-[9px] text-emerald-400/80 uppercase mb-0.5">Кол-во</label>
+                    <input type="number" id="limitOrderQty" min="1" max="1000000" value="10" required class="tap-btn w-full bg-bank-darkest border border-bank-border rounded-xl py-1.5 px-2 text-xs font-bold text-white">
+                  </div>
+                  <button type="submit" id="limitOrderSubmitBtn" class="tap-btn py-1.5 px-2 bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black rounded-xl text-[10px] uppercase shadow">Выставить</button>
+                </form>
+                <div id="userLimitOrdersList" class="space-y-1.5 max-h-36 overflow-y-auto custom-scrollbar pr-1"></div>
+              </div>
+
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2.5">
+                <div class="flex items-center justify-between pb-2 border-b border-bank-border">
+                  <h3 class="font-royal text-xs sm:text-sm font-bold text-bank-gold flex items-center gap-1.5">
+                    <i class="fa-solid fa-bolt text-amber-400"></i> Живая Лента Сделок («Стакан китов»)
+                  </h3>
+                  <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400">Live</span>
+                </div>
+                <div id="marketLiveTradesList" class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1"></div>
               </div>
             </div>
 
@@ -1523,7 +1569,7 @@
                       <span id="marketAiStatusBadge" class="text-[9px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono">Синхронизировано</span>
                     </div>
                     <p id="aiMarketOracleText" class="text-[11px] sm:text-xs text-emerald-100 mt-1 leading-relaxed">
-                      «Челом бью! На Императорской Бирже введены сбалансированные коридоры котировок (до 2.5x базовой нормы) и лимит 1 000 акций на руки для защиты экономики!»
+                      «Челом бью! Императорская Биржа перешла на свободный стакан (AMM): покупайте сколько угодно бумаг, получайте дивиденды и ставьте приказы брокеру!»
                     </p>
                   </div>
                 </div>
@@ -1535,7 +1581,7 @@
 
             <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel">
               <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold mb-2.5 flex items-center gap-2">
-                <i class="fa-solid fa-table-list text-emerald-400"></i> Сводная Таблица Котировок (5 Компаний)
+                <i class="fa-solid fa-table-list text-emerald-400"></i> Сводная Таблица Котировок (8 Компаний)
               </h3>
               <div class="overflow-x-auto custom-scrollbar">
                 <table class="w-full text-left text-xs">
@@ -2139,7 +2185,7 @@
                   </div>
                   <form onsubmit="handleSaveMarketCalibration(event)" class="grid grid-cols-2 gap-1.5">
                     <select id="calibAssetSelect" onchange="populateCalibrationForm()" class="tap-btn bg-bank-darkest border border-bank-border rounded-xl px-2 text-xs font-bold text-bank-gold">
-                      <option value="SHRM">SHRM</option><option value="TLGR">TLGR</option><option value="MGLD">MGLD</option><option value="MINT">MINT</option><option value="FLOT">FLOT</option>
+                      <option value="SHRM">SHRM</option><option value="TLGR">TLGR</option><option value="MGLD">MGLD</option><option value="MINT">MINT</option><option value="FLOT">FLOT</option><option value="MRSV">MRSV</option><option value="CHZL">CHZL</option><option value="HELI">HELI</option>
                     </select>
                     <input type="number" id="calibMeanPrice" min="5" required placeholder="Мин. норма ฿" class="tap-btn bg-bank-darkest border border-bank-border rounded-xl px-2 text-xs font-bold text-white">
                     <input type="number" id="calibDailyPct" min="1" max="50" step="0.5" value="5" required class="tap-btn bg-bank-darkest border border-bank-border rounded-xl px-2 text-xs font-bold text-emerald-300">
