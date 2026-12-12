@@ -15,6 +15,12 @@ import {
   MAX_TRADE_QTY,
   TRADE_COOLDOWN_MS,
   ASSET_SELL_TAX_RATE,
+  EXCHANGE_FEE_RATE,
+  EXCHANGE_PROFIT_TAX_RATE,
+  MAX_USER_LIMIT_ORDERS,
+  MAX_USER_TREASURY_DEPOSITS,
+  TREASURY_DEPOSIT_PLANS,
+  DAILY_QUESTS_CATALOG,
   LUXURY_RESALE_TAX_RATE,
   P2P_BANK_FEE_RATE,
   TELEGRAPH_TTL_MS,
@@ -70,6 +76,12 @@ import {
   calculateUserCosmicRent,
   computeGrowingAssetMeanPrice,
   sanitizeMarketAssetRecord,
+  calculateExchangeTradeQuote,
+  calculateMaxAffordableShares,
+  calculatePendingStockDividends,
+  getServerDayKey,
+  normalizeUserDailyQuests,
+  calculateTreasuryDepositStatus,
   calculateUserPortfolioValue,
   calculateCourtTransferDurationMs,
   calculateMinesNextMultiplier,
@@ -196,8 +208,7 @@ export const state = {
   selectedMarketAssetId: 'SHRM',
   currentVaultFilter: 'all',
   currentPubProfileUser: null,
-  currentPubProfileTab: 'business',
-  lastEarnActionTime: 0
+  currentPubProfileTab: 'business'
 };
 
 export const appData = {
@@ -208,6 +219,7 @@ export const appData = {
   banknoteImages: {},
   cardDesigns: {},
   marketAssets: JSON.parse(JSON.stringify(DEFAULT_MARKET_ASSETS)),
+  marketTrades: [],
   marketListings: {},
   p2pOffers: {},
   p2pAuctions: {},
@@ -643,6 +655,7 @@ export async function submitManualTaxDeclaration(btnEl = null) {
       timestampMs: serverTimestamp()
     });
 
+    incrementDailyQuestProgress(u.username, 'collect');
     showToast(`📜 Налоговая декларация (${formatBaity(amountDue)}) отправлена в закон и оплачена! Таймер 72ч обновлён, все доходы активны!`, 'success');
     renderEarnAndLoansView();
     requestRender();
@@ -1725,6 +1738,7 @@ export async function collectAllBusinessRevenue(btnEl = null) {
       comment: `Выручка корпораций (Налог ${taxPct}% = ${taxAmt} ฿)`,
       timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
+    incrementDailyQuestProgress(u.username, 'collect');
     showToast(`Выручка собрана: +${formatBaity(netAmt)}!`, 'success');
   });
 }
@@ -2013,6 +2027,7 @@ export async function startMinesGame(btnEl = null) {
         multiplier: 1.0, busy: false, startedAtServerMs: gameStartTime
       });
       renderCasinoClubView();
+      incrementDailyQuestProgress(u.username, 'polygon');
       showToast(`Миссия начата! Пакет: ${formatBaity(bet)}${hasShieldForRound ? ' (🛡️ Щит активен)' : ''}`, 'info');
     } finally {
       minesState.busy = false;
@@ -2154,6 +2169,7 @@ export async function startSpaceMiningExpedition(missionId, btnEl = null) {
     await db.ref(`bankData/users/${uKey}/spaceExpedition`).set({
       active: true, missionId: cfg.id, title: cfg.title, cost: cfg.cost, reward, startedAt: now, endsAt: now + durationMs
     });
+    incrementDailyQuestProgress(u.username, 'polygon');
     showToast(`🚀 Экспедиция «${cfg.title}» стартовала!`, 'success');
     renderSpaceMiningView();
   });
@@ -2470,146 +2486,374 @@ export function selectMarketAsset(assetId) {
   renderMarketView();
 }
 
-export function setMaxBuyQty() {
+export function setTradeQtyFraction(fraction = 1) {
   if (!state.currentUser) return;
   const u = findUser(state.currentUser);
   const sel = appData.marketAssets[state.selectedMarketAssetId];
   if (!u || !sel || sel.price <= 0) return;
-  const curOwned = Number(u.portfolio?.[sel.id] || 0);
-  const roomLeft = Math.max(0, MAX_HOLDINGS_PER_ASSET - curOwned);
-  const canAfford = Math.floor((u.balance || 0) / sel.price);
-  const maxBuy = Math.max(1, Math.min(MAX_TRADE_QTY, roomLeft > 0 ? Math.min(roomLeft, canAfford) : MAX_TRADE_QTY));
-  document.getElementById('tradeAssetQty').value = maxBuy;
+  const budget = Math.floor((u.balance || 0) * Math.min(1, Math.max(0.05, Number(fraction || 1))));
+  const maxAfford = calculateMaxAffordableShares(sel, budget);
+  const inp = document.getElementById('tradeAssetQty');
+  if (inp) inp.value = Math.max(1, maxAfford);
   updateTradeTotalCost();
 }
 
-export async function executeAssetTrade(mode, btnEl = null) {
-  return withOperationLock(`asset_trade_${mode}_${state.selectedMarketAssetId}`, btnEl, async () => {
-    if (!state.currentUser) return showToast('Войдите в счёт для торговли на Бирже!', 'error');
-    const u = findUser(state.currentUser);
-    const asset = appData.marketAssets[state.selectedMarketAssetId];
-    if (!u || !asset || u.isBlocked) return showToast('Ваш счёт заблокирован!', 'error');
+export function setMaxBuyQty() {
+  setTradeQtyFraction(1);
+}
 
-    const qty = parseStrictPositiveInt(document.getElementById('tradeAssetQty').value, 1, MAX_TRADE_QTY);
+export function setSellAllQty() {
+  if (!state.currentUser) return;
+  const u = findUser(state.currentUser);
+  const sel = appData.marketAssets[state.selectedMarketAssetId];
+  if (!u || !sel) return;
+  const owned = Math.max(0, Math.floor(Number(u.portfolio?.[sel.id] || 0)));
+  if (owned <= 0) return showToast(`У вас нет акций ${sel.id} для продажи!`, 'info');
+  const inp = document.getElementById('tradeAssetQty');
+  if (inp) inp.value = Math.min(MAX_TRADE_QTY, owned);
+  updateTradeTotalCost();
+}
+
+export async function executeAssetTrade(mode, btnEl = null, overrideParams = null) {
+  const targetAssetId = overrideParams?.assetId || state.selectedMarketAssetId;
+  const lockKey = overrideParams?.isLimitOrder ? `limit_trade_${targetAssetId}` : `asset_trade_${mode}_${targetAssetId}`;
+  return withOperationLock(lockKey, btnEl, async () => {
+    if (!state.currentUser) return false;
+    const u = findUser(state.currentUser);
+    const asset = appData.marketAssets[targetAssetId];
+    if (!u || !asset || u.isBlocked) {
+      if (!overrideParams?.silentToast) showToast('Ваш счёт заблокирован или актив не найден!', 'error');
+      return false;
+    }
+
+    const rawQtyInput = overrideParams ? overrideParams.qty : document.getElementById('tradeAssetQty')?.value;
+    const qty = parseStrictPositiveInt(rawQtyInput, 1, MAX_TRADE_QTY);
     if (qty === null) {
-      return showToast(`За одну сделку можно купить или продать от 1 до ${MAX_TRADE_QTY} бумаг!`, 'error');
+      if (!overrideParams?.silentToast) showToast(`Укажите количество бумаг от 1 до ${MAX_TRADE_QTY.toLocaleString()} шт.!`, 'error');
+      return false;
     }
 
     const uKey = normalizeLogin(u.username);
     const now = getServerTime();
     const meta = (u.portfolioMeta && u.portfolioMeta[asset.id]) || {};
 
-    if (meta.lastTradeMs && (now - Number(meta.lastTradeMs)) < TRADE_COOLDOWN_MS) {
+    if (!overrideParams?.isLimitOrder && meta.lastTradeMs && (now - Number(meta.lastTradeMs)) < TRADE_COOLDOWN_MS) {
       const waitSec = Math.ceil((TRADE_COOLDOWN_MS - (now - Number(meta.lastTradeMs))) / 1000);
-      return showToast(`Защита Биржи от спекуляций: подождите ${waitSec} сек. перед следующей сделкой по ${asset.id}!`, 'info');
+      showToast(`Подождите ${waitSec} сек. перед следующей сделкой по ${asset.id}!`, 'info');
+      return false;
     }
 
-    const minMean = Math.max(5, Number(asset.minMeanPrice || DEFAULT_MARKET_ASSETS[asset.id]?.minMeanPrice || 100));
-    const maxAllowedMean = Math.round(minMean * 2.5);
-    const minAllowedPrice = Math.max(5, Math.round(minMean * 0.75));
-    const maxAllowedPrice = Math.round(minMean * 3.0);
-    const curMean = Math.min(maxAllowedMean, Math.max(minMean, Number(asset.meanPrice || minMean)));
-    const curPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Number(asset.price || curMean)));
+    const def = DEFAULT_MARKET_ASSETS[asset.id] || {};
+    const minMean = Math.max(5, Number(asset.minMeanPrice || def.minMeanPrice || 100));
     const opId = newOperationId('MKT');
 
     if (mode === 'buy') {
-      const totalCost = Math.round(qty * curPrice);
-      let failReason = '';
+      const preQuote = calculateExchangeTradeQuote(asset, 'buy', qty, 0);
+      if ((u.balance || 0) < preQuote.totalCost) {
+        if (!overrideParams?.silentToast) showToast(`Недостаточно Байти! Требуется ${formatBaity(preQuote.totalCost)}.`, 'error');
+        return false;
+      }
 
+      // 1. Атомарно рассчитываем цену исполнения и обновляем стакан актива
+      let execQuote = null;
+      let prevAssetSnapshot = null;
+      const assetTx = await runTransaction(db.ref(`bankData/marketAssets/${asset.id}`), (aSnap) => {
+        const cur = aSnap || { ...def, ...asset };
+        prevAssetSnapshot = JSON.parse(JSON.stringify(cur));
+        const q = calculateExchangeTradeQuote(cur, 'buy', qty, 0);
+        execQuote = q;
+        const cShares = Math.max(0, Math.round(Number(cur.totalSharesBought || 0))) + qty;
+        const cMean = computeGrowingAssetMeanPrice(minMean, cShares);
+        const cHist = [...(cur.history || []).slice(-(MAX_CHART_POINTS - 1)), q.nextPrice];
+        return cleanFirebaseObject({
+          ...cur,
+          minMeanPrice: minMean,
+          liquidityDepth: Math.max(2000, Math.round(Number(cur.liquidityDepth || def.liquidityDepth || 25000))),
+          dividendHourlyPct: Number(cur.dividendHourlyPct || def.dividendHourlyPct || 0.45),
+          totalSharesBought: cShares,
+          meanPrice: cMean,
+          prevPrice: q.spotPrice,
+          price: q.nextPrice,
+          history: cHist
+        });
+      });
+
+      if (!assetTx.committed || !execQuote) {
+        if (!overrideParams?.silentToast) showToast('Биржа занята, повторите сделку!', 'error');
+        return false;
+      }
+
+      // 2. Атомарно списываем средства и зачисляем акции
+      let failReason = '';
       const userTx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
         if (!userSnap) return userSnap;
         const bal = Math.round(Number(userSnap.balance || 0));
-        const curOwned = Math.max(0, Number(userSnap.portfolio?.[asset.id] || 0));
-        if (curOwned + qty > MAX_HOLDINGS_PER_ASSET) {
-          failReason = `Лимит портфеля: максимум ${MAX_HOLDINGS_PER_ASSET} акций ${asset.id} в одни руки!`;
+        if (bal < execQuote.totalCost) {
+          failReason = `Недостаточно Байти! С учётом проскальзывания требуется ${formatBaity(execQuote.totalCost)}.`;
           return;
         }
-        if (bal < totalCost) {
-          failReason = `Недостаточно Байти! Требуется ${formatBaity(totalCost)}.`;
-          return;
-        }
-        const prevAvg = Number(userSnap.portfolioMeta?.[asset.id]?.avgBuyPrice || curPrice);
-        const newAvgBuyPrice = Math.round(((curOwned * prevAvg) + (qty * curPrice)) / (curOwned + qty));
+        const curOwned = Math.max(0, Math.floor(Number(userSnap.portfolio?.[asset.id] || 0)));
+        const prevAvg = Number(userSnap.portfolioMeta?.[asset.id]?.avgBuyPrice || execQuote.avgExecPrice);
+        const newAvgBuyPrice = Math.round(((curOwned * prevAvg) + execQuote.grossAmount) / (curOwned + qty));
 
-        userSnap.balance = bal - totalCost;
+        userSnap.balance = bal - execQuote.totalCost;
         if (!userSnap.portfolio) userSnap.portfolio = {};
         userSnap.portfolio[asset.id] = curOwned + qty;
         if (!userSnap.portfolioMeta) userSnap.portfolioMeta = {};
         userSnap.portfolioMeta[asset.id] = { avgBuyPrice: newAvgBuyPrice, lastTradeMs: now };
+        if (!userSnap.lastDividendClaimMs) userSnap.lastDividendClaimMs = now;
 
         if (!userSnap.stats) userSnap.stats = {};
         if (!userSnap.stats.expense) userSnap.stats.expense = {};
-        userSnap.stats.expense.stocksInvest = Math.round(Number(userSnap.stats.expense.stocksInvest || 0)) + totalCost;
-        return userSnap;
+        userSnap.stats.expense.stocksInvest = Math.round(Number(userSnap.stats.expense.stocksInvest || 0)) + execQuote.totalCost;
+        return cleanFirebaseObject(userSnap);
       });
 
-      if (!userTx.committed) return showToast(failReason || 'Сделка покупки отклонена.', 'error');
+      if (!userTx.committed) {
+        // Откат цены актива, если у пользователя не хватило средств
+        if (prevAssetSnapshot) await db.ref(`bankData/marketAssets/${asset.id}`).set(cleanFirebaseObject(prevAssetSnapshot));
+        if (!overrideParams?.silentToast) showToast(failReason || 'Сделка покупки отклонена.', 'error');
+        return false;
+      }
 
-      await runTransaction(db.ref(`bankData/marketAssets/${asset.id}`), (aSnap) => {
-        const cur = aSnap || asset;
-        const cShares = Math.max(0, Number(cur.totalSharesBought || 0)) + qty;
-        const cMean = Math.min(maxAllowedMean, Math.max(minMean, Math.round(Number(cur.meanPrice || minMean) + minMean * 0.0005 * qty)));
-        const cPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Math.round(cMean * (1 + Math.min(0.03, qty * 0.00015)))));
-        const cHist = [...(cur.history || []).slice(-(MAX_CHART_POINTS - 1)), cPrice];
-        return { ...cur, minMeanPrice: minMean, totalSharesBought: cShares, meanPrice: cMean, prevPrice: curPrice, price: cPrice, history: cHist };
-      });
-
+      await addTreasuryTaxOrProfit(execQuote.feeAmt);
       await db.ref(`bankData/transactions/${opId}`).set({
-        id: opId, from: u.username, to: `БИРЖА МИРОБАЙТ (${asset.id})`, amount: totalCost,
-        comment: `Покупка ${qty} шт. «${asset.name}» по ${curPrice} ฿`, timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+        id: opId, from: u.username, to: `БИРЖА МИРОБАЙТ (${asset.id})`, amount: execQuote.totalCost,
+        comment: `Покупка ${qty.toLocaleString()} шт. «${asset.name}» (ср. ${formatBaity(Math.round(execQuote.avgExecPrice))}, ком. 1.5% = ${formatBaity(execQuote.feeAmt)})`,
+        timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
       });
-      showToast(`Куплено ${qty} шт. ${asset.id}!`, 'success');
+      await db.ref(`bankData/marketTrades/${opId}`).set(cleanFirebaseObject({
+        id: opId, user: u.username, assetId: asset.id, assetName: asset.name, mode: 'buy',
+        qty, avgPrice: Math.round(execQuote.avgExecPrice), totalAmount: execQuote.totalCost,
+        impactPct: Number(execQuote.impactPct.toFixed(2)), timestampMs: now
+      }));
+      incrementDailyQuestProgress(u.username, 'trade');
+      if (!overrideParams?.silentToast) {
+        showToast(`Куплено ${qty.toLocaleString()} шт. ${asset.id} за ${formatBaity(execQuote.totalCost)}!`, 'success');
+      }
+      return true;
     } else {
-      const nextMean = Math.min(maxAllowedMean, Math.max(minMean, Math.round(curMean - minMean * 0.0006 * qty)));
-      const droppedPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Math.round(nextMean * (1 - Math.min(0.035, qty * 0.0002)))));
-      const userAvgBuy = Math.max(minAllowedPrice, Number(meta.avgBuyPrice || minMean));
-      const effectiveUnitSellPrice = Math.min(droppedPrice, Math.round(userAvgBuy * 1.35), maxAllowedPrice);
-      const grossPayout = Math.round(qty * effectiveUnitSellPrice);
-      const taxAmt = Math.max(1, Math.round(grossPayout * ASSET_SELL_TAX_RATE));
-      const netPayout = Math.max(1, grossPayout - taxAmt);
+      const curOwnedLocal = Math.max(0, Math.floor(Number(u.portfolio?.[asset.id] || 0)));
+      if (curOwnedLocal < qty) {
+        if (!overrideParams?.silentToast) showToast(`У вас только ${curOwnedLocal.toLocaleString()} шт. актива ${asset.id}!`, 'error');
+        return false;
+      }
 
+      const userAvgBuy = Math.max(0, Number(meta.avgBuyPrice || asset.price || minMean));
+
+      // 1. Атомарно рассчитываем цену продажи и двигаем стакан вниз
+      let execQuote = null;
+      let prevAssetSnapshot = null;
+      const assetTx = await runTransaction(db.ref(`bankData/marketAssets/${asset.id}`), (aSnap) => {
+        const cur = aSnap || { ...def, ...asset };
+        prevAssetSnapshot = JSON.parse(JSON.stringify(cur));
+        const q = calculateExchangeTradeQuote(cur, 'sell', qty, userAvgBuy);
+        execQuote = q;
+        const cShares = Math.max(0, Math.round(Number(cur.totalSharesBought || 0)) - qty);
+        const cMean = computeGrowingAssetMeanPrice(minMean, cShares);
+        const cHist = [...(cur.history || []).slice(-(MAX_CHART_POINTS - 1)), q.nextPrice];
+        return cleanFirebaseObject({
+          ...cur,
+          minMeanPrice: minMean,
+          liquidityDepth: Math.max(2000, Math.round(Number(cur.liquidityDepth || def.liquidityDepth || 25000))),
+          dividendHourlyPct: Number(cur.dividendHourlyPct || def.dividendHourlyPct || 0.45),
+          totalSharesBought: cShares,
+          meanPrice: cMean,
+          prevPrice: q.spotPrice,
+          price: q.nextPrice,
+          history: cHist
+        });
+      });
+
+      if (!assetTx.committed || !execQuote) {
+        if (!overrideParams?.silentToast) showToast('Биржа занята, повторите продажу!', 'error');
+        return false;
+      }
+
+      // 2. Атомарно списываем акции и начисляем чистую выплату
       let failReason = '';
       const userTx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
         if (!userSnap) return userSnap;
-        const curOwned = Math.max(0, Number(userSnap.portfolio?.[asset.id] || 0));
+        const curOwned = Math.max(0, Math.floor(Number(userSnap.portfolio?.[asset.id] || 0)));
         if (curOwned < qty) {
-          failReason = `У вас только ${curOwned} шт. актива ${asset.id}!`;
+          failReason = `У вас только ${curOwned.toLocaleString()} шт. актива ${asset.id}!`;
           return;
         }
         userSnap.portfolio[asset.id] = curOwned - qty;
         if (!userSnap.portfolioMeta) userSnap.portfolioMeta = {};
         if (!userSnap.portfolioMeta[asset.id]) userSnap.portfolioMeta[asset.id] = {};
         userSnap.portfolioMeta[asset.id].lastTradeMs = now;
-        userSnap.balance = Math.round(Number(userSnap.balance || 0)) + netPayout;
+        if (curOwned - qty <= 0) userSnap.portfolioMeta[asset.id].avgBuyPrice = 0;
+        userSnap.balance = Math.round(Number(userSnap.balance || 0)) + execQuote.netPayout;
 
         if (!userSnap.stats) userSnap.stats = {};
         if (!userSnap.stats.income) userSnap.stats.income = {};
-        userSnap.stats.income.stocks = Math.round(Number(userSnap.stats.income.stocks || 0)) + netPayout;
-        return userSnap;
+        userSnap.stats.income.stocks = Math.round(Number(userSnap.stats.income.stocks || 0)) + execQuote.netPayout;
+        return cleanFirebaseObject(userSnap);
       });
 
-      if (!userTx.committed) return showToast(failReason || 'Сделка продажи отклонена.', 'error');
-      await addTreasuryTaxOrProfit(taxAmt);
+      if (!userTx.committed) {
+        if (prevAssetSnapshot) await db.ref(`bankData/marketAssets/${asset.id}`).set(cleanFirebaseObject(prevAssetSnapshot));
+        if (!overrideParams?.silentToast) showToast(failReason || 'Сделка продажи отклонена.', 'error');
+        return false;
+      }
 
-      await runTransaction(db.ref(`bankData/marketAssets/${asset.id}`), (aSnap) => {
-        const cur = aSnap || asset;
-        const cShares = Math.max(0, Number(cur.totalSharesBought || 0) - qty);
-        const cHist = [...(cur.history || []).slice(-(MAX_CHART_POINTS - 1)), droppedPrice];
-        return { ...cur, minMeanPrice: minMean, totalSharesBought: cShares, meanPrice: nextMean, prevPrice: curPrice, price: droppedPrice, history: cHist };
-      });
-
+      const totalTreasuryCut = execQuote.feeAmt + execQuote.profitTaxAmt;
+      await addTreasuryTaxOrProfit(totalTreasuryCut);
       await db.ref(`bankData/transactions/${opId}`).set({
-        id: opId, from: `БИРЖА МИРОБАЙТ (${asset.id})`, to: u.username, amount: netPayout,
-        comment: `Продажа ${qty} шт. «${asset.name}» (Налог Казны 10% = ${taxAmt} ฿)`, timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+        id: opId, from: `БИРЖА МИРОБАЙТ (${asset.id})`, to: u.username, amount: execQuote.netPayout,
+        comment: `Продажа ${qty.toLocaleString()} шт. «${asset.name}» (ком. 1.5%: ${formatBaity(execQuote.feeAmt)}${execQuote.profitTaxAmt > 0 ? `, налог с прибыли 10%: ${formatBaity(execQuote.profitTaxAmt)}` : ''})`,
+        timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
       });
-      showToast(`Продано ${qty} шт. ${asset.id}! Чистая выплата: +${formatBaity(netPayout)}.`, 'success');
+      await db.ref(`bankData/marketTrades/${opId}`).set(cleanFirebaseObject({
+        id: opId, user: u.username, assetId: asset.id, assetName: asset.name, mode: 'sell',
+        qty, avgPrice: Math.round(execQuote.avgExecPrice), totalAmount: execQuote.netPayout,
+        impactPct: Number(execQuote.impactPct.toFixed(2)), timestampMs: now
+      }));
+      incrementDailyQuestProgress(u.username, 'trade');
+      if (!overrideParams?.silentToast) {
+        showToast(`Продано ${qty.toLocaleString()} шт. ${asset.id}! Выплата: +${formatBaity(execQuote.netPayout)}.`, 'success');
+      }
+      return true;
     }
   });
 }
 
-export function triggerMarketTick(isManual = false) {
+export async function claimStockDividends(btnEl = null) {
+  return withOperationLock('claim_stock_dividends', btnEl, async () => {
+    if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+    const uKey = normalizeLogin(u.username);
+    const now = getServerTime();
+    let paidAmt = 0;
+
+    const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
+      if (!userSnap) return userSnap;
+      const calc = calculatePendingStockDividends(userSnap, appData.marketAssets, now);
+      if (calc.totalPending < 1) return;
+      paidAmt = calc.totalPending;
+      userSnap.balance = Math.round(Number(userSnap.balance || 0)) + paidAmt;
+      userSnap.lastDividendClaimMs = now;
+      if (!userSnap.stats) userSnap.stats = {};
+      if (!userSnap.stats.income) userSnap.stats.income = {};
+      userSnap.stats.income.stocks = Math.round(Number(userSnap.stats.income.stocks || 0)) + paidAmt;
+      return cleanFirebaseObject(userSnap);
+    });
+
+    if (!tx.committed || paidAmt < 1) {
+      return showToast('Дивиденды ещё накапливаются (минимум 1 ฿).', 'info');
+    }
+
+    const opId = newOperationId('DIV');
+    await db.ref(`bankData/transactions/${opId}`).set({
+      id: opId, from: 'ДИВИДЕНДЫ БИРЖИ МИРОБАЙТ', to: u.username, amount: paidAmt,
+      comment: `Выплата дивидендов по портфелю акций`, timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+    });
+    showToast(`💎 Получены дивиденды: +${formatBaity(paidAmt)}!`, 'success');
+    renderMarketView();
+  });
+}
+
+export async function createMarketLimitOrder(e) {
+  e.preventDefault();
+  const btn = document.getElementById('limitOrderSubmitBtn');
+  return withOperationLock('create_limit_order', btn, async () => {
+    if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
+    const u = findUser(state.currentUser);
+    const asset = appData.marketAssets[state.selectedMarketAssetId];
+    if (!u || !asset || u.isBlocked) return;
+
+    const mode = document.getElementById('limitOrderMode')?.value === 'sell' ? 'sell' : 'buy';
+    const targetPrice = parseStrictPositiveInt(document.getElementById('limitOrderTargetPrice')?.value, 1, 1000000000);
+    const qty = parseStrictPositiveInt(document.getElementById('limitOrderQty')?.value, 1, MAX_TRADE_QTY);
+    if (!targetPrice || !qty) return showToast('Укажите корректную целевую цену и количество!', 'error');
+
+    const existingCount = Object.keys(u.marketOrders || {}).length;
+    if (existingCount >= MAX_USER_LIMIT_ORDERS) {
+      return showToast(`Максимум ${MAX_USER_LIMIT_ORDERS} активных приказов брокеру!`, 'error');
+    }
+
+    if (mode === 'sell') {
+      const owned = Math.floor(Number(u.portfolio?.[asset.id] || 0));
+      if (owned < qty) return showToast(`У вас только ${owned.toLocaleString()} шт. ${asset.id}!`, 'error');
+    } else {
+      const estQuote = calculateExchangeTradeQuote({ ...asset, price: targetPrice }, 'buy', qty);
+      if ((u.balance || 0) < estQuote.totalCost) {
+        return showToast(`На балансе недостаточно средств (нужно ~${formatBaity(estQuote.totalCost)}).`, 'error');
+      }
+    }
+
+    const uKey = normalizeLogin(u.username);
+    const orderId = newOperationId('ORD');
+    const now = getServerTime();
+    await db.ref(`bankData/users/${uKey}/marketOrders/${orderId}`).set(cleanFirebaseObject({
+      id: orderId, assetId: asset.id, assetName: asset.name, mode, targetPrice, qty, createdAtMs: now
+    }));
+    showToast(`📌 Приказ брокеру создан: ${mode === 'buy' ? 'Купить' : 'Продать'} ${qty.toLocaleString()} ${asset.id} при курсе ${mode === 'buy' ? '≤' : '≥'} ${formatBaity(targetPrice)}!`, 'success');
+    const priceInp = document.getElementById('limitOrderTargetPrice');
+    if (priceInp) priceInp.value = '';
+    renderMarketView();
+  });
+}
+
+export async function cancelMarketLimitOrder(orderId, btnEl = null) {
+  return withOperationLock(`cancel_order_${orderId}`, btnEl, async () => {
+    if (!state.currentUser || !orderId) return;
+    const uKey = normalizeLogin(state.currentUser);
+    await db.ref(`bankData/users/${uKey}/marketOrders/${orderId}`).remove();
+    showToast('Приказ брокеру отменён.', 'info');
+    renderMarketView();
+  });
+}
+
+let limitOrderCheckBusy = false;
+async function checkAndExecuteTriggeredLimitOrders() {
+  if (limitOrderCheckBusy || state.isDemoMode || !state.currentUser) return;
+  const u = findUser(state.currentUser);
+  if (!u || u.isBlocked || !u.marketOrders) return;
+  const entries = Object.entries(u.marketOrders);
+  if (entries.length === 0) return;
+
+  limitOrderCheckBusy = true;
+  try {
+    const uKey = normalizeLogin(u.username);
+    for (const [orderId, ord] of entries) {
+      if (!ord || !ord.assetId) continue;
+      const asset = appData.marketAssets[ord.assetId];
+      if (!asset) continue;
+      const triggered = (ord.mode === 'buy' && asset.price <= ord.targetPrice) || (ord.mode === 'sell' && asset.price >= ord.targetPrice);
+      if (!triggered) continue;
+
+      // Удаляем приказ до исполнения, чтобы исключить повторное срабатывание
+      await db.ref(`bankData/users/${uKey}/marketOrders/${orderId}`).remove();
+      const ok = await executeAssetTrade(ord.mode, null, { assetId: ord.assetId, qty: ord.qty, silentToast: true, isLimitOrder: true });
+      if (ok) {
+        showToast(`🤖 Брокер исполнил приказ: ${ord.mode === 'buy' ? 'Куплено' : 'Продано'} ${Number(ord.qty).toLocaleString()} ${ord.assetId} по ${formatBaity(asset.price)}!`, 'success');
+      } else {
+        showToast(`🤖 Приказ по ${ord.assetId} снят: недостаточно средств или акций.`, 'info');
+      }
+    }
+  } finally {
+    limitOrderCheckBusy = false;
+  }
+}
+
+export async function triggerMarketTick(isManual = false) {
   if (state.isDemoMode || !state.currentUser) return;
-  if (!isManual && Math.random() < 0.45) return;
+  const now = getServerTime();
+
+  // Предотвращаем гонку тиков между несколькими онлайн-клиентами
+  if (!isManual) {
+    const tickLock = await runTransaction(db.ref('bankData/settings/marketLastTickMs'), (lastMs) => {
+      if (lastMs && (now - Number(lastMs)) < 40000) return;
+      return now;
+    });
+    if (!tickLock.committed) return;
+  } else {
+    await db.ref('bankData/settings/marketLastTickMs').set(now);
+  }
+
   const updates = {};
   const isStorm = appData.settings?.activeEvent?.active && appData.settings?.activeEvent?.type === 'financial_storm';
   Object.values(appData.marketAssets).forEach(a => {
@@ -2617,11 +2861,11 @@ export function triggerMarketTick(isManual = false) {
     const maxMean = Math.round(minMean * 2.5);
     const mean = Math.min(maxMean, Math.max(minMean, Number(a.meanPrice || minMean)));
     const dailyPct = (Number(a.dailyPct || 5) / 100) * (isStorm ? 1.6 : 1);
-    const pull = ((mean - a.price) / Math.max(1, mean)) * 0.4;
-    const step = (Math.random() * 2 - 1) * (dailyPct * 0.55);
+    const pull = ((mean - a.price) / Math.max(1, mean)) * 0.28;
+    const step = (Math.random() * 2 - 1) * (dailyPct * 0.65);
     const rawNext = Math.round(a.price * (1 + pull + step));
-    const minAllowed = Math.max(5, Math.round(minMean * 0.75));
-    const maxAllowed = Math.round(minMean * 3.0);
+    const minAllowed = Math.max(5, Math.round(minMean * 0.55));
+    const maxAllowed = Math.round(minMean * 3.5);
     const nextPrice = Math.min(maxAllowed, Math.max(minAllowed, rawNext));
 
     updates[`bankData/marketAssets/${a.id}/meanPrice`] = mean;
@@ -2948,6 +3192,7 @@ export async function collectAllRealEstateRent(btnEl = null) {
       id: opId, from: 'АРЕНДА НЕДВИЖИМОСТИ (5%/Ч)', to: u.username, amount: collected,
       comment: 'Сбор арендной платы недвижимости', timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
+    incrementDailyQuestProgress(u.username, 'collect');
     showToast(`🏢 Арендная плата собрана: +${formatBaity(collected)}!`, 'success');
     renderRealEstateShop();
   });
@@ -2997,6 +3242,7 @@ export async function collectAllCosmicRent(btnEl = null) {
       comment: 'Сбор выработки космических баз (0% налогов)', timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
 
+    incrementDailyQuestProgress(u.username, 'collect');
     showToast(`🪐 Выработка Космо-Баз собрана: +${formatBaity(collected)}!`, 'success');
     renderCosmicEmpireShop();
   });
@@ -3380,43 +3626,170 @@ export function handlePublicProfileBackdropClick(e) {
   if (e.target && e.target.id === 'playerPublicProfileModal') closePlayerPublicProfileModal();
 }
 
-export async function executeEarnContract(type, reward, title, btnEl = null) {
-  return withOperationLock(`earn_contract_${type}`, btnEl, async () => {
+export function incrementDailyQuestProgress(username, questKey) {
+  if (state.isDemoMode || !username || !questKey) return;
+  const uKey = normalizeLogin(username);
+  const now = getServerTime();
+  runTransaction(db.ref(`bankData/users/${uKey}/dailyQuests`), (raw) => {
+    const q = normalizeUserDailyQuests({ dailyQuests: raw }, now);
+    q.progress[questKey] = Math.min(10, Number(q.progress[questKey] || 0) + 1);
+    return cleanFirebaseObject({
+      dayKey: q.dayKey,
+      streak: q.streak,
+      lastCompletedDayKey: q.lastCompletedDayKey,
+      progress: q.progress,
+      claimed: q.claimed
+    });
+  }).catch(() => {});
+}
+
+export async function claimDailyQuestReward(questKey, btnEl = null) {
+  return withOperationLock(`claim_quest_${questKey}`, btnEl, async () => {
     if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
-    const now = getServerTime(), cooldownMs = 12000;
+    const cfg = DAILY_QUESTS_CATALOG.find(x => x.id === questKey);
+    if (!cfg) return;
     const u = findUser(state.currentUser);
     if (!u || u.isBlocked) return;
     const uKey = normalizeLogin(u.username);
-    let transactionNow = now;
-    let cooldownRemaining = 0;
-    const earnTx = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
-      if (!cur) return;
-      const serverNow = getServerTime();
-      transactionNow = serverNow;
-      const last = Number(cur.lastEarnContractMs || 0);
-      if (serverNow - last < cooldownMs) {
-        cooldownRemaining = Math.ceil((cooldownMs - (serverNow - last)) / 1000);
+    const now = getServerTime();
+    let paidReward = 0;
+    let newStreak = 0;
+    let failReason = '';
+
+    const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
+      if (!userSnap) return userSnap;
+      const q = normalizeUserDailyQuests(userSnap, now);
+      if (q.claimed[questKey]) {
+        failReason = 'Награда за это поручение уже получена сегодня!';
         return;
       }
-      const balance = Math.round(Number(cur.balance || 0));
-      if (!Number.isSafeInteger(balance) || balance < 0) return;
-      const cleanReward = Math.round(Number(reward || 0));
-      if (!Number.isSafeInteger(cleanReward) || cleanReward <= 0) return;
-      cur.balance = balance + cleanReward;
-      cur.lastEarnContractMs = serverNow;
-      return cleanFirebaseObject(cur);
+      if (Number(q.progress[questKey] || 0) < cfg.target) {
+        failReason = 'Сначала выполните условие поручения!';
+        return;
+      }
+      paidReward = Math.round(cfg.rewardBaity * q.streakMultiplier);
+      q.claimed[questKey] = true;
+      if (q.lastCompletedDayKey !== q.dayKey) {
+        q.streak = q.streak + 1;
+        q.lastCompletedDayKey = q.dayKey;
+      }
+      newStreak = q.streak;
+      userSnap.balance = Math.round(Number(userSnap.balance || 0)) + paidReward;
+      userSnap.prestige = Math.round(Number(userSnap.prestige || 0)) + cfg.rewardPrestige;
+      userSnap.dailyQuests = {
+        dayKey: q.dayKey, streak: q.streak, lastCompletedDayKey: q.lastCompletedDayKey,
+        progress: q.progress, claimed: q.claimed
+      };
+      return cleanFirebaseObject(userSnap);
     });
-    if (!earnTx.committed) {
-      if (cooldownRemaining > 0) return showToast(`Подождите ${cooldownRemaining} сек.!`, 'info');
-      return showToast('Подряд не выполнен: неверная награда или повторный запрос!', 'error');
+
+    if (!tx.committed || paidReward <= 0) {
+      return showToast(failReason || 'Не удалось получить награду.', 'error');
     }
-    const opId = newOperationId('WORK');
-    await recordPlayerFinancialStat(u.username, 'income', 'crafts', reward);
+    const opId = newOperationId('QUEST');
+    await recordPlayerFinancialStat(u.username, 'income', 'crafts', paidReward);
     await db.ref(`bankData/transactions/${opId}`).set({
-      id: opId, from: 'КАЗЁННЫЙ ПРОМЫСЕЛ (/earn)', to: u.username, amount: reward,
-      comment: `Подряд: ${title}`, timestamp: new Date(transactionNow).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+      id: opId, from: 'ИМПЕРАТОРСКИЕ ПОРУЧЕНИЯ', to: u.username, amount: paidReward,
+      comment: `Поручение дня «${cfg.title}» (+${cfg.rewardPrestige} Престижа, серия ${newStreak} дн.)`,
+      timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
-    showToast(`Подряд «${title}» выполнен! +${reward} ฿`, 'success');
+    showToast(`🏅 Поручение «${cfg.title}» выполнено! +${formatBaity(paidReward)} и +${cfg.rewardPrestige} Престижа!`, 'success');
+    renderEarnAndLoansView();
+  });
+}
+
+export async function openTreasuryDeposit(e) {
+  e.preventDefault();
+  const btn = document.getElementById('openDepositSubmitBtn');
+  return withOperationLock('open_treasury_deposit', btn, async () => {
+    if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+    const planId = document.getElementById('treasuryDepositPlan')?.value || '1h';
+    const plan = TREASURY_DEPOSIT_PLANS.find(p => p.id === planId) || TREASURY_DEPOSIT_PLANS[0];
+    const principal = parseStrictPositiveInt(document.getElementById('treasuryDepositAmount')?.value, 100, 1000000000000);
+    if (!principal) return showToast('Минимальная сумма вклада — 100 ฿!', 'error');
+
+    const uKey = normalizeLogin(u.username);
+    const now = getServerTime();
+    const depId = newOperationId('DEP');
+    let failReason = '';
+
+    const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
+      if (!userSnap) return userSnap;
+      const activeCount = Object.keys(userSnap.treasuryDeposits || {}).length;
+      if (activeCount >= MAX_USER_TREASURY_DEPOSITS) {
+        failReason = `Максимум ${MAX_USER_TREASURY_DEPOSITS} активных вклада одновременно!`;
+        return;
+      }
+      const bal = Math.round(Number(userSnap.balance || 0));
+      if (bal < principal) {
+        failReason = `Недостаточно Байти для вклада (${formatBaity(principal)})!`;
+        return;
+      }
+      userSnap.balance = bal - principal;
+      if (!userSnap.treasuryDeposits) userSnap.treasuryDeposits = {};
+      userSnap.treasuryDeposits[depId] = {
+        id: depId, principal, termHours: plan.hours, ratePct: plan.ratePct,
+        createdAtMs: now, maturesAtMs: now + plan.hours * 3600000
+      };
+      return cleanFirebaseObject(userSnap);
+    });
+
+    if (!tx.committed) return showToast(failReason || 'Не удалось открыть вклад.', 'error');
+    await db.ref(`bankData/transactions/${depId}`).set({
+      id: depId, from: u.username, to: 'КАЗНАЧЕЙСКИЙ ВКЛАД', amount: principal,
+      comment: `Открытие вклада на ${plan.hours} ч. под +${plan.ratePct}%`,
+      timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+    });
+    const amtInp = document.getElementById('treasuryDepositAmount');
+    if (amtInp) amtInp.value = '';
+    showToast(`🏦 Вклад ${formatBaity(principal)} открыт (${plan.label})!`, 'success');
+    renderEarnAndLoansView();
+  });
+}
+
+export async function withdrawTreasuryDeposit(depId, btnEl = null) {
+  if (!state.currentUser || !depId) return;
+  const u = findUser(state.currentUser);
+  const dep = u?.treasuryDeposits?.[depId];
+  if (!u || !dep) return;
+  const nowCheck = getServerTime();
+  const st = calculateTreasuryDepositStatus(dep, nowCheck);
+  if (!st.isMatured) {
+    const ok = await askRoyalConfirm(
+      'Досрочное снятие вклада',
+      `Срок вклада ещё не истёк (осталось ${formatCountdownHMS(st.remainingMs)}). При досрочном снятии вернётся только тело вклада (${formatBaity(st.principal)}) без процентов. Продолжить?`
+    );
+    if (!ok) return;
+  }
+
+  return withOperationLock(`withdraw_dep_${depId}`, btnEl, async () => {
+    const uKey = normalizeLogin(u.username);
+    const now = getServerTime();
+    let payout = 0;
+    let earnedInterest = 0;
+
+    const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
+      if (!userSnap || !userSnap.treasuryDeposits || !userSnap.treasuryDeposits[depId]) return;
+      const curDep = userSnap.treasuryDeposits[depId];
+      const curSt = calculateTreasuryDepositStatus(curDep, now);
+      payout = curSt.isMatured ? curSt.totalReturn : curSt.principal;
+      earnedInterest = curSt.isMatured ? curSt.interestAmt : 0;
+      userSnap.balance = Math.round(Number(userSnap.balance || 0)) + payout;
+      delete userSnap.treasuryDeposits[depId];
+      return cleanFirebaseObject(userSnap);
+    });
+
+    if (!tx.committed || payout <= 0) return showToast('Вклад уже закрыт или не найден.', 'error');
+    const opId = newOperationId('DEPW');
+    if (earnedInterest > 0) await recordPlayerFinancialStat(u.username, 'income', 'crafts', earnedInterest);
+    await db.ref(`bankData/transactions/${opId}`).set({
+      id: opId, from: 'КАЗНАЧЕЙСКИЙ ВКЛАД', to: u.username, amount: payout,
+      comment: earnedInterest > 0 ? `Закрытие вклада с процентами (+${formatBaity(earnedInterest)})` : 'Досрочный возврат тела вклада (0%)',
+      timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+    });
+    showToast(earnedInterest > 0 ? `🏦 Вклад закрыт! Получено ${formatBaity(payout)} (+${formatBaity(earnedInterest)} %)!` : `Вклад возвращён досрочно: ${formatBaity(payout)}.`, earnedInterest > 0 ? 'success' : 'info');
     renderEarnAndLoansView();
   });
 }
@@ -3449,7 +3822,7 @@ export async function callRoyalGeminiAI(userPrompt, systemPrompt) {
 
 export function performLazyTelegraphCleanup() {
   if (state.isDemoMode || !appData.mailBox || typeof appData.mailBox !== 'object') return;
-  const now = Date.now();
+  const now = getServerTime();
   const updates = {};
   let removedCount = 0;
 
@@ -4497,7 +4870,7 @@ export function adminShiftMarketTick(multiplier) {
   const updates = {};
   Object.values(appData.marketAssets).forEach(a => {
     const minMean = Math.max(5, Number(a.minMeanPrice || 100));
-    const nextPrice = Math.min(Math.round(minMean * 3.0), Math.max(Math.round(minMean * 0.75), Math.round(a.price * multiplier)));
+    const nextPrice = Math.min(Math.round(minMean * 3.5), Math.max(Math.round(minMean * 0.55), Math.round(a.price * multiplier)));
     updates[`bankData/marketAssets/${a.id}/prevPrice`] = a.price;
     updates[`bankData/marketAssets/${a.id}/price`] = nextPrice;
     updates[`bankData/marketAssets/${a.id}/history`] = [...(a.history || []).slice(-(MAX_CHART_POINTS - 1)), nextPrice];
@@ -4521,7 +4894,7 @@ export function handleIssueStateLoan(e) {
     if (!await atomicBalanceChange(target.username, principal, { operationId: loanId })) return;
     await db.ref(`bankData/loans/${loanId}`).set({
       id: loanId, borrower: target.username, principal, interestPct, totalRepay, reason,
-      issuedBy: state.currentUser, createdAt: new Date(getServerTime()).toLocaleString('ru-RU'), createdAtMs: Date.now(), status: 'active'
+      issuedBy: state.currentUser, createdAt: new Date(getServerTime()).toLocaleString('ru-RU'), createdAtMs: getServerTime(), status: 'active'
     });
     addSystemMessage(target.username, '📜 Долговая Расписка Казны', `Выдана ссуда +${formatBaity(principal)}. К возврату: ${formatBaity(totalRepay)}.`);
     document.getElementById('loanPrincipalAmount').value = ''; document.getElementById('loanNoteReason').value = '';
@@ -5133,13 +5506,14 @@ export async function sendMailMessage(e) {
     if (!await atomicBalanceChange(sender.username, -cost, { requireFunds: true, operationId: mailId })) return;
     await addTreasuryTaxOrProfit(cost);
     saveRecentRecipient(recipient.username);
-    const now = Date.now();
+    const now = getServerTime();
     await db.ref(`bankData/mailBox/${mailId}`).set({
       id: mailId, from: sender.username, to: recipient.username, text: txt, cost,
-      timestamp: new Date(getServerTime()).toLocaleString('ru-RU'),
+      timestamp: new Date(now).toLocaleString('ru-RU'),
       createdAtMs: now,
       timestampMs: now
     });
+    incrementDailyQuestProgress(sender.username, 'polygon');
     addSystemMessage(recipient.username, 'Новая телеграмма', `Вам пришла депеша от @${sender.username}.`);
     showToast(`Телеграмма отправлена @${recipient.username}!`, 'success');
     state.activeTelegraphPeer = recipient.username;
@@ -5183,7 +5557,7 @@ export async function executeStateFine(e) {
         remainingAmount: totalWithPenalty, installmentsTotal: 4, installmentsPaid: 0, isInstallmentTaxNote: true,
         dueAtMs: getServerTime() + TAX_DECLARATION_PERIOD_MS,
         reason: `⚖️ Гос. долговая расписка по штрафу (${reason})`, issuedBy: state.currentUser,
-        createdAt: new Date(getServerTime()).toLocaleString('ru-RU'), createdAtMs: Date.now(), status: 'active'
+        createdAt: new Date(getServerTime()).toLocaleString('ru-RU'), createdAtMs: getServerTime(), status: 'active'
       });
       addSystemMessage(user.username, '🚨 Взыскание Штрафа и Расписка!', `Списано ${formatBaity(actualFine)}, а на остаток оформлена Долговая Расписка (${formatBaity(totalWithPenalty)}) на 72 часа.`);
       showToast(`Списано ${formatBaity(actualFine)} + оформлена расписка ${formatBaity(totalWithPenalty)} на @${user.username}!`, 'info');
@@ -5728,7 +6102,14 @@ db.ref('bankData/marketAssets').on('value', (snap) => {
   if (state.currentUser) {
     const u = findUser(state.currentUser);
     if (u) updatePortfolioBadgeOnCard(u);
+    checkAndExecuteTriggeredLimitOrders();
   }
+});
+
+db.ref('bankData/marketTrades').limitToLast(20).on('value', (snap) => {
+  const val = snap.val();
+  appData.marketTrades = val ? Object.values(val).sort((a, b) => Number(b.timestampMs || 0) - Number(a.timestampMs || 0)) : [];
+  if (state.currentRoute === '/market' && state.currentMarketSubTab === 'exchange') renderMarketView();
 });
 
 db.ref('bankData/marketListings').on('value', (snap) => {
@@ -5808,12 +6189,14 @@ Object.assign(window, {
   openNewBusinessRegistryModal, closeNewBusinessRegistryModal, openNewBusinessInstance,
   upgradeBusinessSlot, repairBusinessSlotCondition, openBusinessInspectorModal,
   closeBusinessInspectorModal, sellBusinessSlotForHalfPrice, collectAllBusinessRevenue,
-  executeEarnContract, submitManualTaxDeclaration, issueTaxPromissoryNote72h,
+  claimDailyQuestReward, openTreasuryDeposit, withdrawTreasuryDeposit,
+  submitManualTaxDeclaration, issueTaxPromissoryNote72h,
   payTaxNoteInstallmentPart, repayStateLoan, forgiveStateLoan,
   adjustCasinoBet, buyPolygonBooster, switchCasinoGame, startMinesGame,
   useMinesRadarPulse, clickMinesTile, cashoutMinesGame, startSpaceMiningExpedition,
   claimSpaceMiningExpedition, selectMarketAsset, updateTradeTotalCost, setMaxBuyQty,
-  executeAssetTrade, generateAiMarketForecast, buyPrivilegeFrame, equipAvatarFrame,
+  setTradeQtyFraction, setSellAllQty, executeAssetTrade, claimStockDividends,
+  createMarketLimitOrder, cancelMarketLimitOrder, generateAiMarketForecast, buyPrivilegeFrame, equipAvatarFrame,
   buyPrivilegeTitle, equipPrivilegeTitle, buyPrivilegeCardDesign, buyLuxuryCatalogAsset,
   stylizeMarketItemDescAI, handleCreateMarketListing, buyMarketListingItem,
   removeMarketListingItem, buyRealEstateObject, activateRealEstateRental,
