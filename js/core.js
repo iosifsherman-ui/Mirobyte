@@ -2843,27 +2843,37 @@ export async function triggerMarketTick(isManual = false) {
   if (state.isDemoMode || !state.currentUser) return;
   const now = getServerTime();
 
-  // Предотвращаем гонку тиков между несколькими онлайн-клиентами
+  // Синхронизируем тик через узел самой биржи (bankData/marketAssets/SHRM/lastTickMs),
+  // чтобы не зависеть от прав записи в bankData/settings и не плодить гонки при высоком онлайне
   if (!isManual) {
-    const tickLock = await runTransaction(db.ref('bankData/settings/marketLastTickMs'), (lastMs) => {
-      if (lastMs && (now - Number(lastMs)) < 40000) return;
-      return now;
-    });
-    if (!tickLock.committed) return;
-  } else {
-    await db.ref('bankData/settings/marketLastTickMs').set(now);
+    const localLast = Number(appData.marketAssets?.SHRM?.lastTickMs || 0);
+    if (localLast > 0 && (now - localLast) < 18000) return;
+    try {
+      const tickLock = await runTransaction(db.ref('bankData/marketAssets/SHRM/lastTickMs'), (lastMs) => {
+        if (lastMs && (now - Number(lastMs)) < 18000) return;
+        return now;
+      });
+      if (!tickLock.committed) return;
+    } catch (e) {
+      // Если транзакция отклонена временно — не замораживаем биржу, пробуем обновить по локальному таймеру
+      if (localLast > 0 && (now - localLast) < 18000) return;
+    }
   }
 
   const updates = {};
   const isStorm = appData.settings?.activeEvent?.active && appData.settings?.activeEvent?.type === 'financial_storm';
   Object.values(appData.marketAssets).forEach(a => {
-    const minMean = Math.max(5, Number(a.minMeanPrice || DEFAULT_MARKET_ASSETS[a.id]?.minMeanPrice || 100));
+    const def = DEFAULT_MARKET_ASSETS[a.id] || {};
+    const minMean = Math.max(5, Number(a.minMeanPrice || def.minMeanPrice || 100));
     const maxMean = Math.round(minMean * 2.5);
     const mean = Math.min(maxMean, Math.max(minMean, Number(a.meanPrice || minMean)));
-    const dailyPct = (Number(a.dailyPct || 5) / 100) * (isStorm ? 1.6 : 1);
-    const pull = ((mean - a.price) / Math.max(1, mean)) * 0.28;
-    const step = (Math.random() * 2 - 1) * (dailyPct * 0.65);
-    const rawNext = Math.round(a.price * (1 + pull + step));
+    const dailyPct = (Number(a.dailyPct || def.dailyPct || 5) / 100) * (isStorm ? 1.6 : 1);
+    const pull = ((mean - a.price) / Math.max(1, mean)) * 0.25;
+    const step = (Math.random() * 2 - 1) * (dailyPct * 0.75);
+    let rawNext = Math.round(a.price * (1 + pull + step));
+    if (rawNext === a.price) {
+      rawNext += (step >= 0 ? 1 : -1);
+    }
     const minAllowed = Math.max(5, Math.round(minMean * 0.55));
     const maxAllowed = Math.round(minMean * 3.5);
     const nextPrice = Math.min(maxAllowed, Math.max(minAllowed, rawNext));
@@ -2871,9 +2881,15 @@ export async function triggerMarketTick(isManual = false) {
     updates[`bankData/marketAssets/${a.id}/meanPrice`] = mean;
     updates[`bankData/marketAssets/${a.id}/prevPrice`] = a.price;
     updates[`bankData/marketAssets/${a.id}/price`] = nextPrice;
+    updates[`bankData/marketAssets/${a.id}/lastTickMs`] = now;
     updates[`bankData/marketAssets/${a.id}/history`] = [...(a.history || []).slice(-(MAX_CHART_POINTS - 1)), nextPrice];
   });
-  db.ref().update(updates).then(() => { if (isManual) showToast('Котировки Биржи синхронизированы!', 'info'); });
+  try {
+    await db.ref().update(updates);
+    if (isManual) showToast('Котировки Биржи синхронизированы!', 'info');
+  } catch (err) {
+    console.warn('Market tick update failed:', err);
+  }
 }
 
 export function openAssetPhotoInspectorModal(itemId, category) {
@@ -6090,7 +6106,7 @@ db.ref('bankData/marketAssets').on('value', (snap) => {
       const saved = val[k] || {};
       const { asset, needsDbRepair } = sanitizeMarketAssetRecord(def, saved);
       merged[k] = asset;
-      if (needsDbRepair) repairUpdates[`bankData/marketAssets/${k}`] = asset;
+      if (needsDbRepair || !val[k]) repairUpdates[`bankData/marketAssets/${k}`] = asset;
     });
     appData.marketAssets = merged;
     if (Object.keys(repairUpdates).length > 0 && !state.isDemoMode) db.ref().update(repairUpdates);
@@ -6161,7 +6177,7 @@ setInterval(() => {
   checkAndFinalizeExpiredP2PAuctions();
 }, 1000);
 
-setInterval(() => { triggerMarketTick(false); }, 45000);
+setInterval(() => { triggerMarketTick(false); }, 20000);
 setInterval(() => { runDeviceTaxAndCarWearCycle(); }, 15000);
 
 // Глобальный проброс ВСЕХ функций в window для работы HTML onclick/onsubmit/oninput
