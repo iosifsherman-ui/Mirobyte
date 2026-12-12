@@ -9,6 +9,13 @@ import {
   MAX_BUSINESS_LEVEL,
   MAX_HOLDINGS_PER_ASSET,
   MAX_TRADE_QTY,
+  EXCHANGE_FEE_RATE,
+  EXCHANGE_PROFIT_TAX_RATE,
+  EXCHANGE_DIVIDEND_MAX_HOURS,
+  MAX_USER_LIMIT_ORDERS,
+  MAX_USER_TREASURY_DEPOSITS,
+  TREASURY_DEPOSIT_PLANS,
+  DAILY_QUESTS_CATALOG,
   LUXURY_RESALE_TAX_RATE,
   POLYGON_DAILY_EARN_LIMIT,
   TAX_NOTE_INSTALLMENTS_COUNT,
@@ -56,6 +63,10 @@ import {
   getCosmicBaseUpgradeCost,
   getCosmicLocationHourlyYield,
   calculateUserCosmicRent,
+  calculateExchangeTradeQuote,
+  calculatePendingStockDividends,
+  normalizeUserDailyQuests,
+  calculateTreasuryDepositStatus,
   calculateUserPortfolioValue
 } from './math.js';
 
@@ -1026,6 +1037,79 @@ export function renderP2PAndCourtStatusOnDashboard(u) {
 // -------------------------------------------------------------------------
 // 6. РЕНДЕР ПРОМЫСЛОВ (/earn) И НОВОЙ НАЛОГОВОЙ ПАЛАТЫ (72 ЧАСА + РАСПИСКА)
 // -------------------------------------------------------------------------
+function renderDailyQuestsCard(u, now) {
+  const container = document.getElementById('dailyQuestsContainer');
+  const streakBadge = document.getElementById('dailyQuestStreakBadge');
+  if (!container) return;
+  const q = normalizeUserDailyQuests(u, now);
+  if (streakBadge) {
+    streakBadge.innerText = `🔥 Серия: ${q.streak} дн. (x${q.streakMultiplier.toFixed(1)})`;
+  }
+  container.innerHTML = DAILY_QUESTS_CATALOG.map(cfg => {
+    const prog = Math.min(cfg.target, Number(q.progress[cfg.id] || 0));
+    const isDone = prog >= cfg.target;
+    const isClaimed = !!q.claimed[cfg.id];
+    const reward = Math.round(cfg.rewardBaity * q.streakMultiplier);
+    return `
+      <div class="p-3 rounded-2xl bg-bank-darkest border ${isClaimed ? 'border-emerald-500/40 opacity-80' : isDone ? 'border-bank-gold shadow-[0_0_15px_rgba(230,200,117,0.2)]' : 'border-bank-border'} flex flex-col justify-between space-y-2">
+        <div class="flex items-start gap-2">
+          <div class="w-8 h-8 rounded-xl bg-bank-surface border border-bank-gold/40 text-bank-gold flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid ${sanitizeFaIcon(cfg.icon)} text-xs"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-royal font-bold text-white truncate">${escapeHtml(cfg.title)}</div>
+            <p class="text-[10px] text-emerald-400/75 leading-snug">${escapeHtml(cfg.desc)}</p>
+          </div>
+        </div>
+        <div class="space-y-1.5">
+          <div class="flex items-center justify-between text-[9px] font-mono">
+            <span class="text-emerald-300">Прогресс: ${prog}/${cfg.target}</span>
+            <span class="text-bank-gold font-bold">+${formatBaity(reward)} • +${cfg.rewardPrestige} ★</span>
+          </div>
+          ${isClaimed
+            ? `<button disabled class="w-full py-1.5 bg-emerald-950/60 border border-emerald-500/30 text-emerald-400 font-royal font-bold rounded-xl text-[10px] uppercase cursor-default">✓ Получено сегодня</button>`
+            : isDone
+              ? `<button type="button" onclick="claimDailyQuestReward('${cfg.id}', this)" class="tap-btn w-full py-1.5 bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black rounded-xl text-[10px] uppercase shadow-md hover:brightness-110 transition-all">Забрать награду</button>`
+              : `<button disabled class="w-full py-1.5 bg-bank-surface border border-bank-border text-emerald-400/60 font-royal font-bold rounded-xl text-[10px] uppercase cursor-default">В процессе (${prog}/${cfg.target})</button>`
+          }
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
+function renderTreasuryDepositsCard(u, now) {
+  const listEl = document.getElementById('treasuryDepositsList');
+  const countBadge = document.getElementById('treasuryDepositsCountBadge');
+  if (!listEl) return;
+  const entries = Object.values(u.treasuryDeposits || {}).sort((a, b) => Number(a.maturesAtMs || 0) - Number(b.maturesAtMs || 0));
+  if (countBadge) countBadge.innerText = `${entries.length} / ${MAX_USER_TREASURY_DEPOSITS} вкл.`;
+  if (entries.length === 0) {
+    listEl.innerHTML = `<div class="p-3 rounded-2xl bg-bank-darkest/70 border border-bank-border/60 text-center text-[11px] text-emerald-400/65">Активных вкладов нет. Откройте депозит на 1ч, 6ч или 24ч под фиксированный процент!</div>`;
+    return;
+  }
+  listEl.innerHTML = entries.map(dep => {
+    const st = calculateTreasuryDepositStatus(dep, now);
+    return `
+      <div class="p-2.5 sm:p-3 rounded-2xl bg-bank-darkest border ${st.isMatured ? 'border-emerald-400 shadow-[0_0_15px_rgba(16,185,129,0.2)]' : 'border-bank-border'} flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="font-royal font-bold text-xs text-white">Вклад ${formatBaity(st.principal)} <span class="text-emerald-400 font-mono text-[10px]">(+${dep.ratePct}% за ${dep.termHours}ч)</span></span>
+            <span data-dep-timer="${escapeJsAttr(dep.id)}" class="text-[10px] font-mono ${st.isMatured ? 'text-emerald-300 font-bold' : 'text-bank-gold'}">${st.isMatured ? '✅ Готов к выдаче' : formatCountdownHMS(st.remainingMs)}</span>
+          </div>
+          <div class="h-1.5 w-full bg-black rounded-full overflow-hidden">
+            <div class="h-full ${st.isMatured ? 'bg-emerald-400' : 'bg-gradient-to-r from-emerald-500 to-bank-gold'}" style="width: ${st.progressPct}%"></div>
+          </div>
+          <div class="text-[9px] font-mono text-emerald-400/75">К возврату по сроку: <b class="text-bank-gold">${formatBaity(st.totalReturn)}</b> (процент: +${formatBaity(st.interestAmt)})</div>
+        </div>
+        <button type="button" onclick="withdrawTreasuryDeposit('${escapeJsAttr(dep.id)}', this)" class="tap-btn px-3 py-1.5 rounded-xl font-royal font-bold text-[10px] uppercase whitespace-nowrap ${st.isMatured ? 'bg-gradient-to-r from-emerald-400 to-emerald-600 text-emerald-950 shadow-md' : 'bg-bank-surface border border-bank-border text-amber-300 hover:border-amber-400'}">
+          ${st.isMatured ? `Забрать ${formatBaity(st.totalReturn)}` : 'Снять досрочно (0%)'}
+        </button>
+      </div>
+    `;
+  }).join('');
+}
+
 export function renderEarnAndLoansView() {
   if (!Core || !Core.state.currentUser) return;
   const u = Core.findUser(Core.state.currentUser);
@@ -1038,6 +1122,8 @@ export function renderEarnAndLoansView() {
   updateRealtimeBusinessAndHackCounters();
 
   const now = Core.getServerTime();
+  renderDailyQuestsCard(u, now);
+  renderTreasuryDepositsCard(u, now);
   const taxDecl = calculateUserTaxDeclaration(u, Core.appData.loans, Core.appData.settings, now, Core.state.isDemoMode);
 
   const taxMini = document.getElementById('userTaxSummaryMiniBadge');
@@ -1156,9 +1242,7 @@ export function renderBusinessesCatalog() {
   const isGoldRush = ev && ev.active && ev.type === 'gold_rush';
   const taxPct = Core.getEffectiveTaxPercent();
 
-  const tLbl1 = document.getElementById('earnTaxPercentLabel');
   const tLbl2 = document.getElementById('earnTaxPercentLabel2');
-  if (tLbl1) tLbl1.innerText = String(taxPct);
   if (tLbl2) tLbl2.innerText = String(taxPct);
 
   const freezeBadge = document.getElementById('bizDebtFreezeBadge');
@@ -1340,6 +1424,22 @@ export function updateRealtimeBusinessAndHackCounters() {
   const taxAccEl = document.getElementById('earnAccumulatedTaxVal');
   if (taxTimerEl) taxTimerEl.innerText = formatCountdownHMS(calc.taxDecl.timeLeftMs);
   if (taxAccEl) taxAccEl.innerText = formatBaity(calc.taxDecl.accumulatedTax);
+
+  if (Core.state.currentRoute === '/market' && Core.state.currentMarketSubTab === 'exchange') {
+    const divPendingEl = document.getElementById('stockDividendsPendingVal');
+    if (divPendingEl) {
+      const divCalc = calculatePendingStockDividends(u, Core.appData.marketAssets, now);
+      divPendingEl.innerText = formatBaity(divCalc.totalPending);
+    }
+  }
+  if (Core.state.currentRoute === '/earn' && u.treasuryDeposits) {
+    Object.values(u.treasuryDeposits).forEach(dep => {
+      const el = document.querySelector(`[data-dep-timer="${dep.id}"]`);
+      if (!el) return;
+      const st = calculateTreasuryDepositStatus(dep, now);
+      el.innerText = st.isMatured ? '✅ Готов к выдаче' : formatCountdownHMS(st.remainingMs);
+    });
+  }
 
   const reCalc = calculateUserRealEstateRent(u, Core.appData.settings, now, calc.isFrozenByDebt);
   const cosCalc = calculateUserCosmicRent(u, Core.appData.settings, now);
@@ -1683,9 +1783,9 @@ export function renderMarketView() {
           <div class="truncate">
             <div class="text-xs font-bold text-white flex items-center gap-1">
               <span class="truncate">${escapeHtml(asset.name)}</span>
-              ${ownedQty > 0 ? `<span class="px-1.5 py-0.2 bg-emerald-900 text-emerald-300 rounded text-[9px] font-mono">${ownedQty}/${MAX_HOLDINGS_PER_ASSET}</span>` : ''}
+              ${ownedQty > 0 ? `<span class="px-1.5 py-0.2 bg-emerald-900 text-emerald-300 rounded text-[9px] font-mono">${ownedQty.toLocaleString()} шт.</span>` : ''}
             </div>
-            <div class="text-[9px] sm:text-[10px] font-mono text-emerald-400/70">${asset.id} • Норма: ${formatBaity(curMean)}</div>
+            <div class="text-[9px] sm:text-[10px] font-mono text-emerald-400/70">${asset.id} • Див: ${Number(asset.dividendHourlyPct || 0.45).toFixed(2)}%/ч</div>
           </div>
         </div>
         <div class="text-right flex-shrink-0 ml-2">
@@ -1706,9 +1806,73 @@ export function renderMarketView() {
       ? `<div class="text-emerald-500/60 text-[11px] py-2 text-center">Нет купленных акций</div>`
       : entries.map(([ticker, qty]) => {
           const a = Core.appData.marketAssets[ticker];
-          const avgB = Number(u.portfolioMeta?.[ticker]?.avgBuyPrice || a?.price || 0);
-          return `<div class="flex justify-between py-1 border-b border-bank-border/40 text-[11px]"><span><b>${ticker}</b> × ${Number(qty).toLocaleString()} шт. <span class="text-[9px] text-emerald-400/70">(ср.пок: ${formatBaity(Math.round(avgB))})</span></span><span class="font-mono font-bold text-bank-gold">${formatBaity((a ? a.price : 0) * qty)}</span></div>`;
+          const curP = Number(a ? a.price : 0);
+          const avgB = Number(u.portfolioMeta?.[ticker]?.avgBuyPrice || curP || 0);
+          const curVal = curP * Number(qty);
+          const pnlAmt = avgB > 0 ? Math.round((curP - avgB) * Number(qty)) : 0;
+          const pnlPct = avgB > 0 ? (((curP - avgB) / avgB) * 100).toFixed(1) : '0.0';
+          const pnlCls = pnlAmt >= 0 ? 'text-emerald-400' : 'text-rose-400';
+          return `
+            <div onclick="selectMarketAsset('${escapeJsAttr(ticker)}')" class="flex justify-between items-center py-1.5 border-b border-bank-border/40 text-[11px] cursor-pointer hover:bg-bank-darkest/50 rounded px-1">
+              <div>
+                <b>${escapeHtml(ticker)}</b> × ${Number(qty).toLocaleString()} шт.
+                <div class="text-[9px] font-mono text-emerald-400/70">Ср: ${formatBaity(Math.round(avgB))} • <span class="${pnlCls} font-bold">${pnlAmt >= 0 ? '+' : ''}${pnlPct}% (${pnlAmt >= 0 ? '+' : ''}${formatBaity(pnlAmt)})</span></div>
+              </div>
+              <span class="font-mono font-bold text-bank-gold">${formatBaity(curVal)}</span>
+            </div>
+          `;
         }).join('');
+  }
+
+  // Дивиденды по портфелю
+  const divCalc = calculatePendingStockDividends(u, Core.appData.marketAssets, Core.getServerTime());
+  const divPendingEl = document.getElementById('stockDividendsPendingVal');
+  const divRateEl = document.getElementById('stockDividendsHourlyRate');
+  if (divPendingEl) divPendingEl.innerText = formatBaity(divCalc.totalPending);
+  if (divRateEl) divRateEl.innerText = `+${formatBaity(divCalc.hourlyRate)}/ч (до ${EXCHANGE_DIVIDEND_MAX_HOURS}ч)`;
+
+  // Живая лента сделок («Стакан китов»)
+  const tapeEl = document.getElementById('marketLiveTradesList');
+  if (tapeEl) {
+    const trades = Array.isArray(Core.appData.marketTrades) ? Core.appData.marketTrades : [];
+    tapeEl.innerHTML = trades.length === 0
+      ? `<div class="text-emerald-500/60 text-[11px] py-3 text-center">Сделок пока нет — станьте первым трейдером!</div>`
+      : trades.slice(0, 15).map(t => {
+          const isBuy = t.mode === 'buy';
+          const imp = Number(t.impactPct || 0);
+          return `
+            <div onclick="selectMarketAsset('${escapeJsAttr(t.assetId)}')" class="flex items-center justify-between gap-2 py-1.5 px-2 rounded-xl bg-bank-darkest/70 border border-bank-border/50 text-[10px] cursor-pointer hover:border-bank-gold/40">
+              <div class="truncate">
+                <span class="font-bold ${isBuy ? 'text-emerald-400' : 'text-amber-300'}">${isBuy ? '▲ КУПИЛ' : '▼ ПРОДАЛ'}</span>
+                <span class="text-white font-semibold ml-1">@${escapeHtml(t.user || 'Гражданин')}</span>
+                <span class="text-emerald-300/80 font-mono ml-1">${Number(t.qty || 0).toLocaleString()} ${escapeHtml(t.assetId)}</span>
+              </div>
+              <div class="text-right font-mono flex-shrink-0">
+                <span class="text-bank-gold font-bold">${formatBaity(t.totalAmount || 0)}</span>
+                <span class="ml-1 ${imp >= 0 ? 'text-emerald-400' : 'text-rose-400'}">${imp >= 0 ? '+' : ''}${imp.toFixed(2)}%</span>
+              </div>
+            </div>
+          `;
+        }).join('');
+  }
+
+  // Лимитные приказы брокеру
+  const ordersEl = document.getElementById('userLimitOrdersList');
+  const ordersCountEl = document.getElementById('userLimitOrdersCount');
+  if (ordersEl) {
+    const orders = Object.values(u.marketOrders || {}).sort((a, b) => Number(b.createdAtMs || 0) - Number(a.createdAtMs || 0));
+    if (ordersCountEl) ordersCountEl.innerText = `${orders.length}/${MAX_USER_LIMIT_ORDERS}`;
+    ordersEl.innerHTML = orders.length === 0
+      ? `<div class="text-emerald-500/60 text-[10px] py-2 text-center">Активных приказов нет</div>`
+      : orders.map(ord => `
+          <div class="flex items-center justify-between gap-2 p-2 rounded-xl bg-bank-darkest border border-bank-border text-[10px]">
+            <div class="min-w-0">
+              <span class="font-bold ${ord.mode === 'buy' ? 'text-emerald-400' : 'text-amber-300'}">${ord.mode === 'buy' ? 'КУПИТЬ' : 'ПРОДАТЬ'} ${Number(ord.qty).toLocaleString()} ${escapeHtml(ord.assetId)}</span>
+              <div class="font-mono text-emerald-300/80">При курсе ${ord.mode === 'buy' ? '≤' : '≥'} <b class="text-bank-gold">${formatBaity(ord.targetPrice)}</b></div>
+            </div>
+            <button type="button" onclick="cancelMarketLimitOrder('${escapeJsAttr(ord.id)}', this)" class="px-2 py-1 rounded-lg bg-rose-950/80 border border-rose-500/40 text-rose-300 hover:bg-rose-900 font-bold text-[9px] uppercase">Отмена</button>
+          </div>
+        `).join('');
   }
 
   const unifiedTbody = document.getElementById('marketUnifiedTableBody');
@@ -1724,7 +1888,7 @@ export function renderMarketView() {
           <td class="py-2 px-2 text-right font-royal font-bold text-bank-gold">${formatBaity(a.price || 0)}</td>
           <td class="py-2 px-2 text-right font-mono text-emerald-300">${formatBaity(curMean)} <span class="text-[9px] text-emerald-500">(мин ${minMean})</span></td>
           <td class="py-2 px-2 text-right font-mono text-amber-300 hidden sm:table-cell">${totalBought.toLocaleString()} шт.</td>
-          <td class="py-2 px-2 text-right font-mono font-bold text-white">${owned} / ${MAX_HOLDINGS_PER_ASSET} шт.</td>
+          <td class="py-2 px-2 text-right font-mono font-bold text-white">${owned.toLocaleString()} шт.</td>
         </tr>
       `;
     }).join('');
@@ -1739,7 +1903,7 @@ export function renderMarketView() {
     document.getElementById('selectedAssetTicker').innerText = sel.id;
     document.getElementById('selectedAssetPrice').innerText = formatBaity(sel.price || 0);
     const calBadge = document.getElementById('selectedAssetCalibrationBadge');
-    if (calBadge) calBadge.innerText = `Норма: ${formatBaity(curMean)} (Макс: ${formatBaity(Math.round(minMean * 2.5))})`;
+    if (calBadge) calBadge.innerText = `Норма: ${formatBaity(curMean)} • Див: ${Number(sel.dividendHourlyPct || 0.45).toFixed(2)}%/ч`;
 
     const diff = sel.price - (sel.prevPrice || sel.price);
     const pct = ((diff / Math.max(1, sel.prevPrice || sel.price)) * 100).toFixed(1);
@@ -1747,8 +1911,16 @@ export function renderMarketView() {
     chEl.innerText = `${diff >= 0 ? '+' : ''}${pct}%`;
     chEl.className = `text-[10px] sm:text-xs font-mono font-bold ${diff >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
 
-    const userQty = Number((u.portfolio && u.portfolio[sel.id]) || 0);
-    document.getElementById('userOwnedSelectedAssetQty').innerText = `У вас: ${userQty} / ${MAX_HOLDINGS_PER_ASSET} шт.`;
+    const userQty = Math.floor(Number((u.portfolio && u.portfolio[sel.id]) || 0));
+    const avgBuy = Number(u.portfolioMeta?.[sel.id]?.avgBuyPrice || 0);
+    let ownedText = `У вас: ${userQty.toLocaleString()} шт.`;
+    if (userQty > 0 && avgBuy > 0) {
+      const pnlPct = (((sel.price - avgBuy) / avgBuy) * 100).toFixed(1);
+      ownedText += ` (${Number(pnlPct) >= 0 ? '+' : ''}${pnlPct}%)`;
+    }
+    document.getElementById('userOwnedSelectedAssetQty').innerText = ownedText;
+    const ordAssetLbl = document.getElementById('limitOrderAssetLabel');
+    if (ordAssetLbl) ordAssetLbl.innerText = `${sel.id} (${formatBaity(sel.price)})`;
     updateTradeTotalCost();
     if (Core.state.currentRoute === '/market' && Core.state.currentMarketSubTab === 'exchange') drawMarketXYChart(sel);
   }
@@ -1769,10 +1941,18 @@ export function updateTradeTotalCost() {
   if (!Core) return;
   const sel = Core.appData.marketAssets[Core.state.selectedMarketAssetId];
   if (!sel) return;
+  const u = Core.state.currentUser ? Core.findUser(Core.state.currentUser) : null;
   const rawQty = parseInt(document.getElementById('tradeAssetQty')?.value || '1', 10);
   const qty = Math.min(MAX_TRADE_QTY, Math.max(1, isNaN(rawQty) ? 1 : rawQty));
+  const avgBuy = Number(u?.portfolioMeta?.[sel.id]?.avgBuyPrice || sel.price || 0);
+  const buyQ = calculateExchangeTradeQuote(sel, 'buy', qty, 0);
+  const sellQ = calculateExchangeTradeQuote(sel, 'sell', qty, avgBuy);
   const lbl = document.getElementById('tradeTotalCostLabel');
-  if (lbl) lbl.innerText = formatBaity(qty * sel.price);
+  if (lbl) lbl.innerText = formatBaity(buyQ.totalCost);
+  const det = document.getElementById('tradeQuoteDetails');
+  if (det) {
+    det.innerText = `Слиппедж: +${buyQ.impactPct.toFixed(2)}% • Ком. 1.5%: ${formatBaity(buyQ.feeAmt)} • Продажа чист.: ${formatBaity(sellQ.netPayout)}`;
+  }
 }
 
 export function drawMarketXYChart(asset) {
@@ -1848,6 +2028,26 @@ export function drawMarketXYChart(asset) {
   ctx.moveTo(getX(0), getY(points[0]));
   for (let i = 1; i < points.length; i++) ctx.lineTo(getX(i), getY(points[i]));
   ctx.strokeStyle = lineColor; ctx.lineWidth = 2.5; ctx.stroke();
+
+  const curUser = Core.state.currentUser ? Core.findUser(Core.state.currentUser) : null;
+  const heldQty = Number(curUser?.portfolio?.[asset.id] || 0);
+  const userAvgBuy = Number(curUser?.portfolioMeta?.[asset.id]?.avgBuyPrice || 0);
+  if (heldQty > 0 && userAvgBuy >= minVal && userAvgBuy <= maxVal) {
+    const avgY = getY(userAvgBuy);
+    ctx.save();
+    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
+    ctx.lineWidth = 1.4;
+    ctx.setLineDash([5, 4]);
+    ctx.beginPath();
+    ctx.moveTo(padLeft, avgY);
+    ctx.lineTo(w - padRight, avgY);
+    ctx.stroke();
+    ctx.fillStyle = '#38bdf8';
+    ctx.font = '700 9px monospace';
+    ctx.textAlign = 'left';
+    ctx.fillText(`Ср. покупка: ${formatBaity(Math.round(userAvgBuy))}`, padLeft + 6, Math.max(padTop + 10, avgY - 4));
+    ctx.restore();
+  }
 
   points.forEach((val, idx) => {
     ctx.beginPath();
