@@ -32,6 +32,7 @@ import {
   DEFAULT_BUSINESS_CATALOG,
   DEFAULT_SETTINGS,
   LUXURY_ART_CATALOG,
+  LUXURY_JEWELRY_CATALOG,
   LUXURY_GARAGE_CATALOG,
   REAL_ESTATE_CATALOG,
   COSMIC_EMPIRE_CATALOG,
@@ -143,6 +144,47 @@ import {
   renderAdminView
 } from './ui.js';
 
+import {
+  bindCoreToEnhancements,
+  sortCatalogItemsByPrice,
+  setMarketSortOrder,
+  setGarageClassFilter,
+  setJewelrySubFilter,
+  renderJewelryShop,
+  buyDecorationOrJewelry,
+  toggleEquipDecoration,
+  applyEquippedDecorationsToDashboard,
+  initDecorationEditorUI,
+  openCreateDecorationEditor,
+  editDecorationInAdmin,
+  pickDecEditorPaletteColor,
+  syncDecEditorHex,
+  pickDecEditorSticker,
+  setDecEditorLimitedPresetDays,
+  handleDecEditorImageFile,
+  updateDecorationEditorLivePreview,
+  saveAdminDecoration,
+  toggleAdminDecorationSale,
+  quickEditAdminDecorationPrice,
+  deleteAdminDecorationFromCatalog,
+  renderAdminDecorationsList,
+  switchAdminCategory,
+  filterAdminFeatures,
+  renderAdminOverviewDashboard,
+  switchSettingsCategory,
+  renderSettingsPage,
+  saveProfileBioAndPrivacy,
+  toggleItemPrivacyVisibility,
+  moveShowcaseCategory,
+  saveSettingsPageAppearancePrefs,
+  switchDevicePrefsEditorMode,
+  saveDevicePrefSetting,
+  applyActiveDevicePrefsToDOM,
+  applyPublicProfileEnhancements,
+  renderPublicProfileExtraTab,
+  filterLawsBySeverity
+} from './enhancements.js';
+
 // -------------------------------------------------------------------------
 // 1. FIREBASE INIT & SERVER TIME SYNC
 // -------------------------------------------------------------------------
@@ -208,7 +250,10 @@ export const state = {
   selectedMarketAssetId: 'SHRM',
   currentVaultFilter: 'all',
   currentPubProfileUser: null,
-  currentPubProfileTab: 'business'
+  currentPubProfileTab: 'business',
+  marketSortOrder: 'default',
+  garageClassFilter: 'all',
+  jewelrySubFilter: 'all'
 };
 
 export const appData = {
@@ -229,7 +274,9 @@ export const appData = {
   securityLogs: [],
   bankEmblemImage: localStorage.getItem('mirobyte_cached_emblem') || null,
   customMoneySupply: null,
-  bankReserve: 5000000
+  bankReserve: 5000000,
+  decorationsCatalog: {},
+  decorationInstances: {}
 };
 
 export const MirobyteCache = (() => {
@@ -900,6 +947,40 @@ export async function extractAssetFromSellerForCourt(sellerObj, assetCategory, a
     });
   }
 
+  if (assetCategory === 'decoration') {
+    const instRef = db.ref(`bankData/decorationInstances/${assetKey}`);
+    let lockedInst = null;
+    const lockRes = await runTransaction(instRef, (cur) => {
+      if (!cur || normalizeLogin(cur.owner || '') !== sKey) return;
+      if (cur.lockedInAuctionId || cur.resellable === false) return;
+      lockedInst = { ...cur };
+      return { ...cur, lockedInAuctionId: 'PENDING_AUCTION' };
+    });
+    if (!lockRes.committed || !lockedInst) return null;
+
+    await db.ref(`bankData/users/${sKey}/ownedDecorations/${assetKey}`).remove();
+    // Снимаем украшение из активных слотов продавца
+    const act = sellerObj.activeDecorations || {};
+    const nextAct = {
+      avatar_badge: act.avatar_badge === assetKey ? null : (act.avatar_badge || null),
+      avatar_frame: act.avatar_frame === assetKey ? null : (act.avatar_frame || null),
+      name_tag: act.name_tag === assetKey ? null : (act.name_tag || null),
+      showcase: Array.isArray(act.showcase) ? act.showcase.filter(id => id !== assetKey) : []
+    };
+    await db.ref(`bankData/users/${sKey}/activeDecorations`).set(cleanFirebaseObject(nextAct));
+
+    const snap = lockedInst.snapshot || {};
+    return cleanFirebaseObject({
+      category: 'decoration',
+      instanceId: assetKey,
+      title: `${snap.sticker || '💎'} ${snap.title || 'Украшение'}`,
+      level: 1,
+      condition: 100,
+      payload: { decorationInstance: cleanFirebaseObject({ ...lockedInst, lockedInAuctionId: null }) },
+      valuation: Math.max(100, Number(lockedInst.purchasePrice || 1000))
+    });
+  }
+
   // Для космоса, автомобилей из гаража, картин и рыночных предметов — ищем в массиве inventory
   const inv = Array.isArray(sellerObj.inventory) ? [...sellerObj.inventory] : [];
   const idx = inv.findIndex((x, i) => {
@@ -1007,6 +1088,13 @@ async function restoreAuctionAssetToSeller(seller, category, assetKey, extracted
       return restored;
     });
     if (!result.committed) throw new Error('Failed to restore real estate asset');
+    return;
+  }
+
+  if (category === 'decoration' && extracted.payload?.decorationInstance) {
+    const inst = cleanFirebaseObject({ ...extracted.payload.decorationInstance, owner: seller.username, lockedInAuctionId: null, isPermanent: true });
+    await db.ref(`bankData/decorationInstances/${inst.instanceId}`).set(inst);
+    await sellerRef.child(`ownedDecorations/${inst.instanceId}`).set(inst);
     return;
   }
 
@@ -1265,6 +1353,18 @@ export async function checkAndFinalizeCourtTransfers() {
               lastCollected: inventoryNow
             });
           });
+        } else if (ext.category === 'decoration' && ext.payload?.decorationInstance) {
+          const inst = cleanFirebaseObject({
+            ...ext.payload.decorationInstance,
+            owner: buyer.username,
+            ownershipType: 'permanent',
+            isPermanent: true,
+            resellable: true,
+            lockedInAuctionId: null,
+            transferredAt: getServerTime()
+          });
+          await db.ref(`bankData/decorationInstances/${inst.instanceId}`).set(inst);
+          await db.ref(`bankData/users/${bKey}/ownedDecorations/${inst.instanceId}`).set(inst);
         } else if (ext.category === 'cosmos') {
           await runTransaction(db.ref(`bankData/users/${bKey}/inventory`), cur => {
             const inv = Array.isArray(cur) ? [...cur] : [];
@@ -2353,6 +2453,7 @@ export function togglePhoneShellMode() {
   userPrefs.phoneShell = !userPrefs.phoneShell;
   localStorage.setItem('mb_pref_phone_shell', String(userPrefs.phoneShell));
   document.body.classList.toggle('phone-shell-mode', userPrefs.phoneShell);
+  applyActiveDevicePrefsToDOM();
   showToast(userPrefs.phoneShell ? 'Включён мобильный контейнер (Phone Shell 480px)' : 'Включён широкоэкранный режим', 'info');
   setTimeout(() => {
     if (state.currentRoute === '/market') {
@@ -2370,6 +2471,8 @@ export function detectInitialSlashRoute() {
   if (path.endsWith('/market') || path.includes('/market/') || hash === '/market' || searchRoute === 'market') return '/market';
   if (path.endsWith('/earn') || path.includes('/earn/') || hash === '/earn' || searchRoute === 'earn') return '/earn';
   if (path.endsWith('/club') || path.includes('/club/') || hash === '/club' || searchRoute === 'club') return '/club';
+  if (path.endsWith('/settings') || hash === '/settings' || searchRoute === 'settings') return '/settings';
+  if (path.endsWith('/seting') || hash === '/seting' || searchRoute === 'seting') return '/seting';
   return '/';
 }
 
@@ -2380,7 +2483,7 @@ export function openMarketDirect(subTab) {
 }
 
 export function navigateRoute(route) {
-  const normalized = ['/admin', '/market', '/earn', '/club'].includes(route) ? route : '/';
+  const normalized = ['/admin', '/market', '/earn', '/club', '/settings', '/seting'].includes(route) ? route : '/';
   state.currentRoute = normalized;
   try {
     if (normalized === '/') {
@@ -2422,7 +2525,7 @@ export function switchMarketSubTab(sub) {
     return;
   }
   state.currentMarketSubTab = sub;
-  ['exchange', 'privileges', 'art', 'garage', 'realestate', 'cosmos', 'p2pauction'].forEach(k => {
+  ['exchange', 'privileges', 'art', 'jewelry', 'garage', 'realestate', 'cosmos', 'p2pauction'].forEach(k => {
     const view = document.getElementById(`mktSubView-${k}`);
     const btn = document.getElementById(`mktSubBtn-${k}`);
     if (view) view.classList.toggle('hidden', k !== sub);
@@ -2438,6 +2541,7 @@ export function switchMarketSubTab(sub) {
     setTimeout(() => { const sel = appData.marketAssets[state.selectedMarketAssetId]; if (sel) drawMarketXYChart(sel); }, 30);
   } else if (sub === 'privileges') renderPrivilegeShop();
   else if (sub === 'art') renderLuxuryArtShop();
+  else if (sub === 'jewelry') renderJewelryShop();
   else if (sub === 'garage') renderLuxuryGarageShop();
   else if (sub === 'realestate') renderRealEstateShop();
   else if (sub === 'cosmos') renderCosmicEmpireShop();
@@ -2462,6 +2566,10 @@ export function switchAuctionSubMode(mode) {
 }
 
 export function switchAdminTab(tabKey) {
+  switchAdminCategory(tabKey);
+  return;
+}
+function _legacySwitchAdminTab(tabKey) {
   state.currentAdminSubTab = tabKey;
   ['users', 'economy', 'business', 'casino'].forEach(k => {
     const v = document.getElementById(`adminTabView-${k}`);
@@ -3538,7 +3646,7 @@ export function setVaultCategoryFilter(filterKey) {
 
 export function switchPublicProfileTab(tabKey) {
   state.currentPubProfileTab = tabKey || 'business';
-  ['business', 'realestate', 'cosmos', 'garage', 'art'].forEach(k => {
+  ['jewelry', 'art', 'stamps', 'garage', 'business', 'realestate', 'cosmos'].forEach(k => {
     const b = document.getElementById(`pubTabBtn-${k}`);
     if (b) {
       b.className = k === state.currentPubProfileTab
@@ -3611,7 +3719,8 @@ export function openPlayerPublicProfileModal(username) {
     countBadge.innerText = `Доход и рента: +${formatBaity(totalHourlyAll)}/ч`;
   }
 
-  switchPublicProfileTab('business');
+  applyPublicProfileEnhancements(target);
+  switchPublicProfileTab('jewelry');
 
   const sendMoneyBtn = document.getElementById('pubProfSendMoneyBtn');
   const sendMailBtn = document.getElementById('pubProfSendMailBtn');
@@ -4487,6 +4596,7 @@ export function getAllShopConfigurableItems() {
   LUXURY_ART_CATALOG.forEach(a => items.push({ id: a.id, filterKey: 'art', group: 'Искусство', name: a.title, defaultPrice: a.price }));
   LUXURY_GARAGE_CATALOG.forEach(g => items.push({ id: g.id, filterKey: 'garage', group: 'Автопарк', name: g.title, defaultPrice: g.price }));
   REAL_ESTATE_CATALOG.forEach(r => items.push({ id: r.id, filterKey: 'realestate', group: 'Недвижимость', name: r.title, defaultPrice: r.price }));
+  LUXURY_JEWELRY_CATALOG.forEach(j => items.push({ id: j.id, filterKey: 'jewelry', group: 'Украшения', name: j.title, defaultPrice: j.price }));
   COSMIC_EMPIRE_CATALOG.forEach(c => items.push({ id: c.id, filterKey: 'cosmos', group: 'Космос', name: c.title, defaultPrice: c.price }));
   return items;
 }
@@ -5678,6 +5788,8 @@ export function handleResetBankEmblem() {
 export function openSettingsModal() {
   if (guardDemoReadOnly()) return;
   if (!state.currentUser) return;
+  navigateRoute('/settings');
+  return;
   const u = findUser(state.currentUser);
   const prev = document.getElementById('settingsAvatarPreview');
   const cornerBadge = document.getElementById('settingsAvatarCornerEmoji');
@@ -5937,9 +6049,17 @@ const CoreExport = {
   performLazyTelegraphCleanup, renderAdminUsersCompactCards, populateAdminShopPriceEditor,
   renderTreasuryCardDesigns, populateCalibrationForm, renderAdminLoansList,
   renderAdminBusinessConfigInputs, renderAdminTopMagnates, populateAdminCasinoForm,
-  renderAdminSecurityLogs, renderAdminTransactionsTable, renderAdminAllMailsView
+  renderAdminSecurityLogs, renderAdminTransactionsTable, renderAdminAllMailsView,
+  db, atomicBalanceChange, addTreasuryTaxOrProfit, withOperationLock, newOperationId,
+  guardAdminAction, addSecurityLog, askRoyalConfirm, showToast, requestRender,
+  formatBaity, getDynamicShopPrice, renderPrivilegeShop, renderLuxuryArtShop,
+  renderLuxuryGarageShop, renderRealEstateShop, renderCosmicEmpireShop,
+  renderMarketListings, renderP2PAuctionsView,
+  sortCatalogItemsByPrice, applyEquippedDecorationsToDashboard, renderSettingsPage,
+  renderPublicProfileExtraTab, renderAdminOverviewDashboard, renderAdminDecorationsList
 };
 bindCoreToUI(CoreExport);
+bindCoreToEnhancements(CoreExport);
 
 // Мгновенный старт из кэша
 renderBankEmblem();
@@ -5957,6 +6077,7 @@ let hasCheckedUrlQrParams = false;
 
 db.ref('bankData/users').on('value', (snap) => {
   appData.users = snap.val() || {};
+  applyActiveDevicePrefsToDOM();
   MirobyteCache.set('users', appData.users);
   if (!state.isDemoMode) {
     const savedUser = localStorage.getItem('mirobyte_active_user');
@@ -6151,6 +6272,17 @@ db.ref('bankData/courtTransfers').on('value', (snap) => {
   requestRender();
 });
 
+db.ref('bankData/decorationsCatalog').on('value', (snap) => {
+  appData.decorationsCatalog = snap.val() || {};
+  if (state.currentRoute === '/market' && state.currentMarketSubTab === 'jewelry') renderJewelryShop();
+  if (state.currentRoute === '/admin') { renderAdminDecorationsList(); renderAdminOverviewDashboard(); }
+});
+
+db.ref('bankData/decorationInstances').on('value', (snap) => {
+  appData.decorationInstances = snap.val() || {};
+  if (state.currentRoute === '/admin') { renderAdminDecorationsList(); renderAdminOverviewDashboard(); }
+});
+
 db.ref('bankData/loans').on('value', (snap) => {
   appData.loans = snap.val() || {};
   if (state.currentRoute === '/earn') renderEarnAndLoansView();
@@ -6240,5 +6372,15 @@ Object.assign(window, {
   resetBusinessCatalogToDefault, saveAdminBusinessCatalog, saveAdminCasinoSettings,
   clearSecurityLogsAdmin, renderAdminTransactionsTable, promptClearAllTransactions,
   handleSaveBankEmblem, handleResetBankEmblem, deleteAdminMailDirect, fillAdminTarget,
-  generateRoyalArtSvgDataUrl
+  generateRoyalArtSvgDataUrl,
+  setMarketSortOrder, setGarageClassFilter, setJewelrySubFilter,
+  renderJewelryShop, buyDecorationOrJewelry, toggleEquipDecoration,
+  openCreateDecorationEditor, editDecorationInAdmin, pickDecEditorPaletteColor,
+  syncDecEditorHex, pickDecEditorSticker, setDecEditorLimitedPresetDays,
+  handleDecEditorImageFile, updateDecorationEditorLivePreview, saveAdminDecoration,
+  toggleAdminDecorationSale, quickEditAdminDecorationPrice, deleteAdminDecorationFromCatalog,
+  switchAdminCategory, filterAdminFeatures, renderAdminOverviewDashboard,
+  switchSettingsCategory, renderSettingsPage, saveProfileBioAndPrivacy,
+  toggleItemPrivacyVisibility, moveShowcaseCategory, saveSettingsPageAppearancePrefs,
+  switchDevicePrefsEditorMode, saveDevicePrefSetting, filterLawsBySeverity
 });
