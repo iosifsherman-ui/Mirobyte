@@ -1181,6 +1181,41 @@ export const DECORATION_SLOTS = {
   showcase:     { label: 'Экспонат витрины',         desc: 'Экспонируется в витрине украшений вашего профиля' }
 };
 
+export const DECORATION_POSITIONS = {
+  behind_avatar: { key: 'behind_avatar', label: 'За аватаром (фоновая аура)', short: 'За аватаром', isBg: true },
+  'top-center':  { key: 'top-center',    label: 'Сверху по центру (корона / диадема)', short: 'Сверху центр', isBg: false },
+  'top-left':    { key: 'top-left',      label: 'Сверху слева', short: 'Сверху слева', isBg: false },
+  'top-right':   { key: 'top-right',     label: 'Сверху справа', short: 'Сверху справа', isBg: false },
+  left:          { key: 'left',          label: 'Слева от аватара', short: 'Слева', isBg: false },
+  right:         { key: 'right',         label: 'Справа от аватара', short: 'Справа', isBg: false },
+  'bottom-left': { key: 'bottom-left',   label: 'Снизу слева', short: 'Снизу слева', isBg: false },
+  'bottom-right':{ key: 'bottom-right',  label: 'Снизу справа', short: 'Снизу справа', isBg: false },
+  center:        { key: 'center',        label: 'По центру (фон профиля)', short: 'По центру (фон)', isBg: true }
+};
+
+export function normalizeDecorationPosition(pos, slot = 'avatar_badge') {
+  if (pos && DECORATION_POSITIONS[pos]) return pos;
+  if (slot === 'avatar_crest' || slot === 'avatar_frame') return 'behind_avatar';
+  if (slot === 'avatar_badge') return 'bottom-right';
+  if (slot === 'showcase') return 'right';
+  return 'top-right';
+}
+
+export function getDecorationPositionStyle(pos) {
+  const map = {
+    behind_avatar: 'top:50%; left:50%; transform:translate(-50%,-50%) scale(1.38); z-index:1; opacity:0.88;',
+    'top-center':  'top:-12px; left:50%; transform:translateX(-50%); z-index:25;',
+    'top-left':    'top:-8px; left:-8px; z-index:25;',
+    'top-right':   'top:-8px; right:-8px; z-index:25;',
+    left:          'top:50%; left:-14px; transform:translateY(-50%); z-index:25;',
+    right:         'top:50%; right:-14px; transform:translateY(-50%); z-index:25;',
+    'bottom-left': 'bottom:-8px; left:-8px; z-index:25;',
+    'bottom-right':'bottom:-8px; right:-8px; z-index:25;',
+    center:        'top:50%; left:50%; transform:translate(-50%,-50%) scale(1.32); z-index:1; opacity:0.82;'
+  };
+  return map[pos] || map['top-right'];
+}
+
 export const SITE_THEMES = {
   emerald_gold:   { key: 'emerald_gold',   label: 'Классический изумруд', previewBg: '#06150f', previewSurface: '#0a2118', previewAccent: '#e6c875' },
   imperial_gold:  { key: 'imperial_gold',  label: 'Императорское золото', previewBg: '#141006', previewSurface: '#211909', previewAccent: '#f5c542' },
@@ -1289,6 +1324,14 @@ export function normalizeProfileSettings(raw) {
   };
 }
 
+function normalizeSiteThemeKey(val) {
+  if (val === 'emerald' || val === 'emerald_gold') return 'emerald_gold';
+  if (val === 'gold' || val === 'imperial_gold') return 'imperial_gold';
+  if (val === 'obsidian' || val === 'royal_obsidian') return 'royal_obsidian';
+  if (val === 'cyber' || val === 'cyber_jade' || val === 'cyber_neon' || val === 'midnight_gold') return 'cyber_jade';
+  return 'emerald_gold';
+}
+
 export function normalizeDevicePrefs(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
   const d = (src.desktop && typeof src.desktop === 'object') ? src.desktop : {};
@@ -1298,14 +1341,14 @@ export function normalizeDevicePrefs(raw) {
       containerWidth: ['compact', 'normal', 'wide'].includes(d.containerWidth) ? d.containerWidth : 'normal',
       cardDensity: ['compact', 'normal', 'spacious'].includes(d.cardDensity) ? d.cardDensity : 'normal',
       uiScale: [90, 100, 110].includes(Number(d.uiScale)) ? Number(d.uiScale) : 100,
-      accentTheme: ['emerald', 'gold', 'obsidian', 'cyber'].includes(d.accentTheme) ? d.accentTheme : 'emerald'
+      accentTheme: normalizeSiteThemeKey(d.accentTheme)
     },
     mobile: {
-      cardSize: ['compact', 'normal', 'large'].includes(m.cardSize) ? m.cardSize : 'compact',
+      cardSize: ['compact', 'normal', 'large', 'minimal', 'elevated'].includes(m.cardSize) ? m.cardSize : 'compact',
       blockDensity: ['compact', 'normal', 'spacious'].includes(m.blockDensity) ? m.blockDensity : 'compact',
       uiScale: [90, 100, 110].includes(Number(m.uiScale)) ? Number(m.uiScale) : 100,
-      navStyle: ['compact', 'labels'].includes(m.navStyle) ? m.navStyle : 'compact',
-      accentTheme: ['emerald', 'gold', 'obsidian', 'cyber'].includes(m.accentTheme) ? m.accentTheme : 'emerald'
+      navStyle: (m.navStyle === 'compact') ? 'compact' : 'full',
+      accentTheme: normalizeSiteThemeKey(m.accentTheme)
     }
   };
 }
