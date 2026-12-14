@@ -195,27 +195,27 @@
       box-shadow: 0 0 0 3px #c084fc, 0 0 22px rgba(192, 132, 252, 0.95);
     }
     .avatar-frame-autumn_gold {
-      border: 2px solid #facc15 !important;
+      border: 2px solid #facc15;
       box-shadow: 0 0 14px rgba(250, 204, 21, 0.7), inset 0 0 8px rgba(245, 158, 11, 0.4);
     }
     .avatar-frame-royal_crown_badge {
-      border: 2px solid #ffd700 !important;
+      border: 2px solid #ffd700;
       box-shadow: 0 0 16px rgba(255, 215, 0, 0.85), inset 0 0 8px rgba(255, 215, 0, 0.45);
     }
     .avatar-frame-emerald_gem_badge {
-      border: 2px solid #10b981 !important;
+      border: 2px solid #10b981;
       box-shadow: 0 0 16px rgba(16, 185, 129, 0.85), inset 0 0 8px rgba(16, 185, 129, 0.45);
     }
     .avatar-frame-dragon_emerald {
-      border: 2px solid #34d399 !important;
+      border: 2px solid #34d399;
       box-shadow: 0 0 20px rgba(16, 185, 129, 0.95), 0 0 30px rgba(250, 204, 21, 0.5), inset 0 0 10px rgba(16, 185, 129, 0.6);
     }
     .avatar-frame-planetary_lord {
-      border: 2px solid #38bdf8 !important;
+      border: 2px solid #38bdf8;
       box-shadow: 0 0 22px rgba(56, 189, 248, 0.95), 0 0 34px rgba(139, 92, 246, 0.65), inset 0 0 10px rgba(56, 189, 248, 0.6);
     }
     .avatar-frame-galactic_emperor {
-      border: 2px solid #f472b6 !important;
+      border: 2px solid #f472b6;
       box-shadow: 0 0 24px rgba(244, 114, 182, 0.95), 0 0 38px rgba(255, 215, 0, 0.8), inset 0 0 12px rgba(192, 132, 252, 0.75);
     }
     .avatar-corner-badge {
@@ -295,24 +295,33 @@
       background-color: #020e10 !important;
       background-image: radial-gradient(circle at 15% 0%, rgba(20, 184, 166, 0.16), transparent 55%), radial-gradient(circle at 85% 100%, rgba(6, 182, 212, 0.14), transparent 55%) !important;
     }
-    body[data-mb-theme="imperial_gold"] .bg-bank-darkest,
-    body[data-mb-theme="royal_obsidian"] .bg-bank-darkest,
-    body[data-mb-theme="cyber_jade"] .bg-bank-darkest { background-color: var(--mb-bg-darkest) !important; }
-    body[data-mb-theme="imperial_gold"] .bg-bank-surface,
-    body[data-mb-theme="royal_obsidian"] .bg-bank-surface,
-    body[data-mb-theme="cyber_jade"] .bg-bank-surface { background-color: var(--mb-bg-surface) !important; }
-    body[data-mb-theme="imperial_gold"] .bg-bank-card,
-    body[data-mb-theme="royal_obsidian"] .bg-bank-card,
-    body[data-mb-theme="cyber_jade"] .bg-bank-card { background-color: var(--mb-bg-card) !important; }
-    body[data-mb-theme="imperial_gold"] .border-bank-border,
-    body[data-mb-theme="royal_obsidian"] .border-bank-border,
-    body[data-mb-theme="cyber_jade"] .border-bank-border { border-color: var(--mb-border) !important; }
-    body[data-mb-theme="imperial_gold"] .text-bank-gold,
-    body[data-mb-theme="royal_obsidian"] .text-bank-gold,
-    body[data-mb-theme="cyber_jade"] .text-bank-gold { color: var(--mb-gold) !important; }
-    body[data-mb-theme="imperial_gold"] .bg-bank-gold,
-    body[data-mb-theme="royal_obsidian"] .bg-bank-gold,
-    body[data-mb-theme="cyber_jade"] .bg-bank-gold { background-color: var(--mb-gold) !important; }
+    body[data-mb-theme="imperial_gold"] [class*="bg-bank-darkest"],
+    body[data-mb-theme="royal_obsidian"] [class*="bg-bank-darkest"],
+    body[data-mb-theme="cyber_jade"] [class*="bg-bank-darkest"] { background-color: var(--mb-bg-darkest) !important; }
+    body[data-mb-theme="imperial_gold"] [class*="bg-bank-surface"],
+    body[data-mb-theme="royal_obsidian"] [class*="bg-bank-surface"],
+    body[data-mb-theme="cyber_jade"] [class*="bg-bank-surface"],
+    body[data-mb-theme="imperial_gold"] .guilloche-panel,
+    body[data-mb-theme="royal_obsidian"] .guilloche-panel,
+    body[data-mb-theme="cyber_jade"] .guilloche-panel,
+    body[data-mb-theme="imperial_gold"] .guilloche-gold,
+    body[data-mb-theme="royal_obsidian"] .guilloche-gold,
+    body[data-mb-theme="cyber_jade"] .guilloche-gold { background-color: var(--mb-bg-surface) !important; }
+    body[data-mb-theme="imperial_gold"] [class*="bg-bank-card"],
+    body[data-mb-theme="royal_obsidian"] [class*="bg-bank-card"],
+    body[data-mb-theme="cyber_jade"] [class*="bg-bank-card"] { background-color: var(--mb-bg-card) !important; }
+    body[data-mb-theme="imperial_gold"] [class*="border-bank-border"],
+    body[data-mb-theme="royal_obsidian"] [class*="border-bank-border"],
+    body[data-mb-theme="cyber_jade"] [class*="border-bank-border"] { border-color: var(--mb-border) !important; }
+    body[data-mb-theme="imperial_gold"] [class*="text-bank-gold"],
+    body[data-mb-theme="royal_obsidian"] [class*="text-bank-gold"],
+    body[data-mb-theme="cyber_jade"] [class*="text-bank-gold"] { color: var(--mb-gold) !important; }
+    body[data-mb-theme="imperial_gold"] [class*="bg-bank-gold"]:not([class*="bg-bank-gold/"]),
+    body[data-mb-theme="royal_obsidian"] [class*="bg-bank-gold"]:not([class*="bg-bank-gold/"]),
+    body[data-mb-theme="cyber_jade"] [class*="bg-bank-gold"]:not([class*="bg-bank-gold/"]) { background-color: var(--mb-gold) !important; }
+    body[data-mb-theme="imperial_gold"] footer,
+    body[data-mb-theme="royal_obsidian"] footer,
+    body[data-mb-theme="cyber_jade"] footer { background-color: var(--mb-bg-darkest) !important; border-color: var(--mb-border) !important; }
     body[data-mb-theme="imperial_gold"] header,
     body[data-mb-theme="royal_obsidian"] header,
     body[data-mb-theme="cyber_jade"] header,
@@ -540,7 +549,7 @@
               <i class="fa-solid fa-industry"></i> Промыслы (/earn)
             </button>
             <button onclick="openMarketDirect('privileges')" id="slashBtn-torg" class="tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-surface text-amber-300 border border-amber-500/40 hover:bg-bank-card whitespace-nowrap flex items-center gap-1.5">
-              <i class="fa-solid fa-bag-shopping"></i> Боярский Торгъ (8 Палат)
+              <i class="fa-solid fa-bag-shopping"></i> Боярский Торгъ (7 Палат)
             </button>
             <button onclick="openMarketDirect('p2pauction')" id="slashBtn-p2pauction" class="tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-surface text-rose-300 border border-rose-500/40 hover:bg-bank-card whitespace-nowrap flex items-center gap-1.5">
               <i class="fa-solid fa-gavel"></i> Аукцион 24ч
@@ -758,7 +767,7 @@
                     <i class="fa-solid fa-gavel"></i>
                   </div>
                   <div class="min-w-0">
-                    <span class="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-amber-300 block truncate">Аукцион 24ч • 8 Палат</span>
+                    <span class="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-amber-300 block truncate">Аукцион 24ч • 7 Палат</span>
                     <h4 class="font-royal font-black text-[11px] sm:text-sm text-white truncate">Торгъ & Космос</h4>
                     <p id="dashRealEstateQuickStatus" class="text-[9px] sm:text-[11px] text-bank-gold font-mono truncate">Рента и Базы</p>
                   </div>
@@ -1766,31 +1775,28 @@
               </div>
             </div>
 
-            <!-- 8 КНОПОК ПАЛАТ ТОРГА -->
-            <div class="flex overflow-x-auto no-scrollbar gap-1.5 sm:grid sm:grid-cols-4 lg:grid-cols-8 pt-2 border-t border-bank-border/70">
+            <!-- 7 ОСНОВНЫХ ПАЛАТ БОЯРСКОГО ТОРГА (РАМКИ И УКРАШЕНИЯ ОБЪЕДИНЕНЫ В «КАСТОМИЗАЦИЮ») -->
+            <div class="flex overflow-x-auto no-scrollbar gap-1.5 sm:grid sm:grid-cols-4 lg:grid-cols-7 pt-2 border-t border-bank-border/70">
               <button onclick="switchMarketSubTab('privileges')" id="mktSubBtn-privileges" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-bank-gold border border-bank-gold/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-crown"></i> 1. Рамки
+                <i class="fa-solid fa-wand-magic-sparkles"></i> 1. Кастомизация
               </button>
               <button onclick="switchMarketSubTab('art')" id="mktSubBtn-art" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-amber-300 border border-amber-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
                 <i class="fa-solid fa-palette"></i> 2. Искусство
               </button>
-              <button onclick="switchMarketSubTab('jewelry')" id="mktSubBtn-jewelry" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-pink-300 border border-pink-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-gem"></i> 3. Украшения
-              </button>
               <button onclick="switchMarketSubTab('garage')" id="mktSubBtn-garage" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-sky-300 border border-sky-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-car-side"></i> 4. Автопарк
+                <i class="fa-solid fa-car-side"></i> 3. Автопарк
               </button>
               <button onclick="switchMarketSubTab('exchange')" id="mktSubBtn-exchange" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-gold text-black shadow-md transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-chart-line"></i> 5. Биржа
+                <i class="fa-solid fa-chart-line"></i> 4. Биржа
               </button>
               <button onclick="switchMarketSubTab('realestate')" id="mktSubBtn-realestate" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-emerald-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-building"></i> 6. Недвиж.
+                <i class="fa-solid fa-building"></i> 5. Недвиж.
               </button>
               <button onclick="switchMarketSubTab('cosmos')" id="mktSubBtn-cosmos" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-purple-300 border border-purple-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-globe"></i> 7. Космос
+                <i class="fa-solid fa-globe"></i> 6. Космос
               </button>
               <button onclick="switchMarketSubTab('p2pauction')" id="mktSubBtn-p2pauction" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-rose-300 border border-rose-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-gavel"></i> 8. Аукцион 24ч
+                <i class="fa-solid fa-gavel"></i> 7. Аукцион 24ч
               </button>
             </div>
 
@@ -1997,33 +2003,63 @@
           </div>
 
           <!-- ПОД-ВКЛАДКА 1: ПАЛАТА ПРИВИЛЕГИЙ, РАМОК И КАРТ -->
-          <div id="mktSubView-privileges" class="hidden space-y-3 sm:space-y-6">
-            <div class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
+          <div id="mktSubView-privileges" class="hidden space-y-3 sm:space-y-5">
+            <!-- ВНУТРЕННИЕ ПОДКАТЕГОРИИ «КАСТОМИЗАЦИИ» -->
+            <div class="bg-bank-surface border border-bank-gold/50 rounded-2xl p-2.5 sm:p-3.5 flex flex-wrap items-center justify-between gap-2">
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <button type="button" onclick="switchCustomizationSubTab('frames')" id="custSubBtn-frames" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-md transition-all whitespace-nowrap flex items-center gap-1.5">
+                  <i class="fa-solid fa-circle-nodes"></i> VIP-рамки
+                </button>
+                <button type="button" onclick="switchCustomizationSubTab('jewelry')" id="custSubBtn-jewelry" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap flex items-center gap-1.5">
+                  <i class="fa-solid fa-gem text-pink-400"></i> Украшения
+                </button>
+                <button type="button" onclick="switchCustomizationSubTab('titles')" id="custSubBtn-titles" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap flex items-center gap-1.5">
+                  <i class="fa-solid fa-crown text-amber-300"></i> Жалование палат
+                </button>
+                <button type="button" onclick="switchCustomizationSubTab('cards')" id="custSubBtn-cards" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap flex items-center gap-1.5">
+                  <i class="fa-solid fa-id-card text-emerald-300"></i> Казначейство (карты)
+                </button>
+              </div>
+              <button type="button" onclick="navigateRoute('/settings'); switchSettingsCategory('customization');" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest border border-bank-gold/50 text-bank-gold text-[10px] font-royal font-bold uppercase whitespace-nowrap">
+                ✨ Моя кастомизация →
+              </button>
+            </div>
+
+            <div id="custSubPanel-frames" class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <div>
                   <h3 class="font-royal text-sm sm:text-lg font-bold text-bank-gold flex items-center gap-2">
-                    <i class="fa-solid fa-circle-nodes text-bank-gold"></i> 1. VIP-Рамки Аватарки
+                    <i class="fa-solid fa-circle-nodes text-bank-gold"></i> VIP-Рамки Аватарки
                   </h3>
-                  <p class="text-[10px] sm:text-xs text-emerald-400/70 hidden sm:block">Сезонные, драконьи и космические обводки портрета</p>
-                </div>
-                <div class="flex gap-1.5">
-                  <button onclick="switchMarketSubTab('p2pauction')" class="px-2.5 py-1.5 rounded-xl bg-rose-600 text-white font-royal font-bold text-[10px] uppercase">🔨 Аукцион 24ч →</button>
-                  <button onclick="switchMarketSubTab('cosmos')" class="px-2.5 py-1.5 rounded-xl bg-purple-600 text-white font-royal font-bold text-[10px] uppercase">🌌 Космос →</button>
+                  <p class="text-[10px] sm:text-xs text-emerald-400/70 hidden sm:block">Сезонные, драконьи и космические обводки портрета (видны в профиле и кошельке)</p>
                 </div>
               </div>
               <div id="privilegeFramesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
             </div>
 
-            <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
+            <div id="custSubPanel-jewelry" class="hidden bg-bank-surface border-2 border-pink-500/50 rounded-3xl p-3.5 sm:p-8 guilloche-gold space-y-3.5">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-bank-border pb-3">
+                <div>
+                  <h3 class="font-royal text-sm sm:text-xl font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-gem text-pink-400"></i> Ювелирная Палата: Украшения, Драгоценности и Эксклюзивы
+                  </h3>
+                  <p class="text-[10px] sm:text-xs text-emerald-300/80 mt-0.5">Кольца, бриллианты, диадемы, ожерелья и эксклюзивные украшения от Администрации. Остаются в вашей коллекции навсегда и отображаются в публичном профиле!</p>
+                </div>
+              </div>
+              <div id="jewelrySubFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+              <div id="luxuryJewelryCatalogGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5"></div>
+            </div>
+
+            <div id="custSubPanel-titles" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
               <h3 class="font-royal text-sm sm:text-lg font-bold text-bank-gold flex items-center gap-2">
-                <i class="fa-solid fa-crown text-emerald-400"></i> 2. Жалованные Барские и Планетарные Титулы
+                <i class="fa-solid fa-crown text-emerald-400"></i> Жалование Боярских Палат (Титулы)
               </h3>
               <div id="privilegeTitlesGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4"></div>
             </div>
 
-            <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
+            <div id="custSubPanel-cards" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
               <h3 class="font-royal text-sm sm:text-lg font-bold text-bank-gold flex items-center gap-2">
-                <i class="fa-solid fa-id-card text-bank-gold"></i> 3. Казначейские Дизайны Банковских Карт
+                <i class="fa-solid fa-id-card text-bank-gold"></i> Казначейство: Дизайны Банковских Карт
               </h3>
               <div id="privilegeCardsShopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-4"></div>
             </div>
@@ -2047,24 +2083,7 @@
             </div>
           </div>
 
-          <!-- ПОД-ВКЛАДКА 3: ЮВЕЛИРНАЯ ПАЛАТА «УКРАШЕНИЯ И ДРАГОЦЕННОСТИ» -->
-          <div id="mktSubView-jewelry" class="hidden space-y-3 sm:space-y-6">
-            <div class="bg-bank-surface border-2 border-pink-500/50 rounded-3xl p-3.5 sm:p-8 guilloche-gold space-y-3.5">
-              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-bank-border pb-3">
-                <div>
-                  <h3 class="font-royal text-sm sm:text-xl font-black text-white flex items-center gap-2">
-                    <i class="fa-solid fa-gem text-pink-400"></i> Ювелирная Палата: Украшения, Драгоценности и Эксклюзивы
-                  </h3>
-                  <p class="text-[10px] sm:text-xs text-emerald-300/80 mt-0.5">Золотые и серебряные кольца, бриллианты, ожерелья, браслеты, кулоны, броши, камни и лимитированные украшения от Администрации. Купленные украшения остаются у вас навсегда!</p>
-                </div>
-                <button type="button" onclick="navigateRoute('/settings'); switchSettingsCategory('customization');" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest border border-bank-gold/50 text-bank-gold text-[10px] font-royal font-bold uppercase whitespace-nowrap">
-                  ✨ Мои украшения
-                </button>
-              </div>
-              <div id="jewelrySubFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
-              <div id="luxuryJewelryCatalogGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5"></div>
-            </div>
-          </div>
+
 
           <!-- ПОД-ВКЛАДКА 3: САЛОН «АВТОПАРК, ТО И АРЕНДА ГАРАЖА» -->
           <div id="mktSubView-garage" class="hidden space-y-3 sm:space-y-6">
@@ -2333,11 +2352,10 @@
             <button type="button" onclick="switchAdminCategory('users')" id="adminMobNavBtn-users" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-users w-4"></i> 2. Пользователи</button>
             <button type="button" onclick="switchAdminCategory('economy')" id="adminMobNavBtn-economy" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-coins w-4"></i> 3. Экономика</button>
             <button type="button" onclick="switchAdminCategory('market')" id="adminMobNavBtn-market" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-store w-4"></i> 4. Рынок</button>
-            <button type="button" onclick="switchAdminCategory('decorations')" id="adminMobNavBtn-decorations" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-gem w-4"></i> 5. Украшения</button>
-            <button type="button" onclick="switchAdminCategory('design')" id="adminMobNavBtn-design" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-palette w-4"></i> 6. Дизайн</button>
-            <button type="button" onclick="switchAdminCategory('moderation')" id="adminMobNavBtn-moderation" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-gavel w-4"></i> 7. Модерация</button>
-            <button type="button" onclick="switchAdminCategory('security')" id="adminMobNavBtn-security" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-shield-halved w-4"></i> 8. Безопасность</button>
-            <button type="button" onclick="switchAdminCategory('bank_settings')" id="adminMobNavBtn-bank_settings" class="col-span-2 w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-sliders w-4"></i> 9. Настройки банка</button>
+            <button type="button" onclick="switchAdminCategory('customization')" id="adminMobNavBtn-customization" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles w-4"></i> 5. Кастомизация</button>
+            <button type="button" onclick="switchAdminCategory('moderation')" id="adminMobNavBtn-moderation" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-gavel w-4"></i> 6. Модерация</button>
+            <button type="button" onclick="switchAdminCategory('security')" id="adminMobNavBtn-security" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-shield-halved w-4"></i> 7. Безопасность</button>
+            <button type="button" onclick="switchAdminCategory('bank_settings')" id="adminMobNavBtn-bank_settings" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-sliders w-4"></i> 8. Настройки банка</button>
           </div>
 
           <div class="flex flex-col lg:flex-row gap-4 items-start">
@@ -2352,11 +2370,10 @@
                 <button type="button" onclick="switchAdminCategory('users')" id="adminNavBtn-users" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-users w-4"></i> 2. Пользователи</button>
                 <button type="button" onclick="switchAdminCategory('economy')" id="adminNavBtn-economy" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-coins w-4"></i> 3. Экономика</button>
                 <button type="button" onclick="switchAdminCategory('market')" id="adminNavBtn-market" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-store w-4"></i> 4. Рынок</button>
-                <button type="button" onclick="switchAdminCategory('decorations')" id="adminNavBtn-decorations" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-gem w-4"></i> 5. Редактор украшений</button>
-                <button type="button" onclick="switchAdminCategory('design')" id="adminNavBtn-design" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-palette w-4"></i> 6. Дизайн и карты</button>
-                <button type="button" onclick="switchAdminCategory('moderation')" id="adminNavBtn-moderation" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-gavel w-4"></i> 7. Модерация</button>
-                <button type="button" onclick="switchAdminCategory('security')" id="adminNavBtn-security" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-shield-halved w-4"></i> 8. Безопасность</button>
-                <button type="button" onclick="switchAdminCategory('bank_settings')" id="adminNavBtn-bank_settings" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-sliders w-4"></i> 9. Настройки банка</button>
+                <button type="button" onclick="switchAdminCategory('customization')" id="adminNavBtn-customization" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-wand-magic-sparkles w-4"></i> 5. Кастомизация</button>
+                <button type="button" onclick="switchAdminCategory('moderation')" id="adminNavBtn-moderation" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-gavel w-4"></i> 6. Модерация</button>
+                <button type="button" onclick="switchAdminCategory('security')" id="adminNavBtn-security" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-shield-halved w-4"></i> 7. Безопасность</button>
+                <button type="button" onclick="switchAdminCategory('bank_settings')" id="adminNavBtn-bank_settings" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-sliders w-4"></i> 8. Настройки банка</button>
               </div>
               <button type="button" onclick="switchAdminCategory('overview')" class="mt-2 w-full py-1.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[10px] font-royal font-bold uppercase">
                 ← На главную панель
@@ -2374,6 +2391,16 @@
                   <span class="text-[10px] font-mono text-emerald-400">Все 9 разделов активны</span>
                 </div>
                 <div id="adminOverviewSummaryGrid" class="space-y-3"></div>
+              </div>
+
+              <!-- ВНУТРЕННИЕ ПЕРЕКЛЮЧАТЕЛИ ЕДИНОГО РАЗДЕЛА «КАСТОМИЗАЦИЯ» В АДМИНКЕ -->
+              <div id="adminCustomizationSubBar" class="hidden bg-bank-surface border border-bank-gold/50 rounded-2xl p-2.5 sm:p-3 flex flex-wrap items-center gap-1.5">
+                <span class="text-[10px] font-royal font-black uppercase text-bank-gold mr-1.5"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Редакторы:</span>
+                <button type="button" onclick="switchAdminCustomizationSubTab('frames')" id="adminCustSubBtn-frames" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-md transition-all whitespace-nowrap">🖼️ Рамки аватара</button>
+                <button type="button" onclick="switchAdminCustomizationSubTab('decorations')" id="adminCustSubBtn-decorations" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap">💎 Украшения</button>
+                <button type="button" onclick="switchAdminCustomizationSubTab('cards')" id="adminCustSubBtn-cards" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap">💳 Дизайн карт</button>
+                <button type="button" onclick="switchAdminCustomizationSubTab('vip')" id="adminCustSubBtn-vip" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap">👑 VIP и эмблема</button>
+                <button type="button" onclick="switchAdminCustomizationSubTab('prices')" id="adminCustSubBtn-prices" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap">🏷️ Цены магазина</button>
               </div>
 
               <!-- КАТЕГОРИЯ 5: ПОЛНОЦЕННЫЙ РЕДАКТОР УКРАШЕНИЙ -->
@@ -2486,9 +2513,15 @@
                           <div>
                             <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Позиция</label>
                             <select id="decEdStickerPosition" onchange="updateDecorationEditorLivePreview()" class="w-full bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-xs text-white">
-                              <option value="center">По центру</option>
+                              <option value="behind_avatar">За аватаром (фон)</option>
+                              <option value="top-center">Сверху по центру</option>
+                              <option value="top-left">Сверху слева</option>
                               <option value="top-right">Сверху справа</option>
+                              <option value="left">Слева</option>
+                              <option value="right">Справа</option>
+                              <option value="bottom-left">Снизу слева</option>
                               <option value="bottom-right">Снизу справа</option>
+                              <option value="center">По центру (фон профиля)</option>
                             </select>
                           </div>
                         </div>
@@ -3478,9 +3511,10 @@
         ✕
       </button>
 
-      <div class="flex items-center gap-3 border-b border-bank-border pb-3 pr-10">
-        <div class="relative flex-shrink-0">
-          <div id="pubProfAvatarBox" class="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl avatar-frame-default overflow-hidden bg-black flex items-center justify-center shadow-xl">
+      <div id="pubProfHeaderCard" class="relative overflow-hidden rounded-2xl flex items-center gap-3 border-b border-bank-border pb-3 pr-10 p-2 -mx-2">
+        <div id="pubProfBgDecorLayer" class="hidden absolute inset-0 pointer-events-none z-0"></div>
+        <div class="relative flex-shrink-0 z-10">
+          <div id="pubProfAvatarBox" class="w-14 h-14 sm:w-20 sm:h-20 rounded-2xl avatar-frame-default overflow-hidden bg-black flex items-center justify-center shadow-xl relative z-10">
             <i class="fa-solid fa-user-astronaut text-xl sm:text-2xl text-bank-gold"></i>
           </div>
           <span id="pubProfCornerEmoji" class="avatar-corner-badge hidden">🍁</span>
