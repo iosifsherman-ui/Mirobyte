@@ -42,7 +42,7 @@ import {
   generateDecorationSvgDataUrl,
   normalizeProfileSettings,
   normalizeDevicePrefs
-} from './math.js';
+} from './math.js?v=20261214r3';
 
 let Core = null;
 
