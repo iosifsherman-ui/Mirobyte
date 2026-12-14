@@ -70,7 +70,7 @@ import {
   normalizeUserDailyQuests,
   calculateTreasuryDepositStatus,
   calculateUserPortfolioValue
-} from './math.js';
+} from './math.js?v=20261214r3';
 
 // Ссылка на ядро (устанавливается из core.js при инициализации)
 let Core = null;
