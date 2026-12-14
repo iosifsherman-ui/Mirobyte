@@ -90,7 +90,10 @@ import {
   timingSafeEqualString,
   derivePasswordHash,
   createPasswordRecord,
-  evaluatePasswordStrength
+  evaluatePasswordStrength,
+  getCosmicBaseUpgradeDurationMs,
+  getCosmicLocationHourlyUpkeep,
+  getCosmicInterplanetaryTaxRate
 } from './math.js';
 
 import {
@@ -182,7 +185,14 @@ import {
   applyActiveDevicePrefsToDOM,
   applyPublicProfileEnhancements,
   renderPublicProfileExtraTab,
-  filterLawsBySeverity
+  filterLawsBySeverity,
+  setDecEditorPreviewTab,
+  initAdminFrameEditorUI,
+  loadAdminFrameStyleIntoEditor,
+  updateFrameEditorLivePreview,
+  saveAdminFrameConfig,
+  resetAdminFrameConfig,
+  applyCustomFrameStyleToElement
 } from './enhancements.js';
 
 // -------------------------------------------------------------------------
@@ -1499,20 +1509,52 @@ export async function serviceAllUserCars(btnEl = null) {
 const finalizingUpgradesSet = new Set();
 
 export async function checkAndFinalizeCompletedUpgrades(userObj) {
-  if (state.isDemoMode || !userObj || !userObj.businesses) return;
+  if (state.isDemoMode || !userObj) return;
   const now = getServerTime(), uKey = normalizeLogin(userObj.username);
-  const slots = getUserBusinessSlotsEntries(userObj, appData.settings);
-  for (const item of slots) {
-    const endsAt = Number(item.data?.upgradeEndsAt || 0);
-    const curLevel = Number(item.data?.level || 0);
-    const lockId = `${uKey}_${item.slotKey}_${endsAt}`;
-    if (endsAt > 0 && now >= endsAt && !finalizingUpgradesSet.has(lockId)) {
-      finalizingUpgradesSet.add(lockId);
-      const nextLvl = Math.min(MAX_BUSINESS_LEVEL, curLevel + 1);
-      try {
-        await db.ref(`bankData/users/${uKey}/businesses/${item.slotKey}`).update({ level: nextLvl, upgradeStartedAt: null, upgradeEndsAt: null });
-        showToast(`🏗️ Модернизация «${item.cfg.name}» завершена! Уровень ${nextLvl}!`, 'success');
-      } catch (e) {}
+  if (userObj.businesses) {
+    const slots = getUserBusinessSlotsEntries(userObj, appData.settings);
+    for (const item of slots) {
+      const endsAt = Number(item.data?.upgradeEndsAt || 0);
+      const curLevel = Number(item.data?.level || 0);
+      const lockId = `${uKey}_${item.slotKey}_${endsAt}`;
+      if (endsAt > 0 && now >= endsAt && !finalizingUpgradesSet.has(lockId)) {
+        finalizingUpgradesSet.add(lockId);
+        const nextLvl = Math.min(MAX_BUSINESS_LEVEL, curLevel + 1);
+        try {
+          await db.ref(`bankData/users/${uKey}/businesses/${item.slotKey}`).update({ level: nextLvl, upgradeStartedAt: null, upgradeEndsAt: null });
+          showToast(`🏗️ Модернизация «${item.cfg.name}» завершена! Уровень ${nextLvl}!`, 'success');
+        } catch (e) {}
+      }
+    }
+  }
+
+  // Завершение серверных таймеров строительства космических баз (1–5 ур.)
+  if (userObj.cosmicBases && typeof userObj.cosmicBases === 'object') {
+    for (const [cosId, cosData] of Object.entries(userObj.cosmicBases)) {
+      const upgs = cosData && cosData.upgrades;
+      if (!upgs || typeof upgs !== 'object') continue;
+      const cfg = COSMIC_EMPIRE_CATALOG.find(c => c.id === cosId);
+      for (const [baseKey, up] of Object.entries(upgs)) {
+        const endsAt = Number(up?.endsAt || 0);
+        if (endsAt <= 0 || now < endsAt) continue;
+        const lockId = `cos_${uKey}_${cosId}_${baseKey}_${endsAt}`;
+        if (finalizingUpgradesSet.has(lockId)) continue;
+        finalizingUpgradesSet.add(lockId);
+        const curLvl = Math.min(5, Math.max(0, Number(cosData[baseKey] || 0)));
+        const nextLvl = Math.min(5, Math.max(curLvl + 1, Number(up?.targetLevel || curLvl + 1)));
+        const bt = COSMIC_BASE_TYPES.find(b => b.key === baseKey);
+        try {
+          const updates = {};
+          updates[baseKey] = nextLvl;
+          updates[`upgrades/${baseKey}`] = null;
+          if (!cosData.lastCollected) updates.lastCollected = now;
+          await db.ref(`bankData/users/${uKey}/cosmicBases/${cosId}`).update(updates);
+          cosData[baseKey] = nextLvl;
+          delete cosData.upgrades[baseKey];
+          showToast(`🛰️ Строительство «${bt?.name || baseKey}» (Ур.${nextLvl}/5) на «${cfg?.title || cosId}» завершено!`, 'success');
+          if (state.currentRoute === '/torg' && state.currentMarketSubTab === 'cosmos') renderCosmicEmpireShop();
+        } catch (e) {}
+      }
     }
   }
 }
@@ -1852,25 +1894,56 @@ export function openCosmicBasesModal(cosId) {
   const ownedCount = countUserOwnedAssetById(u, cosId);
   if (ownedCount <= 0) return showToast('Сначала приобретите эту космическую локацию!', 'info');
 
+  const now = getServerTime();
+  checkAndFinalizeCompletedUpgrades(u);
+
   const basesObj = u.cosmicBases?.[cosId] || { mining: 0, research: 0, power: 0 };
-  const curHourly = getCosmicLocationHourlyYield(cfg, basesObj, ownedCount, appData.settings);
+  const grossHourly = getCosmicLocationHourlyYield(cfg, basesObj, ownedCount, appData.settings);
+  const upkeepHourly = getCosmicLocationHourlyUpkeep(cfg, basesObj, ownedCount, appData.settings);
+  const taxRatePct = getCosmicInterplanetaryTaxRate(cfg, basesObj, appData.settings);
+  const netHourly = Math.max(0, Math.round((grossHourly - upkeepHourly) * (1 - taxRatePct / 100)));
 
   document.getElementById('cosmicBasesModalTitle').innerText = `${cfg.title} (×${ownedCount})`;
-  document.getElementById('cosmicBasesModalSub').innerText = `Максимальная отдача при 15/15 уровнях баз: ${cfg.maxHourlyRatePct}%/ч • Текущая выработка: +${formatBaity(curHourly)}/ч (0% регулярных налогов)`;
+  document.getElementById('cosmicBasesModalSub').innerText = `Выработка: +${formatBaity(grossHourly)}/ч • Содержание: -${formatBaity(upkeepHourly)}/ч • Межпланетный налог Казны: ${taxRatePct}% при сборе (без двойного обложения в 72ч декларации) • Чистыми: +${formatBaity(netHourly)}/ч`;
 
   const body = document.getElementById('cosmicBasesModalBody');
   body.innerHTML = COSMIC_BASE_TYPES.map(bt => {
     const curLvl = Math.min(5, Math.max(0, Number(basesObj[bt.key] || 0)));
     const isMax = curLvl >= 5;
+    const activeUpg = basesObj.upgrades?.[bt.key];
+    const upgEndsAt = Number(activeUpg?.endsAt || 0);
+    const isBuilding = upgEndsAt > now;
+    const leftMs = isBuilding ? Math.max(0, upgEndsAt - now) : 0;
+
     const nextCost = getCosmicBaseUpgradeCost(cfg, bt, curLvl, appData.settings);
+    const buildDurMs = getCosmicBaseUpgradeDurationMs(cfg, bt, curLvl);
     const canAfford = (u.balance || 0) >= nextCost;
 
     const singleMaxHr = getDynamicShopPrice(cfg.id, cfg.price, 'cosmos') * (cfg.maxHourlyRatePct / 100) * bt.yieldShare;
     const curBaseHr = Math.round(singleMaxHr * (curLvl / 5) * ownedCount);
     const nextBaseHr = Math.round(singleMaxHr * ((curLvl + 1) / 5) * ownedCount);
 
+    let actionHtml = '';
+    if (isMax) {
+      actionHtml = `<span class="px-3 py-2 rounded-xl bg-amber-500/20 border border-bank-gold text-bank-gold font-royal font-black text-xs uppercase whitespace-nowrap">👑 Макс. Ур. 5</span>`;
+    } else if (isBuilding) {
+      actionHtml = `
+        <div class="px-3.5 py-2 rounded-xl bg-amber-950/80 border border-amber-400/70 text-amber-200 font-mono text-xs text-center whitespace-nowrap">
+          <div class="font-bold">🏗️ Строится Ур.${Number(activeUpg?.targetLevel || curLvl + 1)}</div>
+          <div class="text-[11px] text-white font-black">⏱ ${formatCountdownHMS(leftMs)}</div>
+        </div>
+      `;
+    } else {
+      actionHtml = `
+        <button type="button" onclick="upgradeCosmicBaseLevel('${cfg.id}', '${bt.key}', this)" class="tap-btn px-4 py-2 rounded-xl font-royal font-black text-xs uppercase whitespace-nowrap ${canAfford ? 'bg-gradient-to-r from-purple-500 to-amber-400 text-black shadow-lg' : 'bg-bank-surface border border-bank-border text-emerald-400/60'}">
+          ${curLvl === 0 ? 'Построить Ур.1' : `Прокачать Ур.${curLvl + 1}`} (${formatBaity(nextCost)})
+          <span class="block text-[9px] font-mono opacity-85">⏱ Строительство: ${formatCountdownHMS(buildDurMs)}</span>
+        </button>
+      `;
+    }
+
     return `
-      <div class="p-3.5 rounded-2xl bg-bank-darkest border border-purple-500/50 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
+      <div class="p-3.5 rounded-2xl bg-bank-darkest border ${isBuilding ? 'border-amber-400/70' : 'border-purple-500/50'} flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
         <div class="space-y-1">
           <div class="flex items-center gap-2">
             <span class="font-royal font-black text-sm text-white">${bt.name}</span>
@@ -1878,15 +1951,10 @@ export function openCosmicBasesModal(cosId) {
           </div>
           <p class="text-[11px] text-emerald-300/80">${bt.desc}</p>
           <div class="text-[11px] font-mono text-bank-gold">
-            Текущий вклад: <b>+${formatBaity(curBaseHr)}/ч</b> ${!isMax ? `→ На Ур.${curLvl + 1}: <b class="text-emerald-300">+${formatBaity(nextBaseHr)}/ч</b>` : ''}
+            Вклад (брутто): <b>+${formatBaity(curBaseHr)}/ч</b> ${!isMax ? `→ На Ур.${curLvl + 1}: <b class="text-emerald-300">+${formatBaity(nextBaseHr)}/ч</b>` : ''}
           </div>
         </div>
-        ${isMax
-          ? `<span class="px-3 py-2 rounded-xl bg-amber-500/20 border border-bank-gold text-bank-gold font-royal font-black text-xs uppercase whitespace-nowrap">👑 Макс. Ур. 5</span>`
-          : `<button type="button" onclick="upgradeCosmicBaseLevel('${cfg.id}', '${bt.key}', this)" class="tap-btn px-4 py-2 rounded-xl font-royal font-black text-xs uppercase whitespace-nowrap ${canAfford ? 'bg-gradient-to-r from-purple-500 to-amber-400 text-black shadow-lg' : 'bg-bank-surface border border-bank-border text-emerald-400/60'}">
-              ${curLvl === 0 ? 'Построить Ур.1' : `Прокачать Ур.${curLvl + 1}`} (${formatBaity(nextCost)})
-            </button>`
-        }
+        ${actionHtml}
       </div>
     `;
   }).join('');
@@ -1913,36 +1981,43 @@ export async function upgradeCosmicBaseLevel(cosId, baseKey, btnEl = null) {
     const ownedCount = countUserOwnedAssetById(u, cosId);
     if (ownedCount <= 0) return showToast('Сначала приобретите эту космическую локацию!', 'error');
 
+    const now = getServerTime();
     const basesObj = u.cosmicBases?.[cosId] || { mining: 0, research: 0, power: 0 };
     const curLvl = Math.min(5, Math.max(0, Number(basesObj[baseKey] || 0)));
     if (curLvl >= 5) return showToast('Эта база уже прокачана до максимального 5 уровня!', 'info');
+    if (Number(basesObj.upgrades?.[baseKey]?.endsAt || 0) > now) {
+      return showToast('Строительство этой базы уже идёт! Дождитесь завершения таймера.', 'info');
+    }
 
     const cost = getCosmicBaseUpgradeCost(cfg, bt, curLvl, appData.settings);
     if ((u.balance || 0) < cost) return showToast(`Для строительства/улучшения базы требуется ${formatBaity(cost)}!`, 'error');
 
-    const now = getServerTime();
-    const cosCalc = calculateUserCosmicRent(u, appData.settings, now);
-    const pendingThis = Math.floor(cosCalc.perItem[cosId]?.earned || 0);
-
+    const durationMs = getCosmicBaseUpgradeDurationMs(cfg, bt, curLvl);
+    const endsAt = now + durationMs;
     const uKey = normalizeLogin(u.username);
     const opId = newOperationId('COSBASE');
-    if (!await atomicBalanceChange(u.username, -cost + pendingThis, { requireFunds: true, operationId: opId })) return;
+    if (!await atomicBalanceChange(u.username, -cost, { requireFunds: true, operationId: opId })) return;
     await addTreasuryTaxOrProfit(cost);
     await recordPlayerFinancialStat(u.username, 'expense', 'craftsUpgradeAndSupply', cost);
-    if (pendingThis > 0) await recordPlayerFinancialStat(u.username, 'income', 'crafts', pendingThis);
 
-    await db.ref(`bankData/users/${uKey}/cosmicBases/${cosId}`).update({
-      [baseKey]: curLvl + 1,
-      lastCollected: now
-    });
+    const upgPayload = { targetLevel: curLvl + 1, startedAt: now, endsAt };
+    await db.ref(`bankData/users/${uKey}/cosmicBases/${cosId}/upgrades/${baseKey}`).set(upgPayload);
+    if (!basesObj.lastCollected) {
+      await db.ref(`bankData/users/${uKey}/cosmicBases/${cosId}/lastCollected`).set(now);
+    }
+
+    if (!u.cosmicBases) u.cosmicBases = {};
+    if (!u.cosmicBases[cosId]) u.cosmicBases[cosId] = { mining: 0, research: 0, power: 0, lastCollected: now };
+    if (!u.cosmicBases[cosId].upgrades) u.cosmicBases[cosId].upgrades = {};
+    u.cosmicBases[cosId].upgrades[baseKey] = upgPayload;
 
     await db.ref(`bankData/transactions/${opId}`).set({
       id: opId, from: u.username, to: 'КОСМИЧЕСКИЙ ИНЖЕНЕРНЫЙ КОРПУС (КАЗНА)', amount: cost,
-      comment: `Прокачка «${bt.name}» до Ур.${curLvl + 1} на «${cfg.title}»`,
+      comment: `Запуск строительства «${bt.name}» Ур.${curLvl + 1} на «${cfg.title}» (⏱ ${formatCountdownHMS(durationMs)})`,
       timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
 
-    showToast(`🚀 «${bt.name}» прокачана до Ур. ${curLvl + 1}/5!`, 'success');
+    showToast(`🏗️ Строительство «${bt.name}» до Ур.${curLvl + 1}/5 начато! Готовность через ${formatCountdownHMS(durationMs)} (таймер идёт на сервере).`, 'success');
     openCosmicBasesModal(cosId);
     renderCosmicEmpireShop();
   });
@@ -3336,6 +3411,10 @@ export async function collectAllCosmicRent(btnEl = null) {
     const opId = newOperationId('COSRENT');
     const uKey = normalizeLogin(u.username);
     let collectedAmount = 0;
+    let collectedTax = 0;
+    let collectedUpkeep = 0;
+    let collectedGross = 0;
+    let appliedTaxPct = cosCalc.taxRatePct || 6;
     const rentTx = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
       if (!cur) return;
       const serverNow = getServerTime();
@@ -3355,19 +3434,26 @@ export async function collectAllCosmicRent(btnEl = null) {
         if (countUserOwnedAssetById(cur, cfg.id) > 0) cur.cosmicRentLastCollected[cfg.id] = serverNow;
       });
       collectedAmount = amount;
+      collectedTax = Math.floor(rentCalc.totalTaxPending || 0);
+      collectedUpkeep = Math.floor(rentCalc.totalUpkeepPending || 0);
+      collectedGross = Math.floor(rentCalc.totalGrossPending || 0);
+      appliedTaxPct = rentCalc.taxRatePct || 6;
       cur.balance = balance + amount;
       return cleanFirebaseObject(cur);
     });
     if (!rentTx.committed) return showToast('Выработка уже собрана или ещё не накопилась!', 'info');
     const collected = collectedAmount || totalFloor;
+    if (collectedTax > 0) await addTreasuryTaxOrProfit(collectedTax);
     await recordPlayerFinancialStat(u.username, 'income', 'crafts', collected);
+    if (collectedTax > 0) await recordPlayerFinancialStat(u.username, 'expense', 'taxes', collectedTax);
     await db.ref(`bankData/transactions/${opId}`).set({
       id: opId, from: 'ИНФРАСТРУКТУРНЫЕ БАЗЫ КОСМОСА', to: u.username, amount: collected,
-      comment: 'Сбор выработки космических баз (0% налогов)', timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+      comment: `Сбор выработки космо-баз (брутто ${formatBaity(collectedGross)}, содерж. -${formatBaity(collectedUpkeep)}, межпланетный налог ${appliedTaxPct}%: -${formatBaity(collectedTax)})`,
+      timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
 
     incrementDailyQuestProgress(u.username, 'collect');
-    showToast(`🪐 Выработка Космо-Баз собрана: +${formatBaity(collected)}!`, 'success');
+    showToast(`🪐 Выработка Космо-Баз собрана: +${formatBaity(collected)} (Межпланетный налог ${appliedTaxPct}%: -${formatBaity(collectedTax)} в Казну)!`, 'success');
     renderCosmicEmpireShop();
   });
 }
@@ -3663,6 +3749,7 @@ export function openPlayerPublicProfileModal(username) {
   state.currentPubProfileUser = target;
 
   const avatarBox = document.getElementById('pubProfAvatarBox');
+  if (avatarBox && typeof applyCustomFrameStyleToElement === 'function') applyCustomFrameStyleToElement(avatarBox, target.avatarFrame || 'default');
   const cornerEmoji = document.getElementById('pubProfCornerEmoji');
   const frameClass = getAvatarFrameClass(target.avatarFrame);
   const emoji = getAvatarFrameCornerEmoji(target.avatarFrame);
@@ -6056,7 +6143,9 @@ const CoreExport = {
   renderLuxuryGarageShop, renderRealEstateShop, renderCosmicEmpireShop,
   renderMarketListings, renderP2PAuctionsView,
   sortCatalogItemsByPrice, applyEquippedDecorationsToDashboard, renderSettingsPage,
-  renderPublicProfileExtraTab, renderAdminOverviewDashboard, renderAdminDecorationsList
+  renderPublicProfileExtraTab, renderAdminOverviewDashboard, renderAdminDecorationsList,
+  renderMarketView, renderExchangeAssetsList: renderMarketView,
+  applyCustomFrameStyleToElement, initAdminFrameEditorUI
 };
 bindCoreToUI(CoreExport);
 bindCoreToEnhancements(CoreExport);
@@ -6382,5 +6471,7 @@ Object.assign(window, {
   switchAdminCategory, filterAdminFeatures, renderAdminOverviewDashboard,
   switchSettingsCategory, renderSettingsPage, saveProfileBioAndPrivacy,
   toggleItemPrivacyVisibility, moveShowcaseCategory, saveSettingsPageAppearancePrefs,
-  switchDevicePrefsEditorMode, saveDevicePrefSetting, filterLawsBySeverity
+  switchDevicePrefsEditorMode, saveDevicePrefSetting, filterLawsBySeverity,
+  setDecEditorPreviewTab, initAdminFrameEditorUI, loadAdminFrameStyleIntoEditor,
+  updateFrameEditorLivePreview, saveAdminFrameConfig, resetAdminFrameConfig
 });
