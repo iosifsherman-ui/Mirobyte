@@ -80,27 +80,69 @@ export const DEFAULT_SETTINGS = {
 };
 
 export const LUXURY_ART_CATALOG = [
-  { id: 'art_mona_lisa', category: 'art', title: '«Мона Лиза»', author: 'Леонардо да Винчи (1503)', info: 'Мировая оценка: ~$860 млн • Шедевр эпохи Возрождения (Public Domain)', price: 850000000, prestige: 8500, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg?width=600' },
-  { id: 'art_starry_night', category: 'art', title: '«Звёздная ночь»', author: 'Винсент ван Гог (1889)', info: 'Мировая оценка: ~$100+ млн • Постимпрессионизм (Public Domain)', price: 120000000, prestige: 1500, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Van_Gogh_-_Starry_Night_-_Google_Art_Project.jpg?width=600' },
-  { id: 'art_ninth_wave', category: 'art', title: '«Девятый вал»', author: 'Иван Айвазовский (1850)', info: 'Бесценное достояние русской маринистики (Public Domain)', price: 95000000, prestige: 1200, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Hovhannes_Aivazovsky_-_The_Ninth_Wave_-_Google_Art_Project.jpg?width=600' },
-  { id: 'art_the_scream', category: 'art', title: '«Крик»', author: 'Эдвард Мунк (1893)', info: 'Мировая оценка: ~$120 млн • Икона экспрессионизма (Public Domain)', price: 110000000, prestige: 1400, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Edvard_Munch,_1893,_The_Scream,_oil,_tempera_and_pastel_on_cardboard,_91_x_73_cm,_National_Gallery_of_Norway.jpg?width=600' },
-  { id: 'art_kanagawa_wave', category: 'art', title: '«Большая волна в Канагаве»', author: 'Кацусика Хокусай (1831)', info: 'Знаменитая гравюра укиё-э на дереве (Public Domain)', price: 45000000, prestige: 600, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tsunami_by_hokusai_19th_century.jpg?width=600' },
-  { id: 'stamp_blue_mauritius', category: 'art', title: 'Марка «Голубой Маврикий» (1847)', author: 'Британская империя (1847)', info: 'Редчайшая почтовая марка Британской империи (Public Domain)', price: 25000000, prestige: 400, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Blue_Mauritius_1847.jpg?width=400' },
-  { id: 'stamp_inverted_jenny', category: 'art', title: 'Марка «Перевёрнутая Дженни» (1918)', author: 'Почтовая служба США (1918)', info: 'Легендарная авиапочтовая марка США с ошибкой печати (Public Domain)', price: 18000000, prestige: 300, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/US_Airmail_inverted_Jenny_24c_1918_issue.jpg?width=500' }
+  { id: 'art_mona_lisa', category: 'art', artType: 'painting', genre: 'Старые мастера', title: '«Мона Лиза»', author: 'Леонардо да Винчи (1503)', info: 'Мировая оценка: ~$860 млн • Шедевр эпохи Возрождения (Public Domain)', price: 850000000, prestige: 8500, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Mona_Lisa,_by_Leonardo_da_Vinci,_from_C2RMF_retouched.jpg?width=600' },
+  { id: 'art_starry_night', category: 'art', artType: 'painting', genre: 'Классический пейзаж', title: '«Звёздная ночь»', author: 'Винсент ван Гог (1889)', info: 'Мировая оценка: ~$100+ млн • Постимпрессионизм (Public Domain)', price: 120000000, prestige: 1500, image: 'https://avatars.mds.yandex.net/i?id=2cf7e042d75dfff3dffbc6b624c4117c_l-5597882-images-thumbs&n=13' },
+  { id: 'art_ninth_wave', category: 'art', artType: 'painting', genre: 'Классический пейзаж', title: '«Девятый вал»', author: 'Иван Айвазовский (1850)', info: 'Бесценное достояние русской маринистики (Public Domain)', price: 95000000, prestige: 1200, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Hovhannes_Aivazovsky_-_The_Ninth_Wave_-_Google_Art_Project.jpg?width=600' },
+  { id: 'art_the_scream', category: 'art', artType: 'painting', genre: 'Старые мастера', title: '«Крик»', author: 'Эдвард Мунк (1893)', info: 'Мировая оценка: ~$120 млн • Икона экспрессионизма (Public Domain)', price: 110000000, prestige: 1400, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Edvard_Munch,_1893,_The_Scream,_oil,_tempera_and_pastel_on_cardboard,_91_x_73_cm,_National_Gallery_of_Norway.jpg?width=600' },
+  { id: 'art_kanagawa_wave', category: 'art', artType: 'painting', genre: 'Классический пейзаж', title: '«Большая волна в Канагаве»', author: 'Кацусика Хокусай (1831)', info: 'Знаменитая гравюра укиё-э на дереве (Public Domain)', price: 45000000, prestige: 600, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Tsunami_by_hokusai_19th_century.jpg?width=600' },
+  { id: 'stamp_blue_mauritius', category: 'art', artType: 'stamp', genre: 'Коллекционная марка', title: 'Марка «Голубой Маврикий» (1847)', author: 'Британская империя (1847)', info: 'Редчайшая почтовая марка Британской империи (Public Domain)', price: 25000000, prestige: 400, image: 'https://kvoss.ru/upload/0000/scale_1200.jpeg' },
+  { id: 'stamp_inverted_jenny', category: 'art', artType: 'stamp', genre: 'Коллекционная марка', title: 'Марка «Перевёрнутая Дженни» (1918)', author: 'Почтовая служба США (1918)', info: 'Легендарная авиапочтовая марка США с ошибкой печати (Public Domain)', price: 18000000, prestige: 300, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/US_Airmail_inverted_Jenny_24c_1918_issue.jpg?width=500' },
+  { id: 'art_pearl_earring', category: 'art', artType: 'painting', genre: 'Старые мастера', title: '«Девушка с жемчужной серёжкой»', author: 'Ян Вермеер (1665)', info: '«Северная Мона Лиза» золотого века голландской живописи (Public Domain)', price: 140000000, prestige: 1800, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/1665_Girl_with_a_Pearl_Earring.jpg?width=600' },
+  { id: 'art_birth_of_venus', category: 'art', artType: 'painting', genre: 'Старые мастера', title: '«Рождение Венеры»', author: 'Сандро Боттичелли (1485)', info: 'Жемчужина флорентийского Раннего Возрождения, галерея Уффици (Public Domain)', price: 220000000, prestige: 2600, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg?width=600' },
+  { id: 'art_morning_pine_forest', category: 'art', artType: 'painting', genre: 'Классический пейзаж', title: '«Утро в сосновом лесу»', author: 'Иван Шишкин, Константин Савицкий (1889)', info: 'Классический русский пейзаж Третьяковской галереи (Public Domain)', price: 32000000, prestige: 480, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Shishkin,_Ivan_-_Morning_in_a_Pine_Forest.jpg?width=600' },
+  { id: 'art_wanderer_sea_of_fog', category: 'art', artType: 'painting', genre: 'Классический пейзаж', title: '«Странник над морем тумана»', author: 'Каспар Давид Фридрих (1818)', info: 'Культовый пейзаж эпохи романтизма (Public Domain)', price: 28000000, prestige: 420, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Caspar_David_Friedrich_-_Wanderer_above_the_sea_of_fog.jpg?width=600' },
+  { id: 'art_last_day_pompeii', category: 'art', artType: 'painting', genre: 'Историческая картина', title: '«Последний день Помпеи»', author: 'Карл Брюллов (1833)', info: 'Монументальное историческое полотно Русского музея (Public Domain)', price: 68000000, prestige: 950, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Karl_Brullov_-_The_Last_Day_of_Pompeii_-_Google_Art_Project.jpg?width=600' },
+  { id: 'art_bogatyrs', category: 'art', artType: 'painting', genre: 'Историческая картина', title: '«Богатыри»', author: 'Виктор Васнецов (1898)', info: 'Знаменитое былинное полотно о защитниках земли русской (Public Domain)', price: 54000000, prestige: 750, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg?width=600' },
+  { id: 'art_sunflowers', category: 'art', artType: 'painting', genre: 'Натюрморт', title: '«Подсолнухи»', author: 'Винсент ван Гог (1888)', info: 'Легендарный натюрморт, символ солнечного света и гармонии (Public Domain)', price: 78000000, prestige: 1050, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Vincent_Willem_van_Gogh_127.jpg?width=600' },
+  { id: 'art_still_life_pie', category: 'art', artType: 'painting', genre: 'Натюрморт', title: '«Натюрморт с ежевичным пирогом»', author: 'Виллем Клас Хеда (1631)', info: 'Эталон голландского натюрморта XVII века (Public Domain)', price: 14500000, prestige: 260, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Willem_Claesz._Heda_-_Banquet_Piece_with_Mince_Pie_-_WGA11258.jpg?width=600' },
+  { id: 'art_grand_canal_venice', category: 'art', artType: 'painting', genre: 'Архитектурная живопись', title: '«Большой канал в Венеции»', author: 'Каналетто (ок. 1730)', info: 'Изысканная венецианская ведута с дворцами и гондолами (Public Domain)', price: 39000000, prestige: 560, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Canaletto_-_The_Entrance_to_the_Grand_Canal,_Venice_-_WGA03874.jpg?width=600' }
+];
+
+export const LUXURY_JEWELRY_CATALOG = [
+  { id: 'jew_gold_ring_imperial', category: 'jewelry', jewelryType: 'Золотые кольца', slot: 'avatar_badge', rarity: 'rare', primaryColor: '#e6c875', secondaryColor: '#b45309', sticker: '💍', title: 'Золотой перстень Империи 999°', subtitle: 'Золотое кольцо • Высшая проба', info: 'Массивный перстень из червонного золота с гравировкой герба Миробайт.', price: 185000, prestige: 45, image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_gold_ring_sun', category: 'jewelry', jewelryType: 'Золотые кольца', slot: 'showcase', rarity: 'common', primaryColor: '#facc15', secondaryColor: '#ca8a04', sticker: '✨', title: 'Кольцо «Солнечный Обод»', subtitle: 'Золотое кольцо • Классика', info: 'Изящное полированное кольцо из 750-й пробы золота с мягким сиянием.', price: 75000, prestige: 22, image: 'https://images.unsplash.com/photo-1611652022419-a9419f74343d?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_silver_ring_lunar', category: 'jewelry', jewelryType: 'Серебряные кольца', slot: 'avatar_badge', rarity: 'common', primaryColor: '#e2e8f0', secondaryColor: '#64748b', sticker: '🌙', title: 'Перстень «Лунное Серебро»', subtitle: 'Серебряное кольцо • 925 проба', info: 'Благородное стерлинговое серебро с чернением и лунным орнаментом.', price: 38000, prestige: 15, image: 'https://images.unsplash.com/photo-1603561591411-07134e71a2a9?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_silver_signet', category: 'jewelry', jewelryType: 'Серебряные кольца', slot: 'name_tag', rarity: 'rare', primaryColor: '#cbd5e1', secondaryColor: '#475569', sticker: '⚜️', title: 'Серебряная печатка Казначея', subtitle: 'Серебряное кольцо • Лимитированная серия', info: 'Фамильная серебряная печатка с вырезанным вензелем торговой гильдии.', price: 64000, prestige: 20, image: 'https://images.unsplash.com/photo-1589674781759-c21c37956a44?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_diamond_solitaire', category: 'jewelry', jewelryType: 'Бриллиантовые украшения', slot: 'avatar_badge', rarity: 'legendary', primaryColor: '#38bdf8', secondaryColor: '#e0f2fe', sticker: '💎', title: 'Кольцо с бриллиантом 5 карат', subtitle: 'Бриллиантовое украшение • Безупречная чистота', info: 'Редчайший солитёр идеальной огранки в оправе из платины.', price: 4500000, prestige: 380, image: 'https://images.unsplash.com/photo-1605100804763-247f67b3557e?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_diamond_diadem', category: 'jewelry', jewelryType: 'Бриллиантовые украшения', slot: 'avatar_frame', rarity: 'mythic', primaryColor: '#bae6fd', secondaryColor: '#fbbf24', sticker: '👑', title: 'Бриллиантовая диадема «Северное Сияние»', subtitle: 'Бриллиантовое украшение • Королевский фонд', info: 'Парадная диадема с 128 бриллиантами, достойная первых лиц Империи.', price: 18000000, prestige: 1100, image: 'https://images.unsplash.com/photo-1599643478518-a784e5dc4c8f?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_necklace_emerald', category: 'jewelry', jewelryType: 'Ожерелья', slot: 'avatar_frame', rarity: 'legendary', primaryColor: '#10b981', secondaryColor: '#065f46', sticker: '💚', title: 'Изумрудное колье Императрицы', subtitle: 'Ожерелье • Колумбийские изумруды', info: 'Символ BANK OF MIROBYTE: 24 огранённых изумруда в золотой филиграни.', price: 9200000, prestige: 680, image: 'https://images.unsplash.com/photo-1515562141207-7a88fb7ce338?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_necklace_pearl', category: 'jewelry', jewelryType: 'Ожерелья', slot: 'showcase', rarity: 'epic', primaryColor: '#f8fafc', secondaryColor: '#cbd5e1', sticker: '🫧', title: 'Жемчужное ожерелье «Морская Волна»', subtitle: 'Ожерелье • Натуральный морской жемчуг', info: 'Отборные жемчужины Южных морей с золотой застёжкой-карабином.', price: 1450000, prestige: 165, image: 'https://images.unsplash.com/photo-1599643477877-530eb83abc8e?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_bracelet_gold_chain', category: 'jewelry', jewelryType: 'Браслеты', slot: 'showcase', rarity: 'rare', primaryColor: '#eab308', secondaryColor: '#854d0e', sticker: '⭐', title: 'Золотой браслет «Миробайт»', subtitle: 'Браслет • Плетение Бисмарк', info: 'Тяжёлый ювелирный браслет ручного плетения из 585-й пробы.', price: 320000, prestige: 65, image: 'https://images.unsplash.com/photo-1611591437281-460bfbe1220a?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_bracelet_sapphire', category: 'jewelry', jewelryType: 'Браслеты', slot: 'avatar_badge', rarity: 'epic', primaryColor: '#3b82f6', secondaryColor: '#1e3a8a', sticker: '💠', title: 'Сапфировый браслет-манжета', subtitle: 'Браслет • Цейлонские сапфиры', info: 'Ювелирная манжета из белого золота с дорожкой глубоких сапфиров.', price: 2100000, prestige: 220, image: 'https://images.unsplash.com/photo-1573408301185-9146fe634ad0?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_pendant_emerald_heart', category: 'jewelry', jewelryType: 'Кулоны', slot: 'name_tag', rarity: 'epic', primaryColor: '#34d399', secondaryColor: '#047857', sticker: '💖', title: 'Кулон «Сердце Изумруда»', subtitle: 'Кулон • Огранка «Сердце»', info: 'Крупный прозрачный изумруд в оправе с россыпью мелких алмазов.', price: 890000, prestige: 115, image: 'https://images.unsplash.com/photo-1535632066927-ab7c9ab60908?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_brooch_firebird', category: 'jewelry', jewelryType: 'Броши', slot: 'name_tag', rarity: 'epic', primaryColor: '#f43f5e', secondaryColor: '#f59e0b', sticker: '🔥', title: 'Брошь «Жар-Птица» с рубинами', subtitle: 'Брошь • Ручная эмаль и рубины', info: 'Антикварная парадная брошь с бирманскими рубинами и золотыми перьями.', price: 1250000, prestige: 145, image: 'https://images.unsplash.com/photo-1617038260897-41a1f14a8ca0?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_gem_alexandrite', category: 'jewelry', jewelryType: 'Драгоценные камни', slot: 'avatar_badge', rarity: 'legendary', primaryColor: '#a855f7', secondaryColor: '#10b981', sticker: '🔮', title: 'Кристалл уральского александрита', subtitle: 'Драгоценный камень • Меняет цвет', info: 'Изумрудный днём и пурпурно-рубиновый при свете свечей редчайший самоцвет.', price: 5800000, prestige: 490, image: 'https://images.unsplash.com/photo-1551751299-1b51cab2694c?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jew_gem_fire_opal', category: 'jewelry', jewelryType: 'Драгоценные камни', slot: 'showcase', rarity: 'rare', primaryColor: '#f97316', secondaryColor: '#dc2626', sticker: '☄️', title: 'Благородный опал «Огонь Империи»', subtitle: 'Полудрагоценный камень • Огненный перелив', info: 'Коллекционный австралийский опал с яркой игрой янтарных и алых искр.', price: 420000, prestige: 75, image: 'https://images.unsplash.com/photo-1583937443566-6fe1a1c6e400?auto=format&fit=crop&w=800&q=80' }
 ];
 
 export const LUXURY_GARAGE_CATALOG = [
-  { id: 'car_porshe_911_gt3', category: 'garage', title: 'Porshe 911 GT3 MiroRS', subtitle: 'Трековый спорткар', info: 'Атмосферный оппозитный мотор и безупречная аэродинамика', price: 6000000, prestige: 120, image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80' },
-  { id: 'car_merkur_gwagon_800', category: 'garage', title: 'Merkur G-Wagon 800 Brabus-M', subtitle: 'Бронированный внедорожник', info: 'Кортежный внедорожник высших казначеев и бояр', price: 8500000, prestige: 150, image: 'https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=800&q=80' },
-  { id: 'car_aurus_senat', category: 'garage', title: 'Aurus Senat Imperial Limo', subtitle: 'Бронированный лимузин Казначейства', info: 'Правительственный представительский седан высшей защиты', price: 12000000, prestige: 200, image: 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=800&q=80' },
-  { id: 'car_royal_royce_phantom', category: 'garage', title: 'Royal-Royce MiroPhantom', subtitle: 'Представительский люкс', info: 'Ручная сборка, звёздное небо в салоне и абсолютная тишина', price: 15000000, prestige: 250, image: 'https://images.unsplash.com/photo-1631295868223-63265b40d9e4?auto=format&fit=crop&w=800&q=80' },
-  { id: 'car_lambo_revuelto', category: 'garage', title: 'Miroborghini Revuelto Cyber-V12', subtitle: 'Гибридный гиперкар 1015 л.с.', info: 'Футуристический клиновидный кузов и мощь 12 цилиндров', price: 28000000, prestige: 420, image: 'https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=800&q=80' },
-  { id: 'car_mirogatti_shiron', category: 'garage', title: 'MiroGatti Shiron Pur', subtitle: 'Гиперкар 1500 л.с.', info: 'Карбоновый монокок и предельная скорость Империи', price: 35000000, prestige: 500, image: 'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=800&q=80' },
-  { id: 'car_jesko_absolut', category: 'garage', title: 'Koenigsegg Jesko Absolut Miro', subtitle: 'Рекордсмен скорости 530 км/ч', info: 'Шведско-имперский шедевр гиперстроения', price: 65000000, prestige: 900, image: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=800&q=80' },
-  { id: 'car_imperial_convoy', category: 'garage', title: 'Кортеж «Императорский Эскорт» (3 авто)', subtitle: 'Полный правительственный кортеж с охраной', info: 'Флагманский лимузин и два бронированных внедорожника спецсвязи', price: 110000000, prestige: 1600, image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80' },
-  { id: 'jet_mirostream_g700', category: 'garage', title: 'MiroStream G700 VIP', subtitle: 'Частный бизнес-джет', info: 'Межконтинентальный лайнер для дипломатических визитов', price: 250000000, prestige: 3000, image: 'https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&w=800&q=80' },
-  { id: 'yacht_emerald_super', category: 'garage', title: 'Океанская суперъяхта «Эмеральд»', subtitle: '115-метровая мега-яхта', info: 'Вертолётная площадка, бассейн и золотая отделка палуб', price: 500000000, prestige: 6000, image: 'https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=800&q=80' },
-  { id: 'ship_nuclear_icebreaker', category: 'garage', title: 'Атомный Ледокол «Арктика-Миробайт»', subtitle: 'Атомный флагман Северного пути', info: 'Двухреакторный исполин, прокладывающий торговые пути сквозь льды', price: 1200000000, prestige: 15000, image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=800&q=80' }
+  // Бюджетные автомобили
+  { id: 'car_lada_granta_miro', category: 'garage', carClass: 'budget', year: 2024, title: 'Lada Granta Miro Edition', subtitle: 'Бюджетный седан • 2024 г.', info: 'Надёжный и доступный первый автомобиль для начинающего гражданина Империи', price: 45000, prestige: 8, image: 'https://images.unsplash.com/photo-1549317661-bd32c8ce0db2?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_hyundai_solaris', category: 'garage', carClass: 'budget', year: 2022, title: 'Hyundai Solaris Classic', subtitle: 'Бюджетный седан • 2022 г.', info: 'Экономичный расход, мягкая подвеска и низкая стоимость обслуживания', price: 95000, prestige: 14, image: 'https://images.unsplash.com/photo-1552519507-da3b142c6e3d?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_kia_rio_urban', category: 'garage', carClass: 'budget', year: 2023, title: 'Kia Rio Urban Line', subtitle: 'Бюджетный хэтчбек • 2023 г.', info: 'Практичный компактный автомобиль с современным салоном и мультимедиа', price: 125000, prestige: 18, image: 'https://images.unsplash.com/photo-1541899481282-d53bffe3c35d?auto=format&fit=crop&w=800&q=80' },
+  // Городские автомобили
+  { id: 'car_vw_polo_city', category: 'garage', carClass: 'city', year: 2023, title: 'Volkswagen Polo City', subtitle: 'Городской лифтбек • 2023 г.', info: 'Чёткая управляемость, немецкая эргономика и комфорт в плотном трафике', price: 180000, prestige: 24, image: 'https://images.unsplash.com/photo-1502877338535-766e1452684a?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_skoda_octavia', category: 'garage', carClass: 'city', year: 2024, title: 'Skoda Octavia Comfort', subtitle: 'Городской семейный класс • 2024 г.', info: 'Просторный салон, огромный багажник и турбированный двигатель', price: 320000, prestige: 36, image: 'https://images.unsplash.com/photo-1494976388531-d1058494cdd8?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_toyota_corolla_hybrid', category: 'garage', carClass: 'city', year: 2025, title: 'Toyota Corolla Hybrid', subtitle: 'Городской гибрид • 2025 г.', info: 'Тихая гибридная установка и легендарная японская надёжность', price: 480000, prestige: 48, image: 'https://images.unsplash.com/photo-1619767886558-efdc259cde1a?auto=format&fit=crop&w=800&q=80' },
+  // Бизнес-класс
+  { id: 'car_toyota_camry_exec', category: 'garage', carClass: 'business', year: 2025, title: 'Toyota Camry Executive', subtitle: 'Бизнес-класс • 2025 г.', info: 'Классика деловых поездок, кожаный салон и плавный ход', price: 950000, prestige: 75, image: 'https://images.unsplash.com/photo-1621007947382-bb3c3994e3fb?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_bmw_530i_imperial', category: 'garage', carClass: 'business', year: 2025, title: 'BMW 530i Imperial Line', subtitle: 'Бизнес-класс • 2025 г.', info: 'Динамичный бизнес-седан с интеллектуальным приводом и цифровой панелью', price: 1850000, prestige: 95, image: 'https://images.unsplash.com/photo-1555215695-3004980ad54e?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_mercedes_e_class', category: 'garage', carClass: 'business', year: 2026, title: 'Mercedes-Benz E-Class Avantgarde', subtitle: 'Бизнес-класс • 2026 г.', info: 'Безупречная шумоизоляция, пневмоподвеска и премиальная акустика', price: 2400000, prestige: 105, image: 'https://images.unsplash.com/photo-1618843479313-40f8afb4b4d8?auto=format&fit=crop&w=800&q=80' },
+  // Спортивные автомобили
+  { id: 'car_ford_mustang_gt', category: 'garage', carClass: 'sport', year: 2024, title: 'Ford Mustang GT Fastback', subtitle: 'Спортивное купе V8 • 2024 г.', info: 'Классический американский маслкар с атмосферным 5.0 V8', price: 3200000, prestige: 110, image: 'https://images.unsplash.com/photo-1584345604476-8ec5e12e42dd?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_bmw_m4_comp', category: 'garage', carClass: 'sport', year: 2025, title: 'BMW M4 Competition', subtitle: 'Спортивное купе 510 л.с. • 2025 г.', info: 'Гоночная настройка шасси, карбоновая крыша и разгон до 100 за 3.5 сек', price: 4500000, prestige: 115, image: 'https://images.unsplash.com/photo-1617531653332-bd46c24f2068?auto=format&fit=crop&w=800&q=80' },
+  // Премиальные, гиперкары и спецтехника (сохранены все существующие ID!)
+  { id: 'car_porshe_911_gt3', category: 'garage', carClass: 'sport', year: 2025, title: 'Porshe 911 GT3 MiroRS', subtitle: 'Трековый спорткар • 2025 г.', info: 'Атмосферный оппозитный мотор и безупречная аэродинамика', price: 6000000, prestige: 120, image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_merkur_gwagon_800', category: 'garage', carClass: 'premium', year: 2025, title: 'Merkur G-Wagon 800 Brabus-M', subtitle: 'Бронированный внедорожник • 2025 г.', info: 'Кортежный внедорожник высших казначеев и бояр', price: 8500000, prestige: 150, image: 'https://images.unsplash.com/photo-1520031441872-265e4ff70366?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_aurus_senat', category: 'garage', carClass: 'premium', year: 2026, title: 'Aurus Senat Imperial Limo', subtitle: 'Бронированный лимузин Казначейства • 2026 г.', info: 'Правительственный представительский седан высшей защиты', price: 12000000, prestige: 200, image: 'https://images.unsplash.com/photo-1563720223185-11003d516935?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_royal_royce_phantom', category: 'garage', carClass: 'premium', year: 2026, title: 'Royal-Royce MiroPhantom', subtitle: 'Представительский люкс • 2026 г.', info: 'Ручная сборка, звёздное небо в салоне и абсолютная тишина', price: 15000000, prestige: 250, image: 'https://images.unsplash.com/photo-1631295868223-63265b40d9e4?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_lambo_revuelto', category: 'garage', carClass: 'premium', year: 2025, title: 'Miroborghini Revuelto Cyber-V12', subtitle: 'Гибридный гиперкар 1015 л.с. • 2025 г.', info: 'Футуристический клиновидный кузов и мощь 12 цилиндров', price: 28000000, prestige: 420, image: 'https://images.unsplash.com/photo-1544829099-b9a0c07fad1a?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_mirogatti_shiron', category: 'garage', carClass: 'premium', year: 2025, title: 'MiroGatti Shiron Pur', subtitle: 'Гиперкар 1500 л.с. • 2025 г.', info: 'Карбоновый монокок и предельная скорость Империи', price: 35000000, prestige: 500, image: 'https://images.unsplash.com/photo-1544636331-e26879cd4d9b?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_jesko_absolut', category: 'garage', carClass: 'premium', year: 2026, title: 'Koenigsegg Jesko Absolut Miro', subtitle: 'Рекордсмен скорости 530 км/ч • 2026 г.', info: 'Шведско-имперский шедевр гиперстроения', price: 65000000, prestige: 900, image: 'https://images.unsplash.com/photo-1614162692292-7ac56d7f7f1e?auto=format&fit=crop&w=800&q=80' },
+  { id: 'car_imperial_convoy', category: 'garage', carClass: 'premium', year: 2026, title: 'Кортеж «Императорский Эскорт» (3 авто)', subtitle: 'Полный правительственный кортеж • 2026 г.', info: 'Флагманский лимузин и два бронированных внедорожника спецсвязи', price: 110000000, prestige: 1600, image: 'https://images.unsplash.com/photo-1503376780353-7e6692767b70?auto=format&fit=crop&w=800&q=80' },
+  { id: 'jet_mirostream_g700', category: 'garage', carClass: 'premium', year: 2026, title: 'MiroStream G700 VIP', subtitle: 'Частный бизнес-джет • 2026 г.', info: 'Межконтинентальный лайнер для дипломатических визитов', price: 250000000, prestige: 3000, image: 'https://images.unsplash.com/photo-1540962351504-03099e0a754b?auto=format&fit=crop&w=800&q=80' },
+  { id: 'yacht_emerald_super', category: 'garage', carClass: 'premium', year: 2026, title: 'Океанская суперъяхта «Эмеральд»', subtitle: '115-метровая мега-яхта • 2026 г.', info: 'Вертолётная площадка, бассейн и золотая отделка палуб', price: 500000000, prestige: 6000, image: 'https://images.unsplash.com/photo-1567899378494-47b22a2ae96a?auto=format&fit=crop&w=800&q=80' },
+  { id: 'ship_nuclear_icebreaker', category: 'garage', carClass: 'premium', year: 2026, title: 'Атомный Ледокол «Арктика-Миробайт»', subtitle: 'Атомный флагман Северного пути • 2026 г.', info: 'Двухреакторный исполин, прокладывающий торговые пути сквозь льды', price: 1200000000, prestige: 15000, image: 'https://images.unsplash.com/photo-1518837695005-2083093ee35b?auto=format&fit=crop&w=800&q=80' }
 ];
 
 export const REAL_ESTATE_CATALOG = [
@@ -1060,4 +1102,127 @@ export function evaluatePasswordStrength(password, username = '') {
   if (score < 60) return { score, label: 'Средний пароль', color: 'bg-amber-400', valid: true };
   if (score < 85) return { score, label: 'Надёжный пароль', color: 'bg-emerald-400', valid: true };
   return { score: 100, label: 'Максимальная защита ฿', color: 'bg-bank-gold', valid: true };
+}
+
+// -------------------------------------------------------------------------
+// 9. УКРАШЕНИЯ, ПЕРСОНАЛИЗАЦИЯ ПРОФИЛЯ И НАСТРОЙКИ УСТРОЙСТВ (ЧИСТАЯ ЛОГИКА)
+// -------------------------------------------------------------------------
+export const DECORATION_RARITIES = {
+  common:    { label: 'Обычная',     color: '#94a3b8', bg: 'rgba(148,163,184,0.16)', border: 'rgba(148,163,184,0.5)' },
+  rare:      { label: 'Редкая',      color: '#38bdf8', bg: 'rgba(56,189,248,0.16)',  border: 'rgba(56,189,248,0.55)' },
+  epic:      { label: 'Эпическая',   color: '#c084fc', bg: 'rgba(192,132,252,0.16)', border: 'rgba(192,132,252,0.6)' },
+  legendary: { label: 'Легендарная', color: '#facc15', bg: 'rgba(250,204,21,0.18)',  border: 'rgba(250,204,21,0.7)' },
+  mythic:    { label: 'Мифическая',  color: '#f43f5e', bg: 'rgba(244,63,94,0.2)',    border: 'rgba(244,63,94,0.75)' }
+};
+
+export const DECORATION_SLOTS = {
+  avatar_badge: { label: 'Значок у аватара',   desc: 'Отображается в углу аватара на карте, в чате и профиле' },
+  avatar_frame: { label: 'Аура / рамка аватара', desc: 'Создаёт цветное или градиентное свечение вокруг аватара' },
+  name_tag:     { label: 'Бейдж у имени',       desc: 'Украшение-эмблема рядом с вашим логином' },
+  showcase:     { label: 'Витрина коллекции',   desc: 'Экспонируется в витрине украшений вашего профиля' }
+};
+
+export const DECORATION_STICKERS = [
+  { group: 'Короны',      items: ['👑', '👸', '🤴', '🏛️'] },
+  { group: 'Звёзды',      items: ['⭐', '✨', '🌟', '💫', '🌠'] },
+  { group: 'Камни',       items: ['💎', '💍', '💠', '🪙', '🏅'] },
+  { group: 'Кристаллы',   items: ['🔮', '❄️', '🧊', '🫧', '🧿'] },
+  { group: 'Сердца',      items: ['❤️‍🔥', '💖', '💚', '💙', '🖤'] },
+  { group: 'Огонь',       items: ['🔥', '☄️', '⚡', '💥', '🌋'] },
+  { group: 'Магия',       items: ['⚜️', '🔱', '🌙', '🪐', '🐉', '🦋', '🦅'] }
+];
+
+export const DECORATION_PALETTE = [
+  '#e6c875', '#ffd700', '#10b981', '#34d399',
+  '#38bdf8', '#3b82f6', '#a855f7', '#ec4899',
+  '#f43f5e', '#f97316', '#e2e8f0', '#1e293b'
+];
+
+export const DEFAULT_PROFILE_SETTINGS = {
+  bio: '',
+  displayNameStyle: 'default',
+  privacy: {
+    showBio: true,
+    showBalance: true,
+    showCollection: true,
+    showStamps: true,
+    showArt: true,
+    showJewelry: true,
+    showCars: true,
+    showOtherAssets: true,
+    showCollectionValue: true
+  },
+  showcaseOrder: ['jewelry', 'art', 'stamps', 'garage', 'business', 'realestate', 'cosmos'],
+  hiddenItemIds: []
+};
+
+export const DEFAULT_DEVICE_PREFS = {
+  desktop: {
+    containerWidth: 'normal', // compact | normal | wide
+    cardDensity: 'normal',    // compact | normal | spacious
+    uiScale: 100,             // 90 | 100 | 110
+    accentTheme: 'emerald'    // emerald | gold | obsidian | cyber
+  },
+  mobile: {
+    cardSize: 'compact',      // compact | normal | large
+    blockDensity: 'compact',  // compact | normal | spacious
+    uiScale: 100,             // 90 | 100 | 110
+    navStyle: 'compact',      // compact | labels
+    accentTheme: 'emerald'    // emerald | gold | obsidian | cyber
+  }
+};
+
+export function normalizeProfileSettings(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const priv = (src.privacy && typeof src.privacy === 'object') ? src.privacy : {};
+  const defOrder = [...DEFAULT_PROFILE_SETTINGS.showcaseOrder];
+  const rawOrder = Array.isArray(src.showcaseOrder) ? src.showcaseOrder.filter(k => defOrder.includes(k)) : [];
+  defOrder.forEach(k => { if (!rawOrder.includes(k)) rawOrder.push(k); });
+  return {
+    bio: typeof src.bio === 'string' ? src.bio.slice(0, 400) : '',
+    displayNameStyle: typeof src.displayNameStyle === 'string' ? src.displayNameStyle : 'default',
+    privacy: {
+      showBio: priv.showBio !== false,
+      showBalance: priv.showBalance !== false,
+      showCollection: priv.showCollection !== false,
+      showStamps: priv.showStamps !== false,
+      showArt: priv.showArt !== false,
+      showJewelry: priv.showJewelry !== false,
+      showCars: priv.showCars !== false,
+      showOtherAssets: priv.showOtherAssets !== false,
+      showCollectionValue: priv.showCollectionValue !== false
+    },
+    showcaseOrder: rawOrder,
+    hiddenItemIds: Array.isArray(src.hiddenItemIds) ? src.hiddenItemIds.map(String) : []
+  };
+}
+
+export function normalizeDevicePrefs(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  const d = (src.desktop && typeof src.desktop === 'object') ? src.desktop : {};
+  const m = (src.mobile && typeof src.mobile === 'object') ? src.mobile : {};
+  return {
+    desktop: {
+      containerWidth: ['compact', 'normal', 'wide'].includes(d.containerWidth) ? d.containerWidth : 'normal',
+      cardDensity: ['compact', 'normal', 'spacious'].includes(d.cardDensity) ? d.cardDensity : 'normal',
+      uiScale: [90, 100, 110].includes(Number(d.uiScale)) ? Number(d.uiScale) : 100,
+      accentTheme: ['emerald', 'gold', 'obsidian', 'cyber'].includes(d.accentTheme) ? d.accentTheme : 'emerald'
+    },
+    mobile: {
+      cardSize: ['compact', 'normal', 'large'].includes(m.cardSize) ? m.cardSize : 'compact',
+      blockDensity: ['compact', 'normal', 'spacious'].includes(m.blockDensity) ? m.blockDensity : 'compact',
+      uiScale: [90, 100, 110].includes(Number(m.uiScale)) ? Number(m.uiScale) : 100,
+      navStyle: ['compact', 'labels'].includes(m.navStyle) ? m.navStyle : 'compact',
+      accentTheme: ['emerald', 'gold', 'obsidian', 'cyber'].includes(m.accentTheme) ? m.accentTheme : 'emerald'
+    }
+  };
+}
+
+export function generateDecorationSvgDataUrl(dec = {}) {
+  const c1 = /^#[0-9a-fA-F]{3,8}$/.test(dec.primaryColor || '') ? dec.primaryColor : '#e6c875';
+  const c2 = /^#[0-9a-fA-F]{3,8}$/.test(dec.secondaryColor || '') ? dec.secondaryColor : '#0d281e';
+  const sticker = String(dec.sticker || '💎').slice(0, 6);
+  const title = String(dec.title || 'Украшение').slice(0, 26).replace(/[<>&"]/g, '');
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="400" height="280" viewBox="0 0 400 280"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="400" height="280" rx="20" fill="#05110c"/><rect x="10" y="10" width="380" height="260" rx="16" fill="url(#g)" fill-opacity="0.28" stroke="${c1}" stroke-width="2.5"/><circle cx="200" cy="118" r="56" fill="url(#g)" fill-opacity="0.35" stroke="${c1}" stroke-width="2"/><text x="200" y="138" text-anchor="middle" font-size="60">${sticker}</text><text x="200" y="226" text-anchor="middle" fill="#f8fafc" font-family="serif" font-weight="bold" font-size="18">${title}</text></svg>`;
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(svg)}`;
 }
