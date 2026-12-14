@@ -94,7 +94,7 @@ import {
   getCosmicBaseUpgradeDurationMs,
   getCosmicLocationHourlyUpkeep,
   getCosmicInterplanetaryTaxRate
-} from './math.js';
+} from './math.js?v=20261214r3';
 
 import {
   bindCoreToUI,
@@ -145,7 +145,7 @@ import {
   renderPublicProfileTabItems,
   drawBalanceHistoryChart,
   renderAdminView
-} from './ui.js';
+} from './ui.js?v=20261214r3';
 
 import {
   bindCoreToEnhancements,
@@ -197,7 +197,7 @@ import {
   switchAdminCustomizationSubTab,
   setDecorationPosition,
   saveUserCustomizationProfile
-} from './enhancements.js';
+} from './enhancements.js?v=20261214r3';
 
 // -------------------------------------------------------------------------
 // 1. FIREBASE INIT & SERVER TIME SYNC
