@@ -1789,7 +1789,9 @@ export function renderMarketView() {
   const listEl = document.getElementById('marketAssetsList');
   if (listEl) {
     const frag = document.createDocumentFragment();
-    Object.values(Core.appData.marketAssets).forEach(asset => {
+    const rawAssets = Object.values(Core.appData.marketAssets);
+    const sortedAssets = Core.sortCatalogItemsByPrice ? Core.sortCatalogItemsByPrice(rawAssets, a => Number(a.price || 0)) : rawAssets;
+    sortedAssets.forEach(asset => {
       const isSel = asset.id === selectedMarketAssetId;
       const minMean = Number(asset.minMeanPrice || DEFAULT_MARKET_ASSETS[asset.id]?.minMeanPrice || 100);
       const curMean = Math.min(Math.round(minMean * 2.5), Math.max(minMean, Number(asset.meanPrice || minMean)));
@@ -2229,9 +2231,10 @@ export function renderLuxuryArtShop() {
     return `
       <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? 'border-emerald-500/70' : 'border-amber-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
         <div>
-          <div onclick="openAssetPhotoInspectorModal('${item.id}', 'art')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
-            ${item.genre ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/80 border border-amber-500/40 text-amber-200 text-[8px] font-mono uppercase">${escapeHtml(item.genre)}</span>` : ''}
+          <div onclick="openAssetPhotoInspectorModal('${item.id}', 'art')" class="cursor-pointer w-full h-44 sm:h-56 rounded-xl sm:rounded-2xl overflow-hidden bg-[#050d0a] border border-bank-gold/40 shadow-inner mb-2 relative flex items-center justify-center p-1.5">
+            <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg group-hover:scale-[1.03] transition-transform duration-300 shadow-lg" loading="lazy">
+            ${item.genre ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-amber-500/40 text-amber-200 text-[8px] font-mono uppercase">${escapeHtml(item.genre)}</span>` : ''}
+            <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-lg bg-black/80 border border-bank-gold/30 text-bank-gold text-[9px]" title="Открыть целиком"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🖼️ ×${ownedCount}</span>` : ''}
           </div>
           <div class="text-[9px] font-mono text-amber-300 uppercase truncate">${escapeHtml(item.author)}</div>
@@ -2374,8 +2377,9 @@ export function renderRealEstateShop() {
     return `
       <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${count > 0 ? 'border-emerald-400/70' : 'border-emerald-500/30 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
         <div>
-          <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
+          <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-32 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
             <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            ${item.propertyType ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-bank-gold/40 text-amber-200 text-[8px] font-mono uppercase max-w-[58%] truncate">${escapeHtml(item.propertyType)}</span>` : ''}
             <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-emerald-400/60 text-emerald-300 text-[9px] font-mono font-bold">+${formatBaity(unitHourly)}/ч</span>
             ${count > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏢 ×${count}</span>` : ''}
           </div>
@@ -2406,18 +2410,22 @@ export function renderCosmicEmpireShop() {
   const u = Core.findUser(Core.state.currentUser);
   if (!u) return;
 
-  const cosCalc = calculateUserCosmicRent(u, Core.appData.settings, Core.getServerTime());
+  const now = Core.getServerTime();
+  const cosCalc = calculateUserCosmicRent(u, Core.appData.settings, now);
   const totEl = document.getElementById('totalPendingCosmicRent');
   const hrEl = document.getElementById('totalCosmicHourlyBadge');
   if (totEl) totEl.innerText = formatBaity(cosCalc.totalPending, { decimals: 2 });
-  if (hrEl) hrEl.innerText = `+${formatBaity(cosCalc.totalHourly)} / час`;
+  if (hrEl) hrEl.innerText = `+${formatBaity(cosCalc.totalHourly)} / ч (чист. • Налог ${cosCalc.taxRatePct || 6}%)`;
 
   const sortedCos = Core.sortCatalogItemsByPrice ? Core.sortCatalogItemsByPrice(COSMIC_EMPIRE_CATALOG, item => getDynamicShopPrice(item.id, item.price, 'cosmos')) : COSMIC_EMPIRE_CATALOG;
   grid.innerHTML = sortedCos.map(item => {
     const ownedCount = countUserOwnedAssetById(u, item.id);
     const dynPrice = getDynamicShopPrice(item.id, item.price, 'cosmos');
-    const info = cosCalc.perItem[item.id] || { earned: 0, hourly: 0, fillPct: 0, totalBaseLevels: 0, basesObj: { mining: 0, research: 0, power: 0 } };
+    const info = cosCalc.perItem[item.id] || { earned: 0, hourly: 0, grossHourly: 0, upkeepHourly: 0, taxRatePct: 6, fillPct: 0, totalBaseLevels: 0, basesObj: { mining: 0, research: 0, power: 0 } };
     const bObj = info.basesObj || { mining: 0, research: 0, power: 0 };
+    const upgs = (u.cosmicBases?.[item.id]?.upgrades) || {};
+    const activeBuilds = Object.values(upgs).filter(up => up && Number(up.endsAt || 0) > now);
+    const nextBuildLeftMs = activeBuilds.length > 0 ? Math.min(...activeBuilds.map(up => Math.max(0, Number(up.endsAt) - now))) : 0;
 
     const rentBoxHtml = ownedCount > 0 ? `
       <div class="p-2.5 rounded-2xl bg-purple-950/50 border border-purple-400/50 space-y-1.5">
@@ -2425,13 +2433,23 @@ export function renderCosmicEmpireShop() {
           <span class="text-purple-200">Уровни баз: <b class="text-bank-gold">${info.totalBaseLevels} / 15</b></span>
           <span class="text-emerald-300 font-bold">+${formatBaity(info.hourly)}/ч</span>
         </div>
+        <div class="flex flex-wrap items-center justify-between gap-1 text-[9px] font-mono text-purple-300/85">
+          <span>Содерж.: -${formatBaity(info.upkeepHourly || 0)}/ч</span>
+          <span>Налог Казны: ${info.taxRatePct || cosCalc.taxRatePct || 6}%</span>
+        </div>
+        ${activeBuilds.length > 0 ? `
+          <div class="px-2 py-1 rounded-lg bg-amber-950/70 border border-amber-400/50 text-[9px] font-mono text-amber-200 flex items-center justify-between">
+            <span>🏗️ Строится баз: ${activeBuilds.length}</span>
+            <span class="font-bold">⏱ ${formatCountdownHMS(nextBuildLeftMs)}</span>
+          </div>
+        ` : ''}
         <div class="grid grid-cols-3 gap-1 text-[9px] font-mono text-center">
           <div class="p-1 rounded bg-black/60 border border-purple-500/30">⛏️ Добыча: <b>${bObj.mining || 0}/5</b></div>
           <div class="p-1 rounded bg-black/60 border border-purple-500/30">🔬 Наука: <b>${bObj.research || 0}/5</b></div>
           <div class="p-1 rounded bg-black/60 border border-purple-500/30">⚡ Энерго: <b>${bObj.power || 0}/5</b></div>
         </div>
         <div class="flex justify-between text-[10px] font-mono pt-0.5">
-          <span class="text-purple-200">Накоплено:</span>
+          <span class="text-purple-200">Накоплено (чист.):</span>
           <span id="cosEarnedText-${item.id}" class="text-bank-gold font-bold">${formatBaity(info.earned, { decimals: 2 })}</span>
         </div>
         <div class="h-1 w-full bg-black rounded-full overflow-hidden"><div id="cosFillBar-${item.id}" class="h-full bg-gradient-to-r from-purple-400 to-bank-gold" style="width: ${info.fillPct.toFixed(1)}%"></div></div>
@@ -2446,6 +2464,7 @@ export function renderCosmicEmpireShop() {
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'cosmos')" class="cursor-pointer w-full h-28 sm:h-40 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
             <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            ${item.tierLabel ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-purple-400/50 text-purple-200 text-[8px] font-mono uppercase">${escapeHtml(item.tierLabel)}</span>` : ''}
             <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-purple-400/60 text-purple-200 text-[9px] font-mono font-bold">Макс. баз: ${item.maxHourlyRatePct}%/ч</span>
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-purple-950/95 border border-purple-400 text-purple-200 text-[9px] font-mono font-black">🌌 ×${ownedCount}</span>` : ''}
           </div>
