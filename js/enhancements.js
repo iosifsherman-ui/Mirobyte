@@ -19,6 +19,10 @@ import {
   DECORATION_SLOTS,
   DECORATION_STICKERS,
   DECORATION_PALETTE,
+  SITE_THEMES,
+  DEFAULT_FRAME_STYLE_CONFIG,
+  normalizeFrameStyleConfig,
+  buildFrameInlineStyle,
   DEFAULT_PROFILE_SETTINGS,
   DEFAULT_DEVICE_PREFS,
   normalizeLogin,
@@ -139,36 +143,46 @@ export function getDecorationImageWithFallback(dec) {
 }
 
 export function sortCatalogItemsByPrice(items, getPriceFn) {
-  const order = Core?.state?.marketSortOrder || 'default';
+  if (!Array.isArray(items)) return [];
+  const rawOrder = Core?.state?.marketSortOrder || 'default';
+  const order = rawOrder === 'desc' ? 'price_desc' : (rawOrder === 'asc' ? 'price_asc' : rawOrder);
   if (order === 'default') return items;
   const copy = [...items];
   copy.sort((a, b) => {
-    const pa = Number(getPriceFn(a) || 0);
-    const pb = Number(getPriceFn(b) || 0);
-    return order === 'price_desc' ? pb - pa : pa - pb;
+    const pa = Number(getPriceFn(a)) || 0;
+    const pb = Number(getPriceFn(b)) || 0;
+    return order === 'price_desc' ? (pb - pa) : (pa - pb);
   });
   return copy;
 }
 
 // -------------------------------------------------------------------------
-// 2. СОРТИРОВКА ТОВАРОВ ПО СТОИМОСТИ ВО ВСЕХ КАТЕГОРИЯХ РЫНКА
+// 2. СОРТИРОВКА ТОВАРОВ ПО СТОИМОСТИ ВО ВСЕХ 8 ПАЛАТАХ РЫНКА
 // -------------------------------------------------------------------------
 export function setMarketSortOrder(order) {
   if (!Core) return;
-  const valid = ['default', 'price_desc', 'price_asc'].includes(order) ? order : 'default';
+  const normalized = order === 'desc' ? 'price_desc' : (order === 'asc' ? 'price_asc' : order);
+  const valid = ['default', 'price_desc', 'price_asc'].includes(normalized) ? normalized : 'default';
   Core.state.marketSortOrder = valid;
 
   document.querySelectorAll('.market-sort-select').forEach(sel => {
     if (sel.value !== valid) sel.value = valid;
   });
 
-  ['default', 'price_desc', 'price_asc'].forEach(k => {
-    document.querySelectorAll(`.market-sort-btn-${k}`).forEach(btn => {
-      if (k === valid) {
-        btn.className = `market-sort-btn-${k} px-2.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] uppercase shadow-md transition-all whitespace-nowrap`;
-      } else {
-        btn.className = `market-sort-btn-${k} px-2.5 py-1.5 rounded-xl bg-bank-darkest text-emerald-300 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] uppercase transition-all whitespace-nowrap`;
-      }
+  const aliases = {
+    default: ['default'],
+    price_desc: ['price_desc', 'desc'],
+    price_asc: ['price_asc', 'asc']
+  };
+  Object.entries(aliases).forEach(([canon, clsList]) => {
+    clsList.forEach(clsKey => {
+      document.querySelectorAll(`.market-sort-btn-${clsKey}`).forEach(btn => {
+        if (canon === valid) {
+          btn.className = `market-sort-btn-${clsKey} px-2.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] uppercase shadow-md transition-all whitespace-nowrap`;
+        } else {
+          btn.className = `market-sort-btn-${clsKey} px-2.5 py-1.5 rounded-xl bg-bank-darkest text-emerald-300 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] uppercase transition-all whitespace-nowrap`;
+        }
+      });
     });
   });
 
@@ -177,6 +191,7 @@ export function setMarketSortOrder(order) {
   else if (sub === 'art') Core.renderLuxuryArtShop();
   else if (sub === 'jewelry') renderJewelryShop();
   else if (sub === 'garage') Core.renderLuxuryGarageShop();
+  else if (sub === 'exchange') Core.renderExchangeAssetsList?.();
   else if (sub === 'realestate') Core.renderRealEstateShop();
   else if (sub === 'cosmos') Core.renderCosmicEmpireShop();
   else if (sub === 'p2pauction') {
@@ -355,39 +370,54 @@ export async function buyDecorationOrJewelry(decId, btnEl = null) {
       imageUrl: item.imageUrl || item.image || ''
     });
 
+    const normalizedSlot = snapshot.slot === 'avatar_frame' ? 'avatar_crest' : (DECORATION_SLOTS[snapshot.slot] ? snapshot.slot : 'avatar_badge');
+    snapshot.slot = normalizedSlot;
+
     const instanceRecord = cleanFirebaseObject({
       instanceId,
       decorationId: item.id,
       owner: u.username,
+      ownerKey: uKey,
       purchasedAt: now,
       purchasePrice: price,
       ownershipType: 'permanent',
       isPermanent: true,
       resellable: true,
       lockedInAuctionId: null,
-      slot: snapshot.slot,
+      slot: normalizedSlot,
       rarity: snapshot.rarity,
       snapshot
     });
 
-    await Core.db.ref(`bankData/decorationInstances/${instanceId}`).set(instanceRecord);
-    await Core.db.ref(`bankData/users/${uKey}/ownedDecorations/${instanceId}`).set(instanceRecord);
+    try {
+      await Core.db.ref(`bankData/decorationInstances/${instanceId}`).set(instanceRecord);
+      await Core.db.ref(`bankData/users/${uKey}/ownedDecorations/${instanceId}`).set(instanceRecord);
+      const nextPrestige = Number(u.prestigeScore || 0) + Number(item.prestige || 50);
+      await Core.db.ref(`bankData/users/${uKey}/prestigeScore`).set(nextPrestige);
+      await Core.db.ref(`bankData/transactions/${opId}`).set({
+        id: opId,
+        from: u.username,
+        to: 'ЮВЕЛИРНАЯ ПАЛАТА МИРОБАЙТ (КАЗНА)',
+        amount: price,
+        comment: `Покупка украшения (навсегда): «${snapshot.title}»`,
+        timestamp: new Date(now).toLocaleString('ru-RU'),
+        timestampMs: Core.serverTimestamp()
+      });
+    } catch (writeErr) {
+      console.error('Ошибка фиксации владения украшением, выполняю откат баланса:', writeErr);
+      await Core.atomicBalanceChange(u.username, price, { operationId: `${opId}_REFUND` });
+      return Core.showToast('Ошибка записи владения в базу. Средства возвращены на ваш счёт!', 'error');
+    }
 
-    const nextPrestige = Number(u.prestigeScore || 0) + Number(item.prestige || 50);
-    await Core.db.ref(`bankData/users/${uKey}/prestigeScore`).set(nextPrestige);
-
-    await Core.db.ref(`bankData/transactions/${opId}`).set({
-      id: opId,
-      from: u.username,
-      to: 'ЮВЕЛИРНАЯ ПАЛАТА МИРОБАЙТ (КАЗНА)',
-      amount: price,
-      comment: `Покупка украшения (навсегда): «${snapshot.title}»`,
-      timestamp: new Date(now).toLocaleString('ru-RU'),
-      timestampMs: Core.serverTimestamp()
-    });
+    if (!Core.appData.decorationInstances) Core.appData.decorationInstances = {};
+    Core.appData.decorationInstances[instanceId] = instanceRecord;
+    if (!u.ownedDecorations || typeof u.ownedDecorations !== 'object') u.ownedDecorations = {};
+    u.ownedDecorations[instanceId] = instanceRecord;
+    Core.MirobyteCache?.set?.('users', Core.appData.users);
 
     Core.showToast(`💎 «${snapshot.title}» куплено и закреплено за вами навсегда!`, 'success');
     renderJewelryShop();
+    Core.requestRender();
     if (Core.state.currentRoute === '/settings' || Core.state.currentRoute === '/seting') renderSettingsPage();
   });
 }
@@ -398,7 +428,7 @@ export async function buyDecorationOrJewelry(decId, btnEl = null) {
 export function isDecorationInstanceEquipped(userObj, instanceId) {
   if (!userObj || !userObj.activeDecorations || !instanceId) return false;
   const a = userObj.activeDecorations;
-  if (a.avatar_badge === instanceId || a.avatar_frame === instanceId || a.name_tag === instanceId) return true;
+  if (a.avatar_badge === instanceId || a.avatar_crest === instanceId || a.avatar_frame === instanceId || a.name_tag === instanceId) return true;
   if (Array.isArray(a.showcase) && a.showcase.includes(instanceId)) return true;
   return false;
 }
@@ -454,16 +484,38 @@ export async function toggleEquipDecoration(instanceId) {
   if (Core.state.currentRoute === '/settings' || Core.state.currentRoute === '/seting') renderSettingsPage();
 }
 
+export function applyCustomFrameStyleToElement(el, frameId) {
+  if (!el) return;
+  const customCfg = Core?.appData?.settings?.frameStyles?.[frameId];
+  if (customCfg && typeof customCfg === 'object') {
+    const cfg = normalizeFrameStyleConfig(customCfg);
+    el.style.borderWidth = `${cfg.thicknessPx}px`;
+    el.style.borderStyle = 'solid';
+    el.style.borderColor = cfg.strokeColor;
+    el.style.borderRadius = `${cfg.radiusPx}px`;
+    const glow = cfg.glowIntensity > 0 ? `0 0 ${cfg.glowIntensity}px ${cfg.strokeColor}bb` : 'none';
+    const ring = cfg.accentDecor === 'double_ring' ? `, 0 0 0 ${cfg.thicknessPx + 3}px ${cfg.strokeColor}55` : '';
+    el.style.boxShadow = `${glow}${ring}`;
+  } else {
+    el.style.borderWidth = '';
+    el.style.borderStyle = '';
+    el.style.borderColor = '';
+    el.style.borderRadius = '';
+    el.style.boxShadow = '';
+  }
+}
+
 export function getEquippedDecorationsResolved(userObj) {
-  const res = { avatar_badge: null, avatar_frame: null, name_tag: null, showcase: [] };
+  const res = { avatar_badge: null, avatar_crest: null, avatar_frame: null, name_tag: null, showcase: [] };
   if (!userObj || !userObj.activeDecorations || !userObj.ownedDecorations) return res;
   const a = userObj.activeDecorations;
-  ['avatar_badge', 'avatar_frame', 'name_tag'].forEach(slot => {
+  ['avatar_badge', 'avatar_crest', 'avatar_frame', 'name_tag'].forEach(slot => {
     const id = a[slot];
     if (id && userObj.ownedDecorations[id] && !userObj.ownedDecorations[id].lockedInAuctionId) {
       res[slot] = userObj.ownedDecorations[id];
     }
   });
+  if (!res.avatar_crest && res.avatar_frame) res.avatar_crest = res.avatar_frame;
   if (Array.isArray(a.showcase)) {
     res.showcase = a.showcase
       .map(id => userObj.ownedDecorations[id])
@@ -476,29 +528,36 @@ export function applyEquippedDecorationsToDashboard(u) {
   if (!u) return;
   const eq = getEquippedDecorationsResolved(u);
 
-  // 1. Значок у аватара
+  const avCont = document.getElementById('cardAvatarContainer');
+  if (avCont) {
+    applyCustomFrameStyleToElement(avCont, u.avatarFrame || 'default');
+  }
+
   const cornerEl = document.getElementById('cardAvatarCornerEmoji');
   if (cornerEl && eq.avatar_badge) {
     const snap = eq.avatar_badge.snapshot || {};
     cornerEl.innerText = snap.sticker || '💎';
     cornerEl.style.borderColor = snap.primaryColor || '#e6c875';
+    cornerEl.style.background = getDecorationVisualStyle(snap);
     cornerEl.classList.remove('hidden');
   }
 
-  // 2. Аура/рамка аватара
-  const avCont = document.getElementById('cardAvatarContainer');
-  if (avCont) {
-    if (eq.avatar_frame) {
-      const snap = eq.avatar_frame.snapshot || {};
-      const c1 = snap.primaryColor || '#e6c875';
-      const c2 = snap.secondaryColor || '#10b981';
-      avCont.style.boxShadow = `0 0 0 3px ${c1}, 0 0 18px ${c1}cc, 0 0 28px ${c2}88`;
-    } else {
-      avCont.style.boxShadow = '';
-    }
+  const avWrap = document.getElementById('cardAvatarWrapper');
+  const existingCrest = document.getElementById('cardAvatarDecoCrest');
+  if (existingCrest) existingCrest.remove();
+  const crestObj = eq.avatar_crest || eq.avatar_frame;
+  if (avWrap && crestObj) {
+    const snap = crestObj.snapshot || {};
+    const crest = document.createElement('span');
+    crest.id = 'cardAvatarDecoCrest';
+    crest.className = 'absolute -top-2 -left-2 z-20 w-6 h-6 rounded-xl border flex items-center justify-center text-xs shadow-lg pointer-events-none';
+    crest.style.background = getDecorationVisualStyle(snap);
+    crest.style.borderColor = snap.primaryColor || '#e6c875';
+    crest.style.boxShadow = `0 0 10px ${snap.primaryColor || '#e6c875'}99`;
+    crest.textContent = snap.sticker || '👑';
+    avWrap.appendChild(crest);
   }
 
-  // 3. Бейдж у имени
   const holderEl = document.getElementById('cardHolderText');
   const existingTag = document.getElementById('cardNameDecoBadge');
   if (existingTag) existingTag.remove();
@@ -728,97 +787,143 @@ function readDecEditorFormValues() {
   };
 }
 
+let activeDecPreviewTab = 'all';
+
+export function setDecEditorPreviewTab(tab) {
+  activeDecPreviewTab = ['all', 'profile', 'collection', 'market', 'avatar'].includes(tab) ? tab : 'all';
+  updateDecorationEditorLivePreview();
+}
+
 export function updateDecorationEditorLivePreview() {
-  const box = document.getElementById('decEdLivePreviewContainer');
-  if (!box) return;
-  const d = readDecEditorFormValues();
-  const rar = DECORATION_RARITIES[d.rarity] || DECORATION_RARITIES.epic;
-  const slotInfo = DECORATION_SLOTS[d.slot] || DECORATION_SLOTS.avatar_badge;
-  const style = getDecorationVisualStyle(d);
-  const imgInfo = getDecorationImageWithFallback(d);
-  const priceText = Core ? Core.formatBaity(d.price) : `${d.price} ฿`;
+  const container = document.getElementById('decEdLivePreviewContainer');
+  if (!container) return;
 
-  const posMap = {
-    'top-left': 'top: -6px; left: -6px;',
-    'top-right': 'top: -6px; right: -6px;',
-    'bottom-right': 'bottom: -6px; right: -6px;',
-    'center': 'top: 50%; left: 50%; transform: translate(-50%, -50%);'
-  };
-  const posStyle = posMap[d.stickerPosition] || posMap['top-right'];
-  const stSize = Math.round(16 * d.stickerScale);
+  const title = document.getElementById('decEdTitle')?.value?.trim() || 'Новое украшение';
+  const desc = document.getElementById('decEdDesc')?.value?.trim() || 'Эксклюзивное украшение Империи Миробайт';
+  const price = Math.max(1, Number(document.getElementById('decEdPrice')?.value || 5000));
+  const category = document.getElementById('decEdCategory')?.value || 'Эксклюзив';
+  const rawSlot = document.getElementById('decEdSlot')?.value || 'avatar_badge';
+  const slot = rawSlot === 'avatar_frame' ? 'avatar_crest' : rawSlot;
+  const rarity = document.getElementById('decEdRarity')?.value || 'epic';
+  const primaryColor = document.getElementById('decEdPrimaryColor')?.value || '#e6c875';
+  const secondaryColor = document.getElementById('decEdSecondaryColor')?.value || '#10b981';
+  const useGradient = !!document.getElementById('decEdUseGradient')?.checked;
+  const gradientAngle = Number(document.getElementById('decEdGradientAngle')?.value || 135);
+  const sticker = document.getElementById('decEdSticker')?.value || '💎';
+  const stickerScale = Number(document.getElementById('decEdStickerScale')?.value || 1.1);
+  const stickerPosition = document.getElementById('decEdStickerPosition')?.value || 'center';
+  const imageUrl = document.getElementById('decEdImageUrl')?.value?.trim() || '';
+  const isLimited = !!document.getElementById('decEdIsLimited')?.checked;
 
-  const limitedHtml = d.isLimited && d.availableUntil
-    ? `<span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-400 text-rose-200 text-[9px] font-mono">⏳ До ${new Date(d.availableUntil).toLocaleDateString('ru-RU')}</span>`
-    : `<span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-emerald-300 text-[9px] font-mono">Постоянно в каталоге</span>`;
+  const dec = { title, description: desc, price, category, slot, rarity, primaryColor, secondaryColor, useGradient, gradientAngle, sticker, stickerScale, stickerPosition, imageUrl };
+  const rarCfg = DECORATION_RARITIES[rarity] || DECORATION_RARITIES.epic;
+  const bgStyle = getDecorationVisualStyle(dec);
+  const imgSrc = getDecorationImageWithFallback(dec);
+  const slotLabel = DECORATION_SLOTS[slot]?.label || 'Украшение';
+  const u = getActiveUser();
+  const sampleFrameStyle = buildFrameInlineStyle(Core?.appData?.settings?.frameStyles?.[u?.avatarFrame || 'default'] || DEFAULT_FRAME_STYLE_CONFIG);
+  const userAvatarHtml = u?.avatarUrl
+    ? `<img src="${escapeHtml(u.avatarUrl)}" class="w-full h-full object-cover">`
+    : `<i class="fa-solid fa-user-astronaut text-2xl text-bank-gold"></i>`;
 
-  box.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-      <!-- 1. Рядом с аватаром -->
-      <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border space-y-2">
-        <div class="text-[9px] uppercase font-mono text-emerald-400/80">1. Рядом с аватаром</div>
-        <div class="flex items-center gap-3">
-          <div class="relative w-14 h-14 rounded-2xl flex items-center justify-center bg-black" style="box-shadow: 0 0 0 2.5px ${style.c1}, 0 0 18px ${style.c1}88;">
-            <i class="fa-solid fa-user-astronaut text-xl text-bank-gold"></i>
-            <span class="absolute rounded-full bg-bank-darkest/95 border px-1 leading-none flex items-center justify-center shadow" style="${posStyle} font-size:${stSize}px; border-color:${style.c1};">${escapeHtml(d.sticker)}</span>
-          </div>
-          <div class="min-w-0">
-            <div class="font-royal font-bold text-xs text-white truncate">@citizen</div>
-            <span class="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-lg text-[9px] font-bold border mt-1" style="background:${style.bg}; border-color:${style.c1}; color:${style.c1};">
-              ${escapeHtml(d.sticker)} ${escapeHtml(d.title)}
-            </span>
-          </div>
-        </div>
+  const avatarRealWidget = `
+    <div class="relative inline-flex items-center justify-center flex-shrink-0">
+      <div class="w-16 h-16 overflow-hidden bg-black flex items-center justify-center shadow-xl" style="${sampleFrameStyle}">
+        ${userAvatarHtml}
       </div>
+      ${slot === 'avatar_badge' ? `<span class="absolute -bottom-1.5 -right-1.5 z-20 w-7 h-7 rounded-full border-2 flex items-center justify-center text-sm shadow-lg" style="background:${bgStyle}; border-color:${primaryColor}; transform:scale(${Math.min(1.25, Math.max(0.85, stickerScale))});">${escapeHtml(sticker)}</span>` : ''}
+      ${slot === 'avatar_crest' ? `<span class="absolute -top-2 -left-2 z-20 w-7 h-7 rounded-xl border-2 flex items-center justify-center text-sm shadow-lg" style="background:${bgStyle}; border-color:${primaryColor}; box-shadow:0 0 12px ${primaryColor}99; transform:scale(${Math.min(1.25, Math.max(0.85, stickerScale))});">${escapeHtml(sticker)}</span>` : ''}
+    </div>
+  `;
 
-      <!-- 2. В профиле пользователя -->
-      <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border space-y-2">
-        <div class="text-[9px] uppercase font-mono text-emerald-400/80">2. В профиле пользователя</div>
-        <div class="p-2.5 rounded-xl border flex items-center justify-between gap-2" style="background:${style.bg}; border-color:${style.c1};">
-          <div class="flex items-center gap-2 min-w-0">
-            <span style="font-size:${Math.round(18 * d.stickerScale)}px;">${escapeHtml(d.sticker)}</span>
-            <div class="min-w-0">
-              <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(d.title)}</div>
-              <div class="text-[9px] font-mono" style="color:${rar.color};">${escapeHtml(rar.label)} • ${escapeHtml(slotInfo.label)}</div>
+  const tabs = [
+    { key: 'all', label: 'Все 4' },
+    { key: 'profile', label: '1. Профиль' },
+    { key: 'collection', label: '2. Коллекция' },
+    { key: 'market', label: '3. Рынок' },
+    { key: 'avatar', label: '4. Аватар' }
+  ];
+
+  const show = (k) => activeDecPreviewTab === 'all' || activeDecPreviewTab === k;
+  const gridCls = activeDecPreviewTab === 'all' ? 'grid grid-cols-1 md:grid-cols-2 gap-3' : 'grid grid-cols-1 gap-3';
+
+  container.innerHTML = `
+    <div class="flex flex-wrap gap-1.5 pb-2 border-b border-bank-border/60">
+      ${tabs.map(t => `
+        <button type="button" onclick="setDecEditorPreviewTab('${t.key}')" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase transition-all ${activeDecPreviewTab === t.key ? 'bg-bank-gold text-black shadow' : 'bg-bank-surface text-emerald-300 border border-bank-border hover:border-bank-gold/50'}">${t.label}</button>
+      `).join('')}
+    </div>
+
+    <div class="${gridCls} pt-2">
+      ${show('profile') ? `
+        <div class="p-3.5 rounded-2xl bg-bank-surface/90 border border-bank-border space-y-2.5">
+          <div class="text-[10px] font-royal font-bold uppercase text-emerald-400">1. Профиль пользователя</div>
+          <div class="flex items-center gap-3.5 p-3 rounded-2xl bg-bank-darkest/90 border border-bank-gold/30">
+            ${avatarRealWidget}
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="font-royal text-sm font-black text-white">${escapeHtml(u?.username || 'Гражданин')}</span>
+                ${slot === 'name_tag' ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg text-[10px] font-royal font-bold border" style="background:${primaryColor}25;border-color:${primaryColor};color:${primaryColor};">${escapeHtml(sticker)} ${escapeHtml(title)}</span>` : ''}
+              </div>
+              <div class="text-[10px] text-emerald-300/80">Слот: <b class="text-bank-gold">${escapeHtml(slotLabel)}</b></div>
+              <div class="text-[10px] text-emerald-400/75">Рамка аватара остаётся независимой и не перекрывается.</div>
             </div>
           </div>
-          <span class="px-1.5 py-0.5 rounded bg-emerald-950/90 text-emerald-300 text-[8px] font-mono">Навсегда</span>
         </div>
-      </div>
+      ` : ''}
 
-      <!-- 3. В карточке товара -->
-      <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border space-y-2">
-        <div class="text-[9px] uppercase font-mono text-emerald-400/80">3. Карточка на рынке</div>
-        <div class="p-2.5 rounded-xl bg-black/50 border space-y-1.5" style="border-color:${style.c1};">
-          <div class="w-full h-24 rounded-lg overflow-hidden relative flex items-center justify-center" style="background:${style.bg};">
-            <img src="${escapeHtml(imgInfo.url)}" onerror="this.onerror=null;this.src='${escapeJsAttr(imgInfo.fallback)}'" class="w-full h-full object-cover">
-            <span class="absolute top-1 left-1 px-1.5 py-0.5 rounded text-[8px] font-bold uppercase border" style="background:${rar.bg}; color:${rar.color}; border-color:${rar.border};">${escapeHtml(rar.label)}</span>
-            <span class="absolute bottom-1 right-1 px-1.5 py-0.5 rounded bg-black/80 border" style="border-color:${style.c1}; font-size:${stSize}px;">${escapeHtml(d.sticker)}</span>
-          </div>
-          <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(d.title)}</div>
-          <div class="flex items-center justify-between text-[10px]">
-            <span class="font-royal font-black text-bank-gold">${priceText}</span>
-            ${limitedHtml}
-          </div>
-        </div>
-      </div>
-
-      <!-- 4. В коллекции владельца -->
-      <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border space-y-2">
-        <div class="text-[9px] uppercase font-mono text-emerald-400/80">4. В коллекции владельца</div>
-        <div class="p-2.5 rounded-xl border space-y-1.5" style="background:${style.bg}; border-color:${style.c1};">
-          <div class="flex items-center gap-2">
-            <img src="${escapeHtml(imgInfo.url)}" onerror="this.onerror=null;this.src='${escapeJsAttr(imgInfo.fallback)}'" class="w-10 h-10 rounded-lg object-cover border" style="border-color:${style.c1};">
-            <div class="min-w-0 flex-1">
-              <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(d.title)}</div>
-              <div class="text-[9px] text-emerald-200/80 truncate">${escapeHtml(d.description)}</div>
+      ${show('collection') ? `
+        <div class="p-3.5 rounded-2xl bg-bank-surface/90 border border-bank-border space-y-2.5">
+          <div class="text-[10px] font-royal font-bold uppercase text-emerald-400">2. Коллекция владельца</div>
+          <div class="p-3 rounded-2xl bg-bank-darkest border flex items-center gap-3" style="border-color:${primaryColor}88;">
+            <div class="w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0 border flex items-center justify-center p-1" style="background:${bgStyle}; border-color:${primaryColor};">
+              <img src="${escapeHtml(imgSrc)}" class="w-full h-full object-contain">
+            </div>
+            <div class="min-w-0 flex-1 space-y-1">
+              <div class="text-xs font-royal font-black text-white truncate">${escapeHtml(title)}</div>
+              <div class="flex flex-wrap gap-1">
+                <span class="px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-300 text-[9px] font-bold">✓ Навсегда</span>
+                <span class="px-1.5 py-0.5 rounded text-[9px] font-bold border" style="color:${rarCfg.color};border-color:${rarCfg.color}66;">${rarCfg.label}</span>
+              </div>
+              <div class="text-[10px] font-mono text-bank-gold">${Core?.formatBaity ? Core.formatBaity(price) : price + ' ฿'}</div>
             </div>
           </div>
-          <div class="flex items-center justify-between text-[9px] font-mono pt-1 border-t border-white/10">
-            <span class="text-emerald-300">✓ Постоянное владение</span>
-            <span class="text-bank-gold">🔨 Доступно для аукциона</span>
+        </div>
+      ` : ''}
+
+      ${show('market') ? `
+        <div class="p-3.5 rounded-2xl bg-bank-surface/90 border border-bank-border space-y-2.5">
+          <div class="text-[10px] font-royal font-bold uppercase text-emerald-400">3. Карточка на рынке</div>
+          <div class="p-3 rounded-2xl bg-bank-darkest border flex flex-col gap-2" style="border-color:${primaryColor}88;">
+            <div class="w-full h-28 rounded-xl overflow-hidden flex items-center justify-center relative p-2" style="background:${bgStyle};">
+              <img src="${escapeHtml(imgSrc)}" class="max-h-full max-w-full object-contain drop-shadow-lg">
+              ${isLimited ? '<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-amber-500 text-black text-[9px] font-black uppercase">⏳ Лимит</span>' : ''}
+              <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-lg bg-black/80 text-[9px] font-bold" style="color:${rarCfg.color};">${rarCfg.label}</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-xs font-royal font-black text-white truncate">${escapeHtml(title)}</div>
+                <div class="text-[10px] text-emerald-300/75 truncate">${escapeHtml(category)} • ${escapeHtml(desc)}</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] whitespace-nowrap">${Core?.formatBaity ? Core.formatBaity(price) : price + ' ฿'}</span>
+            </div>
           </div>
         </div>
-      </div>
+      ` : ''}
+
+      ${show('avatar') ? `
+        <div class="p-3.5 rounded-2xl bg-bank-surface/90 border border-bank-border space-y-2.5">
+          <div class="text-[10px] font-royal font-bold uppercase text-emerald-400">4. Отображение рядом с аватаром (реальный слой)</div>
+          <div class="p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border flex flex-col items-center justify-center gap-2.5">
+            ${avatarRealWidget}
+            <div class="text-[11px] font-royal font-bold text-white flex items-center gap-1.5">
+              <span>${escapeHtml(u?.username || 'Гражданин')}</span>
+              ${slot === 'name_tag' ? `<span class="px-1.5 py-0.5 rounded-md text-[9px] border" style="background:${primaryColor}25;border-color:${primaryColor};color:${primaryColor};">${escapeHtml(sticker)} ${escapeHtml(title)}</span>` : ''}
+            </div>
+            <div class="text-[10px] text-emerald-400/75 text-center">Точное отображение без перекрытия лица и рамки</div>
+          </div>
+        </div>
+      ` : ''}
     </div>
   `;
 }
@@ -970,7 +1075,7 @@ const ADMIN_BLOCK_MAP = {
   economy:       ['adminBlock-economySettings', 'adminBlock-businessCatalog', 'adminBlock-topMagnates'],
   market:        ['adminBlock-shopPrices', 'adminBlock-eventsAuction'],
   decorations:   ['adminCatBlock-decorations'],
-  design:        ['adminBlock-cardDesigns', 'adminBlock-emblemIcon'],
+  design:        ['adminBlock-frameEditor', 'adminBlock-cardDesigns', 'adminBlock-emblemIcon'],
   moderation:    ['adminBlock-superAdminModeration', 'adminBlock-mailIntercept'],
   security:      ['adminBlock-ownerAccess', 'adminBlock-securityLogs', 'adminBlock-liveTx'],
   bank_settings: ['adminBlock-casinoSettings']
@@ -1012,7 +1117,7 @@ export function switchAdminCategory(catKey) {
   if (resolved === 'economy') { Core.renderAdminLoansList(); Core.renderAdminBusinessConfigInputs(); Core.renderAdminTopMagnates(); }
   if (resolved === 'market') Core.populateAdminShopPriceEditor();
   if (resolved === 'decorations') initDecorationEditorUI();
-  if (resolved === 'design') Core.renderTreasuryCardDesigns();
+  if (resolved === 'design') { initAdminFrameEditorUI(); Core.renderTreasuryCardDesigns(); }
   if (resolved === 'moderation') Core.renderAdminAllMailsView();
   if (resolved === 'security') { Core.renderAdminSecurityLogs(); Core.renderAdminTransactionsTable(); }
   if (resolved === 'bank_settings') Core.populateAdminCasinoForm();
@@ -1468,19 +1573,70 @@ export function switchDevicePrefsEditorMode(mode) {
   renderSettingsDeviceTab(dp);
 }
 
+function renderPersonalizationLivePreviewHtml(u, activeBucket, isMobPreview) {
+  const themeKey = activeBucket.accentTheme || 'emerald_gold';
+  const theme = SITE_THEMES[themeKey] || SITE_THEMES.emerald_gold;
+  const eq = getEquippedDecorationsResolved(u);
+  const frameStyle = buildFrameInlineStyle(Core?.appData?.settings?.frameStyles?.[u?.avatarFrame || 'default'] || DEFAULT_FRAME_STYLE_CONFIG);
+  const avatarHtml = u?.avatarUrl
+    ? `<img src="${escapeHtml(u.avatarUrl)}" class="w-full h-full object-cover">`
+    : `<i class="fa-solid fa-user-astronaut text-lg text-bank-gold"></i>`;
+  const badgeSnap = eq.avatar_badge?.snapshot;
+  const crestSnap = (eq.avatar_crest || eq.avatar_frame)?.snapshot;
+  const nameSnap = eq.name_tag?.snapshot;
+
+  return `
+    <div class="p-3.5 rounded-2xl border-2 space-y-2.5 transition-all" style="background:${theme.previewBg}; border-color:${theme.previewAccent}88;">
+      <div class="flex items-center justify-between gap-2 text-[10px]">
+        <span class="font-royal font-bold uppercase" style="color:${theme.previewAccent};">👁️ Живой предпросмотр (${isMobPreview ? 'Телефон' : 'Компьютер'} • ${escapeHtml(theme.label)})</span>
+        <span class="font-mono opacity-80 text-white">Масштаб: ${activeBucket.uiScale || 100}%</span>
+      </div>
+      <div class="p-3 rounded-xl border flex items-center justify-between gap-3" style="background:${theme.previewSurface}; border-color:${theme.previewAccent}44;">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="relative flex-shrink-0">
+            <div class="w-12 h-12 overflow-hidden bg-black flex items-center justify-center" style="${frameStyle}">${avatarHtml}</div>
+            ${badgeSnap ? `<span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full border flex items-center justify-center text-[10px]" style="background:${getDecorationVisualStyle(badgeSnap)}; border-color:${badgeSnap.primaryColor || '#e6c875'};">${escapeHtml(badgeSnap.sticker || '💎')}</span>` : ''}
+            ${crestSnap ? `<span class="absolute -top-1.5 -left-1.5 w-5 h-5 rounded-lg border flex items-center justify-center text-[10px]" style="background:${getDecorationVisualStyle(crestSnap)}; border-color:${crestSnap.primaryColor || '#e6c875'};">${escapeHtml(crestSnap.sticker || '👑')}</span>` : ''}
+          </div>
+          <div class="min-w-0">
+            <div class="text-xs font-royal font-black text-white flex items-center gap-1 flex-wrap">
+              <span>${escapeHtml(u?.username || 'Гражданин')}</span>
+              ${nameSnap ? `<span class="px-1.5 py-0.5 rounded text-[9px] border" style="background:${nameSnap.primaryColor}25;border-color:${nameSnap.primaryColor};color:${nameSnap.primaryColor};">${escapeHtml(nameSnap.sticker || '💎')} ${escapeHtml(nameSnap.title || '')}</span>` : ''}
+            </div>
+            <div class="text-[10px] opacity-80" style="color:${theme.previewAccent};">Баланс: ${Core?.formatBaity ? Core.formatBaity(u?.balance || 0) : '0 ฿'}</div>
+          </div>
+        </div>
+        <span class="px-2.5 py-1 rounded-xl font-royal font-black text-[10px] uppercase text-black shadow" style="background:${theme.previewAccent};">Кнопка</span>
+      </div>
+    </div>
+  `;
+}
+
 function renderSettingsDeviceTab(dp) {
   const box = document.getElementById('settingsDevicePrefsContainer');
   if (!box) return;
+  const u = getActiveUser();
   const isMob = activeDeviceEditorMode === 'mobile';
   const curActiveDevice = isCurrentlyMobileLayout() ? '📱 Телефон / Phone Shell' : '🖥️ Компьютер (Desktop)';
   const d = dp.desktop;
   const m = dp.mobile;
+  const cur = isMob ? m : d;
+  const bucketKey = isMob ? 'mobile' : 'desktop';
+
+  const normalizeThemeKey = (t) => {
+    if (t === 'emerald') return 'emerald_gold';
+    if (t === 'gold') return 'imperial_gold';
+    if (t === 'obsidian') return 'royal_obsidian';
+    if (t === 'cyber' || t === 'cyber_neon' || t === 'midnight_gold') return 'cyber_jade';
+    return SITE_THEMES[t] ? t : 'emerald_gold';
+  };
+  const activeThemeKey = normalizeThemeKey(cur.accentTheme);
 
   box.innerHTML = `
     <div class="p-3 rounded-2xl bg-bank-darkest border border-emerald-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
       <div>
         <span class="text-emerald-400">Текущий активный режим:</span> <b class="text-bank-gold">${curActiveDevice}</b>
-        <div class="text-[10px] text-emerald-300/75 mt-0.5">Настройки ПК и телефона сохраняются полностью независимо друг от друга.</div>
+        <div class="text-[10px] text-emerald-300/75 mt-0.5">Настройки ПК и телефона полностью независимы и применяются автоматически.</div>
       </div>
       <button type="button" onclick="togglePhoneShellMode()" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-surface hover:bg-bank-card border border-bank-gold/60 text-bank-gold font-royal font-bold text-[10px] uppercase">
         📱 Переключить Phone Shell
@@ -1496,10 +1652,31 @@ function renderSettingsDeviceTab(dp) {
       </button>
     </div>
 
+    ${renderPersonalizationLivePreviewHtml(u, { ...cur, accentTheme: activeThemeKey }, isMob)}
+
+    <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-gold/40 space-y-2.5">
+      <div class="text-xs font-royal font-bold text-bank-gold">🎨 Цветовая тема (${isMob ? 'для Телефона' : 'для Компьютера'})</div>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        ${Object.values(SITE_THEMES).map(t => {
+          const isSel = activeThemeKey === t.key;
+          return `
+            <button type="button" onclick="saveDevicePrefSetting('${bucketKey}', 'accentTheme', '${t.key}')" class="p-2.5 rounded-2xl border-2 text-left transition-all ${isSel ? 'ring-2 ring-bank-gold shadow-lg scale-[1.01]' : 'opacity-85 hover:opacity-100'}" style="background:${t.previewBg}; border-color:${isSel ? t.previewAccent : t.previewAccent + '44'};">
+              <div class="flex items-center gap-1.5 mb-1.5">
+                <span class="w-4 h-4 rounded-full border border-white/30" style="background:${t.previewSurface};"></span>
+                <span class="w-4 h-4 rounded-full border border-white/30" style="background:${t.previewAccent};"></span>
+                ${isSel ? '<span class="ml-auto text-[9px] font-black uppercase" style="color:' + t.previewAccent + ';">✓</span>' : ''}
+              </div>
+              <div class="text-[11px] font-royal font-bold text-white leading-tight">${escapeHtml(t.label)}</div>
+            </button>
+          `;
+        }).join('')}
+      </div>
+    </div>
+
     ${!isMob ? `
-      <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-gold/40 space-y-3">
-        <div class="text-xs font-royal font-bold text-bank-gold">Параметры компьютерной версии (не влияют на телефон)</div>
-        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+      <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-border space-y-3">
+        <div class="text-xs font-royal font-bold text-bank-gold">🖥️ Параметры компьютерной версии</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
           <div>
             <label class="text-[10px] text-emerald-400 uppercase block mb-1">Ширина интерфейса</label>
             <select onchange="saveDevicePrefSetting('desktop', 'containerWidth', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
@@ -1509,74 +1686,56 @@ function renderSettingsDeviceTab(dp) {
             </select>
           </div>
           <div>
-            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Плотность карточек и блоков</label>
+            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Плотность карточек</label>
             <select onchange="saveDevicePrefSetting('desktop', 'cardDensity', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
-              <option value="compact" ${d.cardDensity === 'compact' ? 'selected' : ''}>Компактная</option>
+              <option value="compact" ${d.cardDensity === 'compact' ? 'selected' : ''}>Компактные карточки</option>
               <option value="normal" ${d.cardDensity === 'normal' ? 'selected' : ''}>Сбалансированная</option>
               <option value="spacious" ${d.cardDensity === 'spacious' ? 'selected' : ''}>Просторная</option>
             </select>
           </div>
           <div>
-            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Масштаб элементов</label>
+            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Масштаб интерфейса</label>
             <select onchange="saveDevicePrefSetting('desktop', 'uiScale', Number(this.value))" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
-              <option value="90" ${d.uiScale === 90 ? 'selected' : ''}>90% (Больше данных на экране)</option>
-              <option value="100" ${d.uiScale === 100 ? 'selected' : ''}>100% (Стандарт)</option>
-              <option value="110" ${d.uiScale === 110 ? 'selected' : ''}>110% (Крупный шрифт)</option>
-            </select>
-          </div>
-          <div>
-            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Цветовой акцент (ПК)</label>
-            <select onchange="saveDevicePrefSetting('desktop', 'accentTheme', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
-              <option value="emerald" ${d.accentTheme === 'emerald' ? 'selected' : ''}>Классический Изумруд</option>
-              <option value="gold" ${d.accentTheme === 'gold' ? 'selected' : ''}>Императорское Золото</option>
-              <option value="obsidian" ${d.accentTheme === 'obsidian' ? 'selected' : ''}>Глубокий Обсидиан</option>
-              <option value="cyber" ${d.accentTheme === 'cyber' ? 'selected' : ''}>Кибер-Нефрит</option>
+              <option value="90" ${Number(d.uiScale) === 90 ? 'selected' : ''}>90% (Компактный)</option>
+              <option value="100" ${Number(d.uiScale || 100) === 100 ? 'selected' : ''}>100% (Стандарт)</option>
+              <option value="110" ${Number(d.uiScale) === 110 ? 'selected' : ''}>110% (Крупный)</option>
             </select>
           </div>
         </div>
       </div>
     ` : `
-      <div class="p-4 rounded-2xl bg-bank-darkest border border-sky-400/50 space-y-3">
-        <div class="text-xs font-royal font-bold text-sky-300">Параметры мобильной версии и Phone Shell (не влияют на ПК)</div>
+      <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-border space-y-3">
+        <div class="text-xs font-royal font-bold text-bank-gold">📱 Параметры мобильной версии</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
           <div>
             <label class="text-[10px] text-emerald-400 uppercase block mb-1">Размер карточек</label>
             <select onchange="saveDevicePrefSetting('mobile', 'cardSize', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
               <option value="compact" ${m.cardSize === 'compact' ? 'selected' : ''}>Компактные карточки</option>
               <option value="normal" ${m.cardSize === 'normal' ? 'selected' : ''}>Стандартные</option>
-              <option value="large" ${m.cardSize === 'large' ? 'selected' : ''}>Крупные (удобно одной рукой)</option>
+              <option value="large" ${m.cardSize === 'large' ? 'selected' : ''}>Крупные</option>
             </select>
           </div>
           <div>
-            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Компактность блоков</label>
+            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Расстояние между элементами</label>
             <select onchange="saveDevicePrefSetting('mobile', 'blockDensity', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
-              <option value="compact" ${m.blockDensity === 'compact' ? 'selected' : ''}>Максимально компактно</option>
-              <option value="normal" ${m.blockDensity === 'normal' ? 'selected' : ''}>Стандартно</option>
-              <option value="spacious" ${m.blockDensity === 'spacious' ? 'selected' : ''}>Свободные отступы</option>
+              <option value="compact" ${m.blockDensity === 'compact' ? 'selected' : ''}>Плотное</option>
+              <option value="normal" ${m.blockDensity === 'normal' ? 'selected' : ''}>Стандартное</option>
+              <option value="spacious" ${m.blockDensity === 'spacious' ? 'selected' : ''}>Свободное</option>
             </select>
           </div>
           <div>
             <label class="text-[10px] text-emerald-400 uppercase block mb-1">Масштаб на телефоне</label>
             <select onchange="saveDevicePrefSetting('mobile', 'uiScale', Number(this.value))" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
-              <option value="90" ${m.uiScale === 90 ? 'selected' : ''}>90% (Компактный текст)</option>
-              <option value="100" ${m.uiScale === 100 ? 'selected' : ''}>100% (Стандарт)</option>
-              <option value="110" ${m.uiScale === 110 ? 'selected' : ''}>110% (Увеличенный)</option>
+              <option value="90" ${Number(m.uiScale) === 90 ? 'selected' : ''}>90% (Компактный)</option>
+              <option value="100" ${Number(m.uiScale || 100) === 100 ? 'selected' : ''}>100% (Стандарт)</option>
+              <option value="110" ${Number(m.uiScale) === 110 ? 'selected' : ''}>110% (Крупный)</option>
             </select>
           </div>
           <div>
-            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Стиль нижней навигации</label>
+            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Нижняя навигация</label>
             <select onchange="saveDevicePrefSetting('mobile', 'navStyle', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
-              <option value="compact" ${m.navStyle === 'compact' ? 'selected' : ''}>Компактная панель</option>
-              <option value="labels" ${m.navStyle === 'labels' ? 'selected' : ''}>Крупные кнопки с подписями</option>
-            </select>
-          </div>
-          <div class="sm:col-span-2">
-            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Цветовой акцент (Телефон)</label>
-            <select onchange="saveDevicePrefSetting('mobile', 'accentTheme', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
-              <option value="emerald" ${m.accentTheme === 'emerald' ? 'selected' : ''}>Классический Изумруд</option>
-              <option value="gold" ${m.accentTheme === 'gold' ? 'selected' : ''}>Императорское Золото</option>
-              <option value="obsidian" ${m.accentTheme === 'obsidian' ? 'selected' : ''}>Глубокий Обсидиан</option>
-              <option value="cyber" ${m.accentTheme === 'cyber' ? 'selected' : ''}>Кибер-Нефрит</option>
+              <option value="compact" ${m.navStyle === 'compact' ? 'selected' : ''}>Компактная (только иконки)</option>
+              <option value="full" ${m.navStyle === 'full' ? 'selected' : ''}>Полная (иконки + подписи)</option>
             </select>
           </div>
         </div>
@@ -1594,10 +1753,12 @@ export async function saveDevicePrefSetting(deviceType, key, value) {
 
   localStorage.setItem('mb_device_prefs_v1', JSON.stringify(cur));
   if (u) {
+    u.devicePrefs = cur;
     await Core.db.ref(`bankData/users/${normalizeLogin(u.username)}/devicePrefs`).set(cleanFirebaseObject(cur));
   }
   applyActiveDevicePrefsToDOM();
-  Core.showToast(`Настройки для ${bucket === 'mobile' ? 'телефона' : 'компьютера'} сохранены!`, 'success');
+  renderSettingsDeviceTab(cur);
+  Core.showToast(`Настройки для ${bucket === 'mobile' ? 'телефона' : 'компьютера'} применены и сохранены!`, 'success');
 }
 
 export function applyActiveDevicePrefsToDOM() {
@@ -1611,18 +1772,123 @@ export function applyActiveDevicePrefsToDOM() {
   const toRemove = Array.from(body.classList).filter(c => c.startsWith('mb-dp-'));
   toRemove.forEach(c => body.classList.remove(c));
 
+  const rawTheme = active.accentTheme || 'emerald_gold';
+  const themeKey = rawTheme === 'emerald' ? 'emerald_gold'
+    : (rawTheme === 'gold' ? 'imperial_gold'
+    : (rawTheme === 'obsidian' ? 'royal_obsidian'
+    : (rawTheme === 'cyber' || rawTheme === 'cyber_neon' || rawTheme === 'midnight_gold' ? 'cyber_jade'
+    : (SITE_THEMES[rawTheme] ? rawTheme : 'emerald_gold'))));
+
+  body.dataset.mbTheme = themeKey;
+  document.documentElement.dataset.mbTheme = themeKey;
+
   body.classList.add(mobile ? 'mb-dp-mode-mobile' : 'mb-dp-mode-desktop');
-  body.classList.add(`mb-dp-accent-${active.accentTheme || 'emerald'}`);
-  body.classList.add(`mb-dp-scale-${active.uiScale || 100}`);
+  body.classList.add(`mb-dp-theme-${themeKey}`);
+  body.classList.add(`mb-dp-scale-${Number(active.uiScale || 100)}`);
 
   if (mobile) {
     body.classList.add(`mb-dp-mob-cards-${active.cardSize || 'compact'}`);
     body.classList.add(`mb-dp-mob-density-${active.blockDensity || 'compact'}`);
-    body.classList.add(`mb-dp-mob-nav-${active.navStyle || 'compact'}`);
+    body.classList.add(`mb-dp-mob-nav-${active.navStyle || 'full'}`);
   } else {
     body.classList.add(`mb-dp-desk-width-${active.containerWidth || 'normal'}`);
     body.classList.add(`mb-dp-desk-density-${active.cardDensity || 'normal'}`);
   }
+}
+
+// -------------------------------------------------------------------------
+// 8.5. АДМИНИСТРАТИВНЫЙ РЕДАКТОР ТОЛЩИНЫ И СТИЛЯ РАМОК АВАТАРА
+// -------------------------------------------------------------------------
+export function initAdminFrameEditorUI() {
+  const sel = document.getElementById('frameEdTargetSelect');
+  if (!sel) return;
+  if (sel.options.length === 0) {
+    const opts = [{ id: 'default', name: 'Стандартная рамка (По умолчанию)' }, ...PRIVILEGE_FRAMES_CATALOG];
+    sel.innerHTML = opts.map(f => `<option value="${escapeHtml(f.id)}">${escapeHtml(f.name || f.id)}</option>`).join('');
+  }
+  loadAdminFrameStyleIntoEditor(sel.value || 'default');
+}
+
+export function loadAdminFrameStyleIntoEditor(frameId) {
+  const saved = Core?.appData?.settings?.frameStyles?.[frameId];
+  const cfg = normalizeFrameStyleConfig(saved);
+  const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
+  setVal('frameEdThickness', cfg.thicknessPx);
+  setVal('frameEdRadius', cfg.radiusPx);
+  setVal('frameEdStrokeColor', cfg.strokeColor);
+  setVal('frameEdGlow', cfg.glowIntensity);
+  setVal('frameEdDecor', cfg.accentDecor);
+  updateFrameEditorLivePreview();
+}
+
+export function updateFrameEditorLivePreview() {
+  const box = document.getElementById('frameEdLivePreviewBox');
+  if (!box) return;
+  const cfg = normalizeFrameStyleConfig({
+    thicknessPx: document.getElementById('frameEdThickness')?.value,
+    radiusPx: document.getElementById('frameEdRadius')?.value,
+    strokeColor: document.getElementById('frameEdStrokeColor')?.value,
+    glowIntensity: document.getElementById('frameEdGlow')?.value,
+    accentDecor: document.getElementById('frameEdDecor')?.value
+  });
+  const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
+  setTxt('frameEdThicknessVal', `${cfg.thicknessPx}px`);
+  setTxt('frameEdRadiusVal', `${cfg.radiusPx}px`);
+  setTxt('frameEdGlowVal', `${cfg.glowIntensity}px`);
+
+  const styleStr = buildFrameInlineStyle(cfg);
+  const u = getActiveUser();
+  const avHtml = u?.avatarUrl
+    ? `<img src="${escapeHtml(u.avatarUrl)}" class="w-full h-full object-cover">`
+    : `<i class="fa-solid fa-user-astronaut text-2xl text-bank-gold"></i>`;
+
+  box.innerHTML = `
+    <div class="flex items-center justify-center gap-5 p-4 rounded-2xl bg-bank-darkest border border-bank-border">
+      <div class="relative">
+        <div class="w-16 h-16 overflow-hidden bg-black flex items-center justify-center transition-all" style="${styleStr}">${avHtml}</div>
+        ${cfg.accentDecor === 'corners' ? `<span class="absolute -top-1.5 -right-1.5 text-xs" style="color:${cfg.strokeColor};">✦</span><span class="absolute -bottom-1.5 -left-1.5 text-xs" style="color:${cfg.strokeColor};">✦</span>` : ''}
+      </div>
+      <div class="relative">
+        <div class="w-12 h-12 overflow-hidden bg-black flex items-center justify-center transition-all" style="${styleStr}">${avHtml}</div>
+        <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-bank-gold text-black border border-black flex items-center justify-center text-[10px]">💎</span>
+      </div>
+      <div class="text-[11px] text-emerald-200 space-y-0.5">
+        <div>Толщина: <b class="text-bank-gold">${cfg.thicknessPx}px</b></div>
+        <div>Закругление: <b class="text-bank-gold">${cfg.radiusPx}px</b></div>
+        <div>Свечение: <b class="text-bank-gold">${cfg.glowIntensity}px</b></div>
+      </div>
+    </div>
+  `;
+}
+
+export async function saveAdminFrameConfig(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  if (!Core || !Core.guardAdminAction()) return;
+  const frameId = document.getElementById('frameEdTargetSelect')?.value || 'default';
+  const cfg = normalizeFrameStyleConfig({
+    thicknessPx: document.getElementById('frameEdThickness')?.value,
+    radiusPx: document.getElementById('frameEdRadius')?.value,
+    strokeColor: document.getElementById('frameEdStrokeColor')?.value,
+    glowIntensity: document.getElementById('frameEdGlow')?.value,
+    accentDecor: document.getElementById('frameEdDecor')?.value
+  });
+  await Core.db.ref(`bankData/settings/frameStyles/${frameId}`).set(cleanFirebaseObject(cfg));
+  if (!Core.appData.settings) Core.appData.settings = {};
+  if (!Core.appData.settings.frameStyles) Core.appData.settings.frameStyles = {};
+  Core.appData.settings.frameStyles[frameId] = cfg;
+  Core.addSecurityLog?.('Настройка рамки аватара', `Рамка ${frameId}: ${cfg.thicknessPx}px, радиус ${cfg.radiusPx}px, цвет ${cfg.strokeColor}`);
+  Core.showToast(`Стиль рамки «${frameId}» сохранён (${cfg.thicknessPx}px)!`, 'success');
+  Core.requestRender();
+}
+
+export async function resetAdminFrameConfig() {
+  if (!Core || !Core.guardAdminAction()) return;
+  const frameId = document.getElementById('frameEdTargetSelect')?.value || 'default';
+  await Core.db.ref(`bankData/settings/frameStyles/${frameId}`).remove();
+  if (Core.appData.settings?.frameStyles) delete Core.appData.settings.frameStyles[frameId];
+  loadAdminFrameStyleIntoEditor(frameId);
+  Core.showToast(`Стиль рамки «${frameId}» сброшен к стандартному.`, 'info');
+  Core.requestRender();
 }
 
 let resizeTimer = null;
