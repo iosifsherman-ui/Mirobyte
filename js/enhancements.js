@@ -19,6 +19,9 @@ import {
   DECORATION_SLOTS,
   DECORATION_STICKERS,
   DECORATION_PALETTE,
+  DECORATION_POSITIONS,
+  normalizeDecorationPosition,
+  getDecorationPositionStyle,
   SITE_THEMES,
   DEFAULT_FRAME_STYLE_CONFIG,
   normalizeFrameStyleConfig,
@@ -187,8 +190,10 @@ export function setMarketSortOrder(order) {
   });
 
   const sub = Core.state.currentMarketSubTab;
-  if (sub === 'privileges') Core.renderPrivilegeShop();
-  else if (sub === 'art') Core.renderLuxuryArtShop();
+  if (sub === 'privileges') {
+    Core.renderPrivilegeShop();
+    renderJewelryShop();
+  } else if (sub === 'art') Core.renderLuxuryArtShop();
   else if (sub === 'jewelry') renderJewelryShop();
   else if (sub === 'garage') Core.renderLuxuryGarageShop();
   else if (sub === 'exchange') Core.renderExchangeAssetsList?.();
@@ -198,6 +203,24 @@ export function setMarketSortOrder(order) {
     if (Core.state.currentAuctionSubMode === 'direct') Core.renderMarketListings();
     else Core.renderP2PAuctionsView();
   }
+}
+
+export function switchCustomizationSubTab(subKey) {
+  if (!Core) return;
+  const valid = ['frames', 'titles', 'cards', 'jewelry'].includes(subKey) ? subKey : 'frames';
+  Core.state.currentCustomizationSubTab = valid;
+  ['frames', 'titles', 'cards', 'jewelry'].forEach(k => {
+    const panel = document.getElementById(`custSubPanel-${k}`);
+    const btn = document.getElementById(`custSubBtn-${k}`);
+    if (panel) panel.classList.toggle('hidden', k !== valid);
+    if (btn) {
+      btn.className = k === valid
+        ? 'tap-btn px-3 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-md transition-all whitespace-nowrap flex items-center gap-1.5'
+        : 'tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap flex items-center gap-1.5';
+    }
+  });
+  if (valid === 'jewelry') renderJewelryShop();
+  else Core.renderPrivilegeShop();
 }
 
 export function setGarageClassFilter(cls) {
@@ -433,6 +456,36 @@ export function isDecorationInstanceEquipped(userObj, instanceId) {
   return false;
 }
 
+function buildActiveDecorationsState(u) {
+  const cur = u?.activeDecorations || {};
+  return {
+    avatar_badge: cur.avatar_badge || null,
+    avatar_crest: cur.avatar_crest || cur.avatar_frame || null,
+    avatar_frame: cur.avatar_frame || null,
+    name_tag: cur.name_tag || null,
+    showcase: Array.isArray(cur.showcase) ? [...cur.showcase] : [],
+    positions: (cur.positions && typeof cur.positions === 'object') ? { ...cur.positions } : {}
+  };
+}
+
+function getEffectiveDecorationPosition(userObj, inst) {
+  if (!inst) return 'top-right';
+  const savedPos = userObj?.activeDecorations?.positions?.[inst.instanceId];
+  const snap = inst.snapshot || {};
+  const liveDec = getDecorationById(inst.catalogId || snap.id);
+  const rawPos = savedPos || snap.stickerPosition || liveDec?.stickerPosition;
+  return normalizeDecorationPosition(rawPos, inst.slot || snap.slot || 'avatar_badge');
+}
+
+function renderDecorationIconInnerHtml(snap, sizePx = 22) {
+  const liveDec = snap?.id ? getDecorationById(snap.id) : null;
+  const imgUrl = (liveDec && liveDec.imageUrl) || snap?.imageUrl || '';
+  if (imgUrl && !imgUrl.startsWith('data:image/svg+xml')) {
+    return `<img src="${escapeHtml(sanitizeImageUrl(imgUrl, ''))}" alt="${escapeHtml(snap?.title || '')}" style="width:${sizePx}px;height:${sizePx}px;" class="object-contain rounded-lg pointer-events-none">`;
+  }
+  return `<span style="font-size:${Math.max(11, Math.round(sizePx * 0.72))}px;line-height:1;">${escapeHtml(snap?.sticker || liveDec?.sticker || '💎')}</span>`;
+}
+
 export async function toggleEquipDecoration(instanceId) {
   if (!Core || Core.guardDemoReadOnly() || !Core.state.currentUser) return;
   const u = Core.findUser(Core.state.currentUser);
@@ -442,13 +495,9 @@ export async function toggleEquipDecoration(instanceId) {
   if (!inst) return Core.showToast('Украшение не найдено в вашей коллекции!', 'error');
   if (inst.lockedInAuctionId) return Core.showToast('Украшение выставлено на аукцион и временно заблокировано!', 'error');
 
-  const slot = DECORATION_SLOTS[inst.slot || inst.snapshot?.slot] ? (inst.slot || inst.snapshot?.slot) : 'avatar_badge';
-  const active = cleanFirebaseObject({
-    avatar_badge: u.activeDecorations?.avatar_badge || null,
-    avatar_frame: u.activeDecorations?.avatar_frame || null,
-    name_tag: u.activeDecorations?.name_tag || null,
-    showcase: Array.isArray(u.activeDecorations?.showcase) ? [...u.activeDecorations.showcase] : []
-  });
+  const rawSlot = inst.slot || inst.snapshot?.slot || 'avatar_badge';
+  const slot = rawSlot === 'avatar_frame' ? 'avatar_crest' : (DECORATION_SLOTS[rawSlot] ? rawSlot : 'avatar_badge');
+  const active = buildActiveDecorationsState(u);
 
   let msg = '';
   if (slot === 'showcase') {
@@ -466,47 +515,94 @@ export async function toggleEquipDecoration(instanceId) {
   } else {
     if (active[slot] === instanceId) {
       active[slot] = null;
+      if (slot === 'avatar_crest') active.avatar_frame = null;
       msg = `Украшение «${inst.snapshot?.title || 'Украшение'}» снято.`;
     } else {
       const replaced = !!active[slot];
       active[slot] = instanceId;
+      if (slot === 'avatar_crest') active.avatar_frame = null;
+      if (!active.positions[instanceId]) {
+        active.positions[instanceId] = getEffectiveDecorationPosition(u, inst);
+      }
       msg = replaced
-        ? `Украшение «${inst.snapshot?.title || 'Украшение'}» надето (предыдущее в слоте «${DECORATION_SLOTS[slot].label}» снято для совместимости).`
+        ? `Украшение «${inst.snapshot?.title || 'Украшение'}» надето (предыдущее в слоте «${DECORATION_SLOTS[slot]?.label || slot}» снято).`
         : `Украшение «${inst.snapshot?.title || 'Украшение'}» надето!`;
     }
   }
 
+  const cleaned = cleanFirebaseObject(active);
+  u.activeDecorations = cleaned;
+  applyEquippedDecorationsToDashboard(u);
+  if (Core.state.currentRoute === '/settings' || Core.state.currentRoute === '/seting') renderSettingsCustomizationTab(u);
+  if (Core.state.currentMarketSubTab === 'privileges' || Core.state.currentMarketSubTab === 'jewelry') renderJewelryShop();
+
   const uKey = normalizeLogin(u.username);
-  await Core.db.ref(`bankData/users/${uKey}/activeDecorations`).set(cleanFirebaseObject(active));
+  await Core.db.ref(`bankData/users/${uKey}/activeDecorations`).set(cleaned);
   Core.showToast(msg, 'success');
+}
+
+export async function setDecorationPosition(instanceId, pos) {
+  if (!Core || Core.guardDemoReadOnly() || !Core.state.currentUser) return;
+  const u = Core.findUser(Core.state.currentUser);
+  if (!u || !u.ownedDecorations?.[instanceId]) return;
+
+  const validPos = normalizeDecorationPosition(pos, u.ownedDecorations[instanceId].slot || 'avatar_badge');
+  const active = buildActiveDecorationsState(u);
+  active.positions[instanceId] = validPos;
+  const cleaned = cleanFirebaseObject(active);
+  u.activeDecorations = cleaned;
+
+  applyEquippedDecorationsToDashboard(u);
+  if (Core.state.currentRoute === '/settings' || Core.state.currentRoute === '/seting') renderSettingsCustomizationTab(u);
+
+  const uKey = normalizeLogin(u.username);
+  await Core.db.ref(`bankData/users/${uKey}/activeDecorations/positions/${instanceId}`).set(validPos);
+  Core.showToast(`Позиция украшения обновлена: «${DECORATION_POSITIONS[validPos]?.short || validPos}»`, 'success');
+}
+
+export async function saveUserCustomizationProfile() {
+  if (!Core || Core.guardDemoReadOnly() || !Core.state.currentUser) return;
+  const u = Core.findUser(Core.state.currentUser);
+  if (!u) return;
+  const uKey = normalizeLogin(u.username);
+  const active = cleanFirebaseObject(buildActiveDecorationsState(u));
+  const frameId = u.avatarFrame || 'default';
+  await Core.db.ref(`bankData/users/${uKey}`).update({
+    avatarFrame: frameId,
+    activeDecorations: active
+  });
+  applyEquippedDecorationsToDashboard(u);
+  Core.showToast('✨ Кастомизация профиля сохранена и теперь видна всем игрокам!', 'success');
   Core.requestRender();
-  if (Core.state.currentMarketSubTab === 'jewelry') renderJewelryShop();
-  if (Core.state.currentRoute === '/settings' || Core.state.currentRoute === '/seting') renderSettingsPage();
 }
 
 export function applyCustomFrameStyleToElement(el, frameId) {
   if (!el) return;
+  // Сначала сбрасываем любые прошлые инлайн-стили рамки, чтобы при смене рамки старая не «прилипала»
+  el.style.removeProperty('border');
+  el.style.removeProperty('border-width');
+  el.style.removeProperty('border-style');
+  el.style.removeProperty('border-color');
+  el.style.removeProperty('border-radius');
+  el.style.removeProperty('box-shadow');
+
   const customCfg = Core?.appData?.settings?.frameStyles?.[frameId];
   if (customCfg && typeof customCfg === 'object') {
     const cfg = normalizeFrameStyleConfig(customCfg);
-    el.style.borderWidth = `${cfg.thicknessPx}px`;
-    el.style.borderStyle = 'solid';
-    el.style.borderColor = cfg.strokeColor;
-    el.style.borderRadius = `${cfg.radiusPx}px`;
-    const glow = cfg.glowIntensity > 0 ? `0 0 ${cfg.glowIntensity}px ${cfg.strokeColor}bb` : 'none';
-    const ring = cfg.accentDecor === 'double_ring' ? `, 0 0 0 ${cfg.thicknessPx + 3}px ${cfg.strokeColor}55` : '';
-    el.style.boxShadow = `${glow}${ring}`;
-  } else {
-    el.style.borderWidth = '';
-    el.style.borderStyle = '';
-    el.style.borderColor = '';
-    el.style.borderRadius = '';
-    el.style.boxShadow = '';
+    el.style.setProperty('border-width', `${cfg.thicknessPx}px`, 'important');
+    el.style.setProperty('border-style', 'solid', 'important');
+    el.style.setProperty('border-color', cfg.strokeColor, 'important');
+    el.style.setProperty('border-radius', `${cfg.radiusPx}px`, 'important');
+    const glow = cfg.glowIntensity > 0 ? `0 0 ${cfg.glowIntensity}px ${cfg.strokeColor}cc` : 'none';
+    const ring = cfg.accentDecor === 'double_ring'
+      ? `, 0 0 0 ${cfg.thicknessPx + 3}px ${cfg.strokeColor}66`
+      : (cfg.accentDecor === 'royal_shimmer' ? `, inset 0 0 ${Math.max(8, Math.round(cfg.glowIntensity * 0.6))}px ${cfg.strokeColor}88` : '');
+    el.style.setProperty('box-shadow', `${glow}${ring}`, 'important');
   }
 }
 
 export function getEquippedDecorationsResolved(userObj) {
-  const res = { avatar_badge: null, avatar_crest: null, avatar_frame: null, name_tag: null, showcase: [] };
+  const res = { avatar_badge: null, avatar_crest: null, avatar_frame: null, name_tag: null, showcase: [], allPositioned: [] };
   if (!userObj || !userObj.activeDecorations || !userObj.ownedDecorations) return res;
   const a = userObj.activeDecorations;
   ['avatar_badge', 'avatar_crest', 'avatar_frame', 'name_tag'].forEach(slot => {
@@ -521,7 +617,47 @@ export function getEquippedDecorationsResolved(userObj) {
       .map(id => userObj.ownedDecorations[id])
       .filter(inst => inst && !inst.lockedInAuctionId);
   }
+  const seen = new Set();
+  [res.avatar_crest, res.avatar_badge, ...res.showcase.slice(0, 2)].forEach(inst => {
+    if (!inst || seen.has(inst.instanceId)) return;
+    seen.add(inst.instanceId);
+    res.allPositioned.push({
+      inst,
+      pos: getEffectiveDecorationPosition(userObj, inst)
+    });
+  });
   return res;
+}
+
+function renderAvatarDecorOverlays(wrapperEl, userObj, opts = {}) {
+  if (!wrapperEl || !userObj) return;
+  const layerClass = opts.layerClass || 'mb-avatar-decor-overlay';
+  wrapperEl.querySelectorAll(`.${layerClass}`).forEach(n => n.remove());
+
+  const eq = getEquippedDecorationsResolved(userObj);
+  const compact = !!opts.compact;
+
+  eq.allPositioned.forEach(({ inst, pos }) => {
+    const snap = inst.snapshot || {};
+    const styleObj = getDecorationVisualStyle(snap);
+    const posCss = getDecorationPositionStyle(pos);
+    const isBg = pos === 'behind_avatar' || pos === 'center';
+
+    const node = document.createElement('span');
+    node.className = `${layerClass} absolute pointer-events-none flex items-center justify-center transition-all`;
+    node.title = snap.title || 'Украшение';
+
+    if (isBg) {
+      const bgSize = compact ? 74 : 96;
+      node.style.cssText = `${posCss} width:${bgSize}px; height:${bgSize}px; border-radius:9999px; background:radial-gradient(circle, ${styleObj.c1}55 0%, ${styleObj.c2}22 55%, transparent 75%); box-shadow:0 0 24px ${styleObj.c1}55;`;
+      node.innerHTML = `<span class="opacity-45 select-none">${renderDecorationIconInnerHtml(snap, compact ? 38 : 52)}</span>`;
+    } else {
+      const sz = compact ? 24 : 28;
+      node.style.cssText = `${posCss} width:${sz}px; height:${sz}px; border-radius:10px; background:${styleObj.bg}; border:1.5px solid ${styleObj.c1}; box-shadow:0 0 12px ${styleObj.c1}aa;`;
+      node.innerHTML = renderDecorationIconInnerHtml(snap, compact ? 16 : 20);
+    }
+    wrapperEl.appendChild(node);
+  });
 }
 
 export function applyEquippedDecorationsToDashboard(u) {
@@ -530,32 +666,31 @@ export function applyEquippedDecorationsToDashboard(u) {
 
   const avCont = document.getElementById('cardAvatarContainer');
   if (avCont) {
+    avCont.style.position = 'relative';
+    avCont.style.zIndex = '10';
     applyCustomFrameStyleToElement(avCont, u.avatarFrame || 'default');
   }
 
   const cornerEl = document.getElementById('cardAvatarCornerEmoji');
-  if (cornerEl && eq.avatar_badge) {
-    const snap = eq.avatar_badge.snapshot || {};
-    cornerEl.innerText = snap.sticker || '💎';
-    cornerEl.style.borderColor = snap.primaryColor || '#e6c875';
-    cornerEl.style.background = getDecorationVisualStyle(snap);
-    cornerEl.classList.remove('hidden');
+  if (cornerEl) {
+    if (eq.avatar_badge) {
+      const snap = eq.avatar_badge.snapshot || {};
+      const styleObj = getDecorationVisualStyle(snap);
+      cornerEl.innerHTML = renderDecorationIconInnerHtml(snap, 16);
+      cornerEl.style.borderColor = styleObj.c1;
+      cornerEl.style.background = styleObj.bg;
+      cornerEl.classList.remove('hidden');
+    } else {
+      cornerEl.style.background = '';
+      cornerEl.style.borderColor = '';
+    }
   }
 
   const avWrap = document.getElementById('cardAvatarWrapper');
   const existingCrest = document.getElementById('cardAvatarDecoCrest');
   if (existingCrest) existingCrest.remove();
-  const crestObj = eq.avatar_crest || eq.avatar_frame;
-  if (avWrap && crestObj) {
-    const snap = crestObj.snapshot || {};
-    const crest = document.createElement('span');
-    crest.id = 'cardAvatarDecoCrest';
-    crest.className = 'absolute -top-2 -left-2 z-20 w-6 h-6 rounded-xl border flex items-center justify-center text-xs shadow-lg pointer-events-none';
-    crest.style.background = getDecorationVisualStyle(snap);
-    crest.style.borderColor = snap.primaryColor || '#e6c875';
-    crest.style.boxShadow = `0 0 10px ${snap.primaryColor || '#e6c875'}99`;
-    crest.textContent = snap.sticker || '👑';
-    avWrap.appendChild(crest);
+  if (avWrap) {
+    renderAvatarDecorOverlays(avWrap, u, { compact: true, layerClass: 'mb-dash-decor-overlay' });
   }
 
   const holderEl = document.getElementById('cardHolderText');
@@ -563,12 +698,13 @@ export function applyEquippedDecorationsToDashboard(u) {
   if (existingTag) existingTag.remove();
   if (holderEl && eq.name_tag) {
     const snap = eq.name_tag.snapshot || {};
+    const styleObj = getDecorationVisualStyle(snap);
     const badge = document.createElement('span');
     badge.id = 'cardNameDecoBadge';
     badge.className = 'inline-flex items-center gap-1 ml-1.5 px-1.5 py-0.5 rounded-lg text-[9px] font-royal font-bold align-middle border';
-    badge.style.background = `${snap.primaryColor || '#e6c875'}22`;
-    badge.style.borderColor = snap.primaryColor || '#e6c875';
-    badge.style.color = snap.primaryColor || '#e6c875';
+    badge.style.background = `${styleObj.c1}22`;
+    badge.style.borderColor = styleObj.c1;
+    badge.style.color = styleObj.c1;
     badge.textContent = `${snap.sticker || '💎'} ${snap.title || ''}`.trim();
     holderEl.insertAdjacentElement('afterend', badge);
   }
@@ -1061,46 +1197,71 @@ const ADMIN_CATEGORIES = [
   { key: 'users',         icon: 'fa-users',           label: '2. Пользователи',         keywords: 'пользователи счета балансы поиск фильтры начисление списание аккаунты статусы' },
   { key: 'economy',       icon: 'fa-coins',           label: '3. Экономика',            keywords: 'экономика налоги биржа кредиты валюта резерв промыслы бизнесы' },
   { key: 'market',        icon: 'fa-store',           label: '4. Рынок',                keywords: 'рынок цены магазин ивенты аукцион товары картины авто' },
-  { key: 'decorations',   icon: 'fa-gem',             label: '5. Редактор украшений',   keywords: 'украшения редактор стикеры цвета временные акции аксессуары' },
-  { key: 'design',        icon: 'fa-palette',         label: '6. Дизайн и карты',       keywords: 'дизайн карты купюры герб иконка темы рамки персонализация' },
-  { key: 'moderation',    icon: 'fa-gavel',           label: '7. Модерация',            keywords: 'модерация предупреждения штрафы блокировки санкции депеши перехват' },
-  { key: 'security',      icon: 'fa-shield-halved',   label: '8. Безопасность',         keywords: 'безопасность логи журнал транзакции права администратор владелец' },
-  { key: 'bank_settings', icon: 'fa-sliders',         label: '9. Настройки банка',      keywords: 'настройки полигон казино глобальные параметры резерв эмиссия' }
+  { key: 'customization', icon: 'fa-wand-magic-sparkles', label: '5. Кастомизация',     keywords: 'кастомизация рамки украшения дизайн карты купюры герб иконка темы стикеры цены косметики' },
+  { key: 'moderation',    icon: 'fa-gavel',           label: '6. Модерация',            keywords: 'модерация предупреждения штрафы блокировки санкции депеши перехват' },
+  { key: 'security',      icon: 'fa-shield-halved',   label: '7. Безопасность',         keywords: 'безопасность логи журнал транзакции права администратор владелец' },
+  { key: 'bank_settings', icon: 'fa-sliders',         label: '8. Настройки банка',      keywords: 'настройки полигон казино глобальные параметры резерв эмиссия' }
 ];
 
-// Карта принадлежности существующих блоков админки к 9 логическим категориям
+const ADMIN_CUSTOMIZATION_SUB_MAP = {
+  frames:      ['adminBlock-frameEditor'],
+  decorations: ['adminCatBlock-decorations'],
+  cards:       ['adminBlock-cardDesigns'],
+  vip:         ['adminBlock-emblemIcon'],
+  prices:      ['adminBlock-shopPrices']
+};
+
 const ADMIN_BLOCK_MAP = {
   overview:      ['adminCatBlock-overview'],
   users:         ['adminBlock-treasury', 'adminBlock-usersList'],
   economy:       ['adminBlock-economySettings', 'adminBlock-businessCatalog', 'adminBlock-topMagnates'],
   market:        ['adminBlock-shopPrices', 'adminBlock-eventsAuction'],
-  decorations:   ['adminCatBlock-decorations'],
-  design:        ['adminBlock-frameEditor', 'adminBlock-cardDesigns', 'adminBlock-emblemIcon'],
+  customization: ['adminCustomizationSubBar', 'adminBlock-frameEditor', 'adminCatBlock-decorations', 'adminBlock-cardDesigns', 'adminBlock-emblemIcon', 'adminBlock-shopPrices'],
   moderation:    ['adminBlock-superAdminModeration', 'adminBlock-mailIntercept'],
   security:      ['adminBlock-ownerAccess', 'adminBlock-securityLogs', 'adminBlock-liveTx'],
   bank_settings: ['adminBlock-casinoSettings']
 };
 
+export function switchAdminCustomizationSubTab(subKey) {
+  if (!Core) return;
+  const valid = ADMIN_CUSTOMIZATION_SUB_MAP[subKey] ? subKey : 'frames';
+  Core.state.currentAdminCustomSubTab = valid;
+  const allSubBlocks = Object.values(ADMIN_CUSTOMIZATION_SUB_MAP).flat();
+  const activeSet = new Set(ADMIN_CUSTOMIZATION_SUB_MAP[valid]);
+  allSubBlocks.forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', !activeSet.has(id));
+  });
+  Object.keys(ADMIN_CUSTOMIZATION_SUB_MAP).forEach(k => {
+    const btn = document.getElementById(`adminCustSubBtn-${k}`);
+    if (!btn) return;
+    btn.className = k === valid
+      ? 'tap-btn px-3 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-md transition-all whitespace-nowrap'
+      : 'tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 font-royal font-bold text-[10px] sm:text-xs uppercase transition-all whitespace-nowrap';
+  });
+  if (valid === 'frames') initAdminFrameEditorUI();
+  if (valid === 'decorations') initDecorationEditorUI();
+  if (valid === 'cards') Core.renderTreasuryCardDesigns();
+  if (valid === 'prices') Core.populateAdminShopPriceEditor();
+}
+
 export function switchAdminCategory(catKey) {
   if (!Core) return;
-  // Обратная совместимость со старыми ключами
-  const legacyMap = { business: 'economy', casino: 'bank_settings' };
+  const legacyMap = { business: 'economy', casino: 'bank_settings', decorations: 'customization', design: 'customization' };
   const resolved = legacyMap[catKey] || (ADMIN_BLOCK_MAP[catKey] ? catKey : 'overview');
   Core.state.currentAdminSubTab = resolved;
 
-  // Скрыть все старые контейнеры-обёртки? Нет — оставляем их видимыми, управляем блоками внутри!
   ['users', 'economy', 'business', 'casino'].forEach(k => {
     document.getElementById(`adminTabView-${k}`)?.classList.remove('hidden');
   });
 
-  const allBlockIds = Object.values(ADMIN_BLOCK_MAP).flat();
+  const allBlockIds = Array.from(new Set(Object.values(ADMIN_BLOCK_MAP).flat()));
   const activeBlockIds = new Set(ADMIN_BLOCK_MAP[resolved] || []);
   allBlockIds.forEach(id => {
     const el = document.getElementById(id);
     if (el) el.classList.toggle('hidden', !activeBlockIds.has(id));
   });
 
-  // Подсветка кнопок навигации (сайдбар ПК + мобильное меню)
   ADMIN_CATEGORIES.forEach(cat => {
     const active = cat.key === resolved;
     [document.getElementById(`adminNavBtn-${cat.key}`), document.getElementById(`adminMobNavBtn-${cat.key}`)].forEach(btn => {
@@ -1111,18 +1272,18 @@ export function switchAdminCategory(catKey) {
     });
   });
 
-  // Обновляем данные для выбранной категории
   if (resolved === 'overview') renderAdminOverviewDashboard();
   if (resolved === 'users') Core.renderAdminUsersCompactCards();
   if (resolved === 'economy') { Core.renderAdminLoansList(); Core.renderAdminBusinessConfigInputs(); Core.renderAdminTopMagnates(); }
   if (resolved === 'market') Core.populateAdminShopPriceEditor();
-  if (resolved === 'decorations') initDecorationEditorUI();
-  if (resolved === 'design') { initAdminFrameEditorUI(); Core.renderTreasuryCardDesigns(); }
+  if (resolved === 'customization') {
+    const sub = catKey === 'decorations' ? 'decorations' : (catKey === 'design' ? 'frames' : (Core.state.currentAdminCustomSubTab || 'frames'));
+    switchAdminCustomizationSubTab(sub);
+  }
   if (resolved === 'moderation') Core.renderAdminAllMailsView();
   if (resolved === 'security') { Core.renderAdminSecurityLogs(); Core.renderAdminTransactionsTable(); }
   if (resolved === 'bank_settings') Core.populateAdminCasinoForm();
 
-  // Закрыть мобильное меню админки если открыто
   document.getElementById('adminMobileDrawer')?.classList.add('hidden');
 }
 
@@ -1381,31 +1542,89 @@ function renderSettingsCustomizationTab(u) {
   const ownedTitles = Array.isArray(u.ownedTitles) ? u.ownedTitles : [];
   const ownedCards = Array.isArray(u.ownedCards) ? u.ownedCards : [];
   const ownedDecs = getUserOwnedDecorationsList(u);
+  const eq = getEquippedDecorationsResolved(u);
+  const frameClass = getAvatarFrameClass(u.avatarFrame || 'default');
+  const customFrameStyle = Core.appData.settings?.frameStyles?.[u.avatarFrame || 'default']
+    ? buildFrameInlineStyle(Core.appData.settings.frameStyles[u.avatarFrame || 'default'])
+    : '';
+  const avatarInner = u.avatarImage
+    ? `<img src="${escapeHtml(sanitizeImageUrl(u.avatarImage, ''))}" class="w-full h-full object-cover">`
+    : `<i class="fa-solid fa-user-astronaut text-2xl text-bank-gold"></i>`;
+  const ps = normalizeProfileSettings(u.profileSettings);
 
-  // 1. Украшения пользователя
+  // Живой предпросмотр профиля (такой же, как увидят другие игроки)
+  const bgDecorHtml = eq.allPositioned.filter(x => x.pos === 'behind_avatar' || x.pos === 'center').map(({ inst }) => {
+    const s = inst.snapshot || {};
+    const st = getDecorationVisualStyle(s);
+    return `<div class="absolute inset-0 pointer-events-none flex items-center justify-end pr-6 opacity-25 overflow-hidden rounded-2xl" style="background:radial-gradient(circle at 80% 50%, ${st.c1}55, transparent 65%);">${renderDecorationIconInnerHtml(s, 72)}</div>`;
+  }).join('');
+
+  const previewHtml = `
+    <div class="p-4 rounded-2xl bg-bank-darkest border-2 border-bank-gold/50 space-y-3 relative overflow-hidden">
+      ${bgDecorHtml}
+      <div class="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-bank-border/60 pb-2">
+        <span class="text-xs font-royal font-black text-bank-gold flex items-center gap-1.5">
+          <i class="fa-solid fa-eye text-emerald-400"></i> Предпросмотр вашего профиля (как видят другие игроки)
+        </span>
+        <button type="button" onclick="saveUserCustomizationProfile()" class="tap-btn px-3.5 py-1.5 rounded-xl bg-gradient-to-r from-emerald-500 to-bank-gold text-black font-royal font-black text-[10px] uppercase shadow-lg">
+          💾 Сохранить и применить к профилю
+        </button>
+      </div>
+      <div class="relative z-10 flex items-center gap-4 py-2">
+        <div id="settingsCustomPreviewAvatarWrap" class="relative flex-shrink-0 w-16 h-16 sm:w-20 sm:h-20 flex items-center justify-center">
+          <div class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl ${frameClass} overflow-hidden bg-black flex items-center justify-center relative z-10" style="${customFrameStyle}">
+            ${avatarInner}
+          </div>
+        </div>
+        <div class="min-w-0 flex-1 space-y-1">
+          <div class="flex items-center gap-1.5 flex-wrap">
+            <span class="font-royal font-black text-base sm:text-lg text-white truncate">@${escapeHtml(u.username)}</span>
+            ${eq.name_tag ? `<span class="px-2 py-0.5 rounded-lg text-[10px] font-bold border" style="background:${getDecorationVisualStyle(eq.name_tag.snapshot || {}).c1}22;border-color:${getDecorationVisualStyle(eq.name_tag.snapshot || {}).c1};color:${getDecorationVisualStyle(eq.name_tag.snapshot || {}).c1};">${escapeHtml((eq.name_tag.snapshot?.sticker || '💎') + ' ' + (eq.name_tag.snapshot?.title || ''))}</span>` : ''}
+          </div>
+          <div class="text-xs text-bank-gold font-medium">${escapeHtml(u.customStatus || 'Полноправный гражданин')}</div>
+          ${ps.bio ? `<p class="text-[11px] text-emerald-200/85 line-clamp-2">${escapeHtml(ps.bio)}</p>` : ''}
+        </div>
+      </div>
+    </div>
+  `;
+
+  // 1. Украшения пользователя (с выбором позиции!)
+  const posOptionsHtml = (curPos) => Object.values(DECORATION_POSITIONS).map(p =>
+    `<option value="${p.key}" ${p.key === curPos ? 'selected' : ''}>${escapeHtml(p.short)}</option>`
+  ).join('');
+
   const decHtml = ownedDecs.length === 0
-    ? `<div class="text-xs text-emerald-400/70 py-3">У вас пока нет приобретённых украшений. <button type="button" onclick="openMarketDirect('jewelry')" class="text-bank-gold underline ml-1">Перейти в раздел «Украшения»</button></div>`
+    ? `<div class="text-xs text-emerald-400/70 py-3">У вас пока нет приобретённых украшений. <button type="button" onclick="openMarketDirect('jewelry')" class="text-bank-gold underline ml-1">Перейти в раздел «Кастомизация → Украшения»</button></div>`
     : `<div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">${ownedDecs.map(inst => {
         const snap = inst.snapshot || {};
-        const eq = isDecorationInstanceEquipped(u, inst.instanceId);
+        const isEq = isDecorationInstanceEquipped(u, inst.instanceId);
+        const curPos = getEffectiveDecorationPosition(u, inst);
         const rar = DECORATION_RARITIES[snap.rarity] || DECORATION_RARITIES.rare;
         const slotInfo = DECORATION_SLOTS[snap.slot] || DECORATION_SLOTS.avatar_badge;
         const style = getDecorationVisualStyle(snap);
         return `
-          <div class="p-3 rounded-2xl bg-bank-darkest border flex items-center justify-between gap-2.5" style="border-color:${eq ? style.c1 : 'rgba(26,71,53,0.9)'};">
-            <div class="flex items-center gap-2.5 min-w-0">
-              <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg border flex-shrink-0" style="background:${style.bg}; border-color:${style.c1};">${escapeHtml(snap.sticker || '💎')}</div>
-              <div class="min-w-0">
-                <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(snap.title || 'Украшение')}</div>
-                <div class="text-[9px] font-mono" style="color:${rar.color};">${escapeHtml(rar.label)} • ${escapeHtml(slotInfo.label)}</div>
-                <div class="text-[9px] text-emerald-400/80 font-mono">${inst.lockedInAuctionId ? '🔨 На аукционе' : '✓ Навсегда'}</div>
+          <div class="p-3 rounded-2xl bg-bank-darkest border space-y-2" style="border-color:${isEq ? style.c1 : 'rgba(26,71,53,0.9)'};">
+            <div class="flex items-center justify-between gap-2.5">
+              <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg border flex-shrink-0 overflow-hidden" style="background:${style.bg}; border-color:${style.c1};">${renderDecorationIconInnerHtml(snap, 26)}</div>
+                <div class="min-w-0">
+                  <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(snap.title || 'Украшение')}</div>
+                  <div class="text-[9px] font-mono" style="color:${rar.color};">${escapeHtml(rar.label)} • ${escapeHtml(slotInfo.label)}</div>
+                  <div class="text-[9px] text-emerald-400/80 font-mono">${inst.lockedInAuctionId ? '🔨 На аукционе' : '✓ Навсегда'}</div>
+                </div>
+              </div>
+              <div class="flex flex-col gap-1">
+                <button type="button" onclick="toggleEquipDecoration('${escapeJsAttr(inst.instanceId)}')" ${inst.lockedInAuctionId ? 'disabled' : ''} class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase ${isEq ? 'bg-rose-950 text-rose-200 border border-rose-500/40' : 'bg-bank-gold text-black'} disabled:opacity-40">
+                  ${isEq ? 'Снять' : 'Надеть'}
+                </button>
+                ${!inst.lockedInAuctionId ? `<button type="button" onclick="openCreateP2PAuctionModal('decoration|${escapeJsAttr(inst.instanceId)}')" class="px-2 py-0.5 rounded-lg bg-bank-surface border border-bank-gold/40 text-bank-gold text-[9px] font-bold">🔨 Аукцион</button>` : ''}
               </div>
             </div>
-            <div class="flex flex-col gap-1">
-              <button type="button" onclick="toggleEquipDecoration('${escapeJsAttr(inst.instanceId)}')" ${inst.lockedInAuctionId ? 'disabled' : ''} class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase ${eq ? 'bg-rose-950 text-rose-200 border border-rose-500/40' : 'bg-bank-gold text-black'} disabled:opacity-40">
-                ${eq ? 'Снять' : 'Надеть'}
-              </button>
-              ${!inst.lockedInAuctionId ? `<button type="button" onclick="openCreateP2PAuctionModal('decoration|${escapeJsAttr(inst.instanceId)}')" class="px-2 py-0.5 rounded-lg bg-bank-surface border border-bank-gold/40 text-bank-gold text-[9px] font-bold">🔨 Аукцион</button>` : ''}
+            <div class="flex items-center justify-between gap-2 pt-1.5 border-t border-bank-border/50">
+              <span class="text-[10px] text-emerald-300/80">Расположение:</span>
+              <select onchange="setDecorationPosition('${escapeJsAttr(inst.instanceId)}', this.value)" class="bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-[10px] text-white">
+                ${posOptionsHtml(curPos)}
+              </select>
             </div>
           </div>
         `;
@@ -1461,6 +1680,7 @@ function renderSettingsCustomizationTab(u) {
 
   box.innerHTML = `
     <div class="space-y-4">
+      ${previewHtml}
       <div class="p-4 rounded-2xl bg-bank-surface/70 border border-bank-gold/40 space-y-2.5">
         <div class="flex items-center justify-between">
           <h4 class="font-royal text-sm font-bold text-bank-gold">💎 Мои украшения (${ownedDecs.length})</h4>
@@ -1482,6 +1702,8 @@ function renderSettingsCustomizationTab(u) {
       </div>
     </div>
   `;
+  const prevWrap = document.getElementById('settingsCustomPreviewAvatarWrap');
+  if (prevWrap) renderAvatarDecorOverlays(prevWrap, u, { compact: false, layerClass: 'mb-settings-preview-decor' });
 }
 
 export async function saveProfileBioAndPrivacy() {
@@ -1744,33 +1966,61 @@ function renderSettingsDeviceTab(dp) {
   `;
 }
 
+let pendingDevicePrefPatches = { desktop: {}, mobile: {} };
+let devicePrefSyncTimer = null;
+let lastAppliedDevicePrefsSig = '';
+
+function flushDevicePrefsToFirebase() {
+  if (!Core || !Core.state.currentUser || Core.state.isDemoMode) return;
+  const u = Core.findUser(Core.state.currentUser);
+  if (!u) return;
+  const uKey = normalizeLogin(u.username);
+  const deskKeys = Object.keys(pendingDevicePrefPatches.desktop);
+  const mobKeys = Object.keys(pendingDevicePrefPatches.mobile);
+  if (deskKeys.length === 0 && mobKeys.length === 0) return;
+
+  const updates = {};
+  deskKeys.forEach(k => { updates[`desktop/${k}`] = pendingDevicePrefPatches.desktop[k]; });
+  mobKeys.forEach(k => { updates[`mobile/${k}`] = pendingDevicePrefPatches.mobile[k]; });
+  pendingDevicePrefPatches = { desktop: {}, mobile: {} };
+
+  Core.db.ref(`bankData/users/${uKey}/devicePrefs`).update(cleanFirebaseObject(updates)).catch(() => {});
+}
+
 export async function saveDevicePrefSetting(deviceType, key, value) {
   if (!Core || Core.guardDemoReadOnly()) return;
   const u = Core.state.currentUser ? Core.findUser(Core.state.currentUser) : null;
-  const cur = normalizeDevicePrefs(u?.devicePrefs || loadLocalDevicePrefs());
+  const localPrefs = loadLocalDevicePrefs();
+  const cur = normalizeDevicePrefs(localPrefs || u?.devicePrefs);
   const bucket = deviceType === 'mobile' ? 'mobile' : 'desktop';
+
+  // Не отправляем лишних обновлений, если значение уже такое же
+  if (String(cur[bucket][key]) === String(value)) return;
+
   cur[bucket][key] = value;
 
-  localStorage.setItem('mb_device_prefs_v1', JSON.stringify(cur));
-  if (u) {
-    u.devicePrefs = cur;
-    await Core.db.ref(`bankData/users/${normalizeLogin(u.username)}/devicePrefs`).set(cleanFirebaseObject(cur));
-  }
+  // 1. Мгновенное локальное применение и сохранение в localStorage (0мс задержки!)
+  try { localStorage.setItem('mb_device_prefs_v1', JSON.stringify(cur)); } catch (e) {}
+  if (u) u.devicePrefs = cur;
+  lastAppliedDevicePrefsSig = '';
   applyActiveDevicePrefsToDOM();
   renderSettingsDeviceTab(cur);
-  Core.showToast(`Настройки для ${bucket === 'mobile' ? 'телефона' : 'компьютера'} применены и сохранены!`, 'success');
+
+  // 2. Пакетная отложенная синхронизация в Firebase (только изменённые поля, без нагрузки на БД)
+  if (u && !Core.state.isDemoMode) {
+    pendingDevicePrefPatches[bucket][key] = value;
+    clearTimeout(devicePrefSyncTimer);
+    devicePrefSyncTimer = setTimeout(flushDevicePrefsToFirebase, 1600);
+  }
 }
 
 export function applyActiveDevicePrefsToDOM() {
   const u = getActiveUser();
-  const dp = normalizeDevicePrefs(u?.devicePrefs || loadLocalDevicePrefs());
+  const hasPending = Object.keys(pendingDevicePrefPatches.desktop).length > 0 || Object.keys(pendingDevicePrefPatches.mobile).length > 0;
+  const localDp = loadLocalDevicePrefs();
+  const dp = normalizeDevicePrefs(hasPending ? localDp : (u?.devicePrefs || localDp));
   const mobile = isCurrentlyMobileLayout();
   const active = mobile ? dp.mobile : dp.desktop;
-
-  const body = document.body;
-  if (!body) return;
-  const toRemove = Array.from(body.classList).filter(c => c.startsWith('mb-dp-'));
-  toRemove.forEach(c => body.classList.remove(c));
 
   const rawTheme = active.accentTheme || 'emerald_gold';
   const themeKey = rawTheme === 'emerald' ? 'emerald_gold'
@@ -1778,6 +2028,17 @@ export function applyActiveDevicePrefsToDOM() {
     : (rawTheme === 'obsidian' ? 'royal_obsidian'
     : (rawTheme === 'cyber' || rawTheme === 'cyber_neon' || rawTheme === 'midnight_gold' ? 'cyber_jade'
     : (SITE_THEMES[rawTheme] ? rawTheme : 'emerald_gold'))));
+
+  const sig = mobile
+    ? `m|${themeKey}|${active.uiScale}|${active.cardSize}|${active.blockDensity}|${active.navStyle}`
+    : `d|${themeKey}|${active.uiScale}|${active.containerWidth}|${active.cardDensity}`;
+  if (sig === lastAppliedDevicePrefsSig) return;
+  lastAppliedDevicePrefsSig = sig;
+
+  const body = document.body;
+  if (!body) return;
+  const toRemove = Array.from(body.classList).filter(c => c.startsWith('mb-dp-'));
+  toRemove.forEach(c => body.classList.remove(c));
 
   body.dataset.mbTheme = themeKey;
   document.documentElement.dataset.mbTheme = themeKey;
@@ -1877,7 +2138,9 @@ export async function saveAdminFrameConfig(e) {
   if (!Core.appData.settings.frameStyles) Core.appData.settings.frameStyles = {};
   Core.appData.settings.frameStyles[frameId] = cfg;
   Core.addSecurityLog?.('Настройка рамки аватара', `Рамка ${frameId}: ${cfg.thicknessPx}px, радиус ${cfg.radiusPx}px, цвет ${cfg.strokeColor}`);
-  Core.showToast(`Стиль рамки «${frameId}» сохранён (${cfg.thicknessPx}px)!`, 'success');
+  const curU = Core.state.currentUser ? Core.findUser(Core.state.currentUser) : null;
+  if (curU) applyEquippedDecorationsToDashboard(curU);
+  Core.showToast(`Стиль рамки «${frameId}» сохранён (${cfg.thicknessPx}px, свечение ${cfg.glowIntensity}px) и применён!`, 'success');
   Core.requestRender();
 }
 
@@ -1932,32 +2195,90 @@ export function applyPublicProfileEnhancements(target) {
     if (nwEl) nwEl.innerText = 'Скрыто';
   }
 
-  // 3. Надетые украшения в шапке публичного профиля
-  const cornerEl = document.getElementById('pubProfCornerEmoji');
-  if (cornerEl && eq.avatar_badge) {
-    cornerEl.innerText = eq.avatar_badge.snapshot?.sticker || '💎';
-    cornerEl.classList.remove('hidden');
-  }
+  // 3. Активная рамка и надетые украшения в шапке публичного профиля (видны другим игрокам!)
   const avBox = document.getElementById('pubProfAvatarBox');
   if (avBox) {
-    if (eq.avatar_frame) {
-      const c1 = eq.avatar_frame.snapshot?.primaryColor || '#e6c875';
-      avBox.style.boxShadow = `0 0 0 3px ${c1}, 0 0 20px ${c1}aa`;
+    avBox.style.position = 'relative';
+    avBox.style.zIndex = '10';
+    applyCustomFrameStyleToElement(avBox, target.avatarFrame || 'default');
+  }
+
+  const cornerEl = document.getElementById('pubProfCornerEmoji');
+  if (cornerEl) {
+    if (eq.avatar_badge && (isMe || priv.showCollection !== false)) {
+      const snap = eq.avatar_badge.snapshot || {};
+      const st = getDecorationVisualStyle(snap);
+      cornerEl.innerHTML = renderDecorationIconInnerHtml(snap, 16);
+      cornerEl.style.background = st.bg;
+      cornerEl.style.borderColor = st.c1;
+      cornerEl.classList.remove('hidden');
     } else {
-      avBox.style.boxShadow = '';
+      cornerEl.style.background = '';
+      cornerEl.style.borderColor = '';
     }
   }
+
+  // Позиционированные украшения вокруг/за аватаром на публичном профиле
+  const pubAvWrap = avBox?.parentElement;
+  if (pubAvWrap) {
+    if (isMe || priv.showCollection !== false) {
+      renderAvatarDecorOverlays(pubAvWrap, target, { compact: false, layerClass: 'mb-pub-decor-overlay' });
+    } else {
+      pubAvWrap.querySelectorAll('.mb-pub-decor-overlay').forEach(n => n.remove());
+    }
+  }
+
+  // Фоновый декоративный слой шапки публичного профиля (для фоновых/праздничных украшений)
+  const bgLayer = document.getElementById('pubProfBgDecorLayer');
+  if (bgLayer) {
+    const bgItems = (isMe || priv.showCollection !== false)
+      ? eq.allPositioned.filter(x => x.pos === 'behind_avatar' || x.pos === 'center' || x.pos === 'right' || x.pos === 'top-center')
+      : [];
+    if (bgItems.length > 0) {
+      const primary = bgItems[0].inst.snapshot || {};
+      const st = getDecorationVisualStyle(primary);
+      bgLayer.innerHTML = `<div class="absolute inset-0 pointer-events-none flex items-center justify-end pr-12 opacity-25" style="background:radial-gradient(circle at 82% 50%, ${st.c1}66 0%, ${st.c2}22 50%, transparent 72%);">${renderDecorationIconInnerHtml(primary, 84)}</div>`;
+      bgLayer.classList.remove('hidden');
+    } else {
+      bgLayer.innerHTML = '';
+      bgLayer.classList.add('hidden');
+    }
+  }
+
+  // Бейдж рядом с именем на публичном профиле
+  const pubNameEl = document.getElementById('pubProfUsername');
+  const existingPubTag = document.getElementById('pubProfNameDecoBadge');
+  if (existingPubTag) existingPubTag.remove();
+  if (pubNameEl && eq.name_tag && (isMe || priv.showCollection !== false)) {
+    const s = eq.name_tag.snapshot || {};
+    const st = getDecorationVisualStyle(s);
+    const tag = document.createElement('span');
+    tag.id = 'pubProfNameDecoBadge';
+    tag.className = 'inline-flex items-center gap-1 ml-2 px-2 py-0.5 rounded-lg text-[10px] font-royal font-bold align-middle border';
+    tag.style.background = `${st.c1}22`;
+    tag.style.borderColor = st.c1;
+    tag.style.color = st.c1;
+    tag.textContent = `${s.sticker || '💎'} ${s.title || ''}`.trim();
+    pubNameEl.insertAdjacentElement('afterend', tag);
+  }
+
   const decoStrip = document.getElementById('pubProfEquippedDecorationsStrip');
   if (decoStrip) {
-    const shown = [eq.name_tag, eq.avatar_badge, eq.avatar_frame, ...eq.showcase].filter(Boolean);
-    if (shown.length > 0 && (isMe || (priv.showCollection && priv.showJewelry))) {
-      decoStrip.innerHTML = shown.map(inst => {
+    const shown = [eq.name_tag, eq.avatar_badge, eq.avatar_crest, ...eq.showcase].filter(Boolean);
+    const uniqueShown = [];
+    const seenIds = new Set();
+    shown.forEach(inst => {
+      if (!seenIds.has(inst.instanceId)) { seenIds.add(inst.instanceId); uniqueShown.push(inst); }
+    });
+    if (uniqueShown.length > 0 && (isMe || (priv.showCollection && priv.showJewelry))) {
+      decoStrip.innerHTML = uniqueShown.map(inst => {
         const s = inst.snapshot || {};
         const style = getDecorationVisualStyle(s);
-        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold border" style="background:${style.bg}; border-color:${style.c1}; color:#fff;">${escapeHtml(s.sticker || '💎')} ${escapeHtml(s.title || '')}</span>`;
+        return `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-xl text-[10px] font-bold border" style="background:${style.bg}; border-color:${style.c1}; color:#fff;">${renderDecorationIconInnerHtml(s, 14)} ${escapeHtml(s.title || '')}</span>`;
       }).join('');
       decoStrip.classList.remove('hidden');
     } else {
+      decoStrip.innerHTML = '';
       decoStrip.classList.add('hidden');
     }
   }
