@@ -248,6 +248,34 @@
         border-radius: 1.15rem;
       }
     }
+
+    /* === ВИЗУАЛЬНАЯ СИСТЕМА СЕРЬЁЗНОСТИ НАРУШЕНИЙ (5 УРОВНЕЙ) === */
+    .law-sev-minor    { border-left: 4px solid #22c55e !important; background: linear-gradient(90deg, rgba(34,197,94,0.10), rgba(4,16,12,0.85)); }
+    .law-sev-moderate { border-left: 4px solid #eab308 !important; background: linear-gradient(90deg, rgba(234,179,8,0.12), rgba(4,16,12,0.85)); }
+    .law-sev-serious  { border-left: 4px solid #f97316 !important; background: linear-gradient(90deg, rgba(249,115,22,0.14), rgba(4,16,12,0.85)); }
+    .law-sev-heavy    { border-left: 4px solid #ef4444 !important; background: linear-gradient(90deg, rgba(239,68,68,0.16), rgba(4,16,12,0.85)); }
+    .law-sev-critical { border-left: 4px solid #991b1b !important; background: linear-gradient(90deg, rgba(153,27,27,0.26), rgba(15,4,8,0.92)); box-shadow: 0 0 18px rgba(153,27,27,0.25); }
+
+    /* === НЕЗАВИСИМЫЕ НАСТРОЙКИ ДИЗАЙНА ПК И ТЕЛЕФОНА === */
+    body.mb-dp-density-compact .guilloche-panel,
+    body.mb-dp-density-compact .guilloche-gold { padding: 0.75rem !important; }
+    body.mb-dp-density-spacious .guilloche-panel,
+    body.mb-dp-density-spacious .guilloche-gold { padding: 1.5rem !important; }
+    body.mb-dp-scale-sm { font-size: 13.5px; }
+    body.mb-dp-scale-lg { font-size: 16.5px; }
+    body.mb-dp-cards-minimal .guilloche-panel,
+    body.mb-dp-cards-minimal .guilloche-gold { box-shadow: none !important; }
+    body.mb-dp-cards-elevated .guilloche-panel,
+    body.mb-dp-cards-elevated .guilloche-gold { box-shadow: 0 14px 36px rgba(0,0,0,0.65) !important; }
+    body.mb-dp-theme-emerald_gold { --mb-accent: #e6c875; }
+    body.mb-dp-theme-royal_obsidian { background-color: #03070b !important; }
+    body.mb-dp-theme-midnight_gold { background-color: #070612 !important; }
+    body.mb-dp-theme-cyber_neon { background-color: #050a14 !important; }
+    body.mb-dp-anim-off *, body.mb-dp-anim-off *::before, body.mb-dp-anim-off *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+    body.mb-dp-mode-mobile.mb-dp-nav-compact #mobileBottomNav button span { display: none; }
   </style>
 </head>
 <body class="text-emerald-100 selection:bg-emerald-800 selection:text-white antialiased overflow-x-hidden">
@@ -785,6 +813,7 @@
                 <div class="flex items-center gap-1 overflow-x-auto no-scrollbar w-full sm:w-auto pb-0.5">
                   <button onclick="setVaultCategoryFilter('all')" id="vaultTabBtn-all" class="px-2.5 py-1 rounded-xl bg-bank-gold text-black text-[10px] font-royal font-bold uppercase whitespace-nowrap">🌟 Все</button>
                   <button onclick="setVaultCategoryFilter('art')" id="vaultTabBtn-art" class="px-2.5 py-1 rounded-xl bg-bank-darkest border border-amber-500/40 text-amber-300 text-[10px] font-royal font-bold uppercase whitespace-nowrap">🎨 Картины</button>
+                  <button onclick="setVaultCategoryFilter('jewelry')" id="vaultTabBtn-jewelry" class="px-2.5 py-1 rounded-xl bg-bank-darkest border border-pink-500/40 text-pink-300 text-[10px] font-royal font-bold uppercase whitespace-nowrap">💎 Украшения</button>
                   <button onclick="setVaultCategoryFilter('garage')" id="vaultTabBtn-garage" class="px-2.5 py-1 rounded-xl bg-bank-darkest border border-sky-500/40 text-sky-300 text-[10px] font-royal font-bold uppercase whitespace-nowrap">🏎️ Гараж (ТО)</button>
                   <button onclick="setVaultCategoryFilter('realestate')" id="vaultTabBtn-realestate" class="px-2.5 py-1 rounded-xl bg-bank-darkest border border-emerald-500/40 text-emerald-300 text-[10px] font-royal font-bold uppercase whitespace-nowrap">🏢 Недвижимость</button>
                   <button onclick="setVaultCategoryFilter('cosmos')" id="vaultTabBtn-cosmos" class="px-2.5 py-1 rounded-xl bg-bank-darkest border border-purple-500/40 text-purple-300 text-[10px] font-royal font-bold uppercase whitespace-nowrap">🌌 Космос (Базы)</button>
@@ -984,64 +1013,344 @@
 
           <!-- TAB 5: СВОД ЗАКОНОВ -->
           <section id="tabContent-rules" class="hidden space-y-3 sm:space-y-6">
-            <div class="p-4 sm:p-8 rounded-3xl bg-gradient-to-r from-[#04120c] via-[#092b1e] to-bank-surface border-2 border-bank-gold/60 shadow-2xl flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
-              <div>
-                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bank-gold/20 text-bank-gold text-[9px] sm:text-[10px] font-bold uppercase border border-bank-gold/40 mb-1.5">
-                  <i class="fa-solid fa-scale-balanced"></i> Государственный Уголовно-Финансовый Кодекс
+            <div class="p-4 sm:p-8 rounded-3xl bg-gradient-to-r from-[#04120c] via-[#092b1e] to-bank-surface border-2 border-bank-gold/60 shadow-2xl space-y-3">
+              <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
+                <div>
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bank-gold/20 text-bank-gold text-[9px] sm:text-[10px] font-bold uppercase border border-bank-gold/40 mb-1.5">
+                    <i class="fa-solid fa-scale-balanced"></i> Официальный Свод Правил и Законов
+                  </div>
+                  <h2 class="text-base sm:text-2xl font-royal font-black text-white">Законы, Правила Поведения и Кодекс Банка Миробайт</h2>
+                  <p class="text-[11px] sm:text-xs text-emerald-300/80 mt-0.5">5 полных разделов, справедливая шкала нарушений, защита сделок, налоги (72ч) и право на обжалование</p>
                 </div>
-                <h2 class="text-base sm:text-2xl font-royal font-black text-white">Свод Законов, Налогов (72ч) и Штрафов Банка Миробайт</h2>
-                <p class="text-[11px] sm:text-xs text-emerald-300/80 mt-0.5">Ручная подача налоговой декларации раз в 72 часа, долговые расписки в 4 части и защита экономики</p>
+                <span class="px-3 py-1.5 rounded-xl bg-bank-darkest/90 border border-bank-gold/50 text-bank-gold text-[10px] sm:text-xs font-mono font-bold flex items-center gap-1.5 whitespace-nowrap">
+                  <i class="fa-solid fa-gavel"></i> Полная Редакция 2026 г.
+                </span>
               </div>
-              <span class="px-3 py-1.5 rounded-xl bg-bank-darkest/90 border border-bank-gold/50 text-bank-gold text-[10px] sm:text-xs font-mono font-bold flex items-center gap-1.5">
-                <i class="fa-solid fa-gavel"></i> Полная Редакция 2026 г.
-              </span>
+
+              <!-- ВИЗУАЛЬНАЯ ШКАЛА СЕРЬЁЗНОСТИ НАРУШЕНИЙ И ФИЛЬТР -->
+              <div class="pt-2.5 border-t border-bank-border/70 space-y-2">
+                <div class="text-[10px] font-royal font-bold uppercase text-emerald-300 flex items-center gap-1.5">
+                  <i class="fa-solid fa-traffic-light text-bank-gold"></i> Шкала серьёзности нарушений (нажмите для фильтрации):
+                </div>
+                <div class="flex flex-wrap items-center gap-1.5">
+                  <button type="button" onclick="filterLawsBySeverity('all')" id="lawSevBtn-all" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold bg-bank-gold text-black border border-bank-gold shadow">Все статьи</button>
+                  <button type="button" onclick="filterLawsBySeverity('minor')" id="lawSevBtn-minor" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold bg-bank-darkest text-emerald-300 border border-emerald-500/60 hover:bg-emerald-950/60">🟢 Незначительные</button>
+                  <button type="button" onclick="filterLawsBySeverity('moderate')" id="lawSevBtn-moderate" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold bg-bank-darkest text-yellow-300 border border-yellow-500/60 hover:bg-yellow-950/50">🟡 Умеренные</button>
+                  <button type="button" onclick="filterLawsBySeverity('serious')" id="lawSevBtn-serious" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold bg-bank-darkest text-orange-300 border border-orange-500/60 hover:bg-orange-950/50">🟠 Серьёзные</button>
+                  <button type="button" onclick="filterLawsBySeverity('heavy')" id="lawSevBtn-heavy" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold bg-bank-darkest text-red-400 border border-red-500/60 hover:bg-red-950/50">🔴 Тяжёлые</button>
+                  <button type="button" onclick="filterLawsBySeverity('critical')" id="lawSevBtn-critical" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold bg-bank-darkest text-rose-300 border border-rose-800 hover:bg-rose-950/70">⛔ Критические</button>
+                </div>
+                <div class="h-2 w-full rounded-full overflow-hidden flex border border-white/10">
+                  <div class="flex-1 bg-green-500" title="Незначительные"></div>
+                  <div class="flex-1 bg-yellow-400" title="Умеренные"></div>
+                  <div class="flex-1 bg-orange-500" title="Серьёзные"></div>
+                  <div class="flex-1 bg-red-500" title="Тяжёлые"></div>
+                  <div class="flex-1 bg-red-900" title="Критические (до вечного бана)"></div>
+                </div>
+              </div>
             </div>
 
             <div class="space-y-3 sm:space-y-4">
-              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-7 guilloche-panel space-y-2.5">
+              <!-- РАЗДЕЛ I. ОБЩИЕ ПОЛОЖЕНИЯ -->
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-2.5">
                 <div class="text-xs sm:text-sm font-royal font-bold text-bank-gold flex items-center gap-2 border-b border-bank-border pb-2">
-                  <i class="fa-solid fa-shield-cat text-emerald-400"></i> РАЗДЕЛ 1. КУЛЬТУРА ОБЩЕНИЯ, ТЕЛЕГРАФ (7 ДНЕЙ) И ПЕРЕВОДЫ
+                  <i class="fa-solid fa-landmark text-emerald-400"></i> РАЗДЕЛ I. ОБЩИЕ ПОЛОЖЕНИЯ
                 </div>
-                <details class="group bg-bank-darkest/70 border border-bank-border/70 rounded-2xl p-3 sm:p-4 transition-all" open>
-                  <summary class="flex items-center justify-between cursor-pointer list-none select-none gap-2">
-                    <div class="flex items-center gap-2">
-                      <span class="w-6 h-6 rounded-lg bg-emerald-950 border border-emerald-500/40 text-bank-gold font-royal font-black flex items-center justify-center text-[10px]">1.1</span>
-                      <span class="font-bold text-xs sm:text-sm text-white">Оскорбления, сквернословие, мат и травля граждан</span>
-                    </div>
-                    <span class="text-[9px] sm:text-[10px] px-2 py-0.5 bg-rose-950/80 border border-rose-600/40 text-rose-300 rounded-full font-mono font-bold whitespace-nowrap">Штраф 100 K₿ – 10 M₿</span>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/30" open>
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-green-500/20 text-green-300 font-mono font-bold text-[10px]">1.1</span><span class="font-bold text-xs sm:text-sm text-white">Назначение правил</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟢 Незначительно</span>
                   </summary>
-                  <div class="pt-2.5 mt-2.5 border-t border-bank-border/50 text-xs text-emerald-200/90">
-                    Категорически запрещено оскорблять граждан, использовать нецензурную брань, угрожать или устраивать травлю в депешах Телеграфа, названиях лотов и комментариях к переводам.
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Настоящий Свод регулирует порядок работы в <b>BANK OF MIROBYTE</b>, защищает права граждан, честность торгов и стабильность финансовой системы.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> незнание отдельных формулировок при первом обращении на платформу.</p>
+                    <p class="text-green-300"><b>Мера:</b> разъяснение правил или устное напоминание администрации.</p>
                   </div>
                 </details>
-                <details class="group bg-bank-darkest/70 border border-bank-border/70 rounded-2xl p-3 sm:p-4 transition-all">
-                  <summary class="flex items-center justify-between cursor-pointer list-none select-none gap-2">
-                    <div class="flex items-center gap-2">
-                      <span class="w-6 h-6 rounded-lg bg-emerald-950 border border-emerald-500/40 text-bank-gold font-royal font-black flex items-center justify-center text-[10px]">1.2</span>
-                      <span class="font-bold text-xs sm:text-sm text-white">Регламент Госпочты «Телеграф» и жёсткая автоочистка через 7 дней</span>
-                    </div>
-                    <span class="text-[9px] sm:text-[10px] px-2 py-0.5 bg-emerald-950 border border-emerald-500/40 text-emerald-300 rounded-full font-mono font-bold whitespace-nowrap">Хранение: 168 часов (7 сут.)</span>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-green-500/20 text-green-300 font-mono font-bold text-[10px]">1.2</span><span class="font-bold text-xs sm:text-sm text-white">Обязанности пользователей</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟢 Незначительно</span>
                   </summary>
-                  <div class="pt-2.5 mt-2.5 border-t border-bank-border/50 text-xs text-emerald-200/90">
-                    Каждое сообщение в диалогах Телеграфа хранится в государственной базе данных ровно <b>7 дней (168 часов)</b> с момента отправки, после чего автоматически и безвозвратно удаляется системой.
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Каждый участник обязан беречь данные своего аккаунта, соблюдать порядок в Телеграфе (переписка хранится 7 дней), своевременно подавать налоговую декларацию раз в 72 часа и уважать других граждан.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> случайная просрочка подачи декларации или некорректное заполнение описания профиля.</p>
+                    <p class="text-green-300"><b>Мера:</b> системное уведомление, предупреждение или стандартный налог без блокировки.</p>
+                  </div>
+                </details>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-green-500/20 text-green-300 font-mono font-bold text-[10px]">1.3</span><span class="font-bold text-xs sm:text-sm text-white">Принципы взаимодействия между участниками</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟢 Незначительно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Общение строится на взаимоуважении, добросовестности и открытости. Спорные ситуации решаются мирно или через обращение к администрации.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> мелкий спор о стоимости лота на рынке или недопонимание в переписке.</p>
+                    <p class="text-green-300"><b>Мера:</b> устное замечание, примирение сторон без санкций.</p>
+                  </div>
+                </details>
+
+                <details data-severity="moderate" class="law-sev-moderate rounded-2xl p-3 sm:p-4 border border-yellow-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-yellow-500/20 text-yellow-300 font-mono font-bold text-[10px]">1.4</span><span class="font-bold text-xs sm:text-sm text-white">Ответственность за соблюдение правил</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟡 Умеренно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Регистрация и использование сайта означают согласие с данным Сводом. Повторяемость проступков учитывается при выборе меры воздействия.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> систематическое игнорирование предупреждений модератора.</p>
+                    <p class="text-yellow-300"><b>Мера:</b> официальное предупреждение в профиль; при повторении — краткосрочное ограничение (до 24ч).</p>
                   </div>
                 </details>
               </div>
 
-              <div class="bg-gradient-to-r from-[#26070d] via-[#17091c] to-[#081c15] border-2 border-rose-500/80 rounded-3xl p-3.5 sm:p-7 shadow-2xl space-y-2.5">
-                <div class="text-xs sm:text-sm font-royal font-black text-rose-300 flex items-center gap-2 border-b border-rose-500/40 pb-2">
-                  <i class="fa-solid fa-file-signature text-rose-400"></i> РАЗДЕЛ 2. НАЛОГОВАЯ ДЕКЛАРАЦИЯ (72 ЧАСА), ЗАМОРОЗКА ДОХОДА И ДОЛГОВАЯ РАСПИСКА
+              <!-- РАЗДЕЛ II. ПОВЕДЕНИЕ ПОЛЬЗОВАТЕЛЕЙ -->
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-2.5">
+                <div class="text-xs sm:text-sm font-royal font-bold text-bank-gold flex items-center gap-2 border-b border-bank-border pb-2">
+                  <i class="fa-solid fa-comments text-amber-400"></i> РАЗДЕЛ II. ПОВЕДЕНИЕ ПОЛЬЗОВАТЕЛЕЙ
                 </div>
-                <details class="group bg-black/60 border border-rose-500/60 rounded-2xl p-3 sm:p-4 transition-all" open>
-                  <summary class="flex items-center justify-between cursor-pointer list-none select-none gap-2">
-                    <div class="flex items-center gap-2">
-                      <span class="w-6 h-6 rounded-lg bg-rose-700 text-white font-royal font-black flex items-center justify-center text-[10px]">2.1</span>
-                      <span class="font-bold text-xs sm:text-sm text-rose-200">Ручная оплата налогов раз в 72 часа и Долговая расписка (в 4 части)</span>
-                    </div>
-                    <span class="text-[9px] sm:text-[10px] px-2.5 py-0.5 bg-amber-500 text-black rounded-full font-mono font-black uppercase whitespace-nowrap">Таймер 72ч • Рассрочка</span>
+
+                <details data-severity="moderate" class="law-sev-moderate rounded-2xl p-3 sm:p-4 border border-yellow-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-yellow-500/20 text-yellow-300 font-mono font-bold text-[10px]">2.1</span><span class="font-bold text-xs sm:text-sm text-white">Запрет оскорблений и травли</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟡 Умеренно</span>
                   </summary>
-                  <div class="pt-2.5 mt-2.5 border-t border-rose-500/40 text-xs text-rose-100/95 leading-relaxed">
-                    Налоги больше не списываются автоматически! Они плавно накапливаются, и у гражданина есть ровно <b>72 часа</b>, чтобы зайти в раздел «Промыслы» (`/earn`), нажать кнопку <b>«📜 Отправить в закон и оплатить налог»</b> и закрыть декларацию. Если прошло 72 часа, а налог не оплачен — доходы от промыслов и ренты <b>замораживаются</b>. Если денег на полную оплату нет, нажмите <b>«✍️ Выписать долговую расписку»</b>: бизнесы сразу <b>разморозятся</b>, а долг разобьётся на <b>4 равные части</b> для удобной поэтапной выплаты до следующих 72 часов!
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещены грубые оскорбления, унижения, нецензурная брань в комментариях к переводам, в профиле, названиях лотов и в Телеграфе, а также преследование (травля) других участников.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> оскорбительные подписи к переводам или навязчивые издевательства в личных сообщениях.</p>
+                    <p class="text-yellow-300"><b>Мера:</b> первый раз — предупреждение; при повторении или системной травле — временная блокировка (1–7 дней).</p>
+                  </div>
+                </details>
+
+                <details data-severity="serious" class="law-sev-serious rounded-2xl p-3 sm:p-4 border border-orange-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 font-mono font-bold text-[10px]">2.2</span><span class="font-bold text-xs sm:text-sm text-white">Запрет угроз и провокаций</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟠 Серьёзно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещены угрозы расправой, шантаж, вымогательство активов или Байти, а также намеренное разжигание конфликтов.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> требование перевести средства под угрозой «слива» переписки или жалоб.</p>
+                    <p class="text-orange-300"><b>Мера:</b> временная блокировка (3–14 дней), при серьёзном шантаже — длительная блокировка.</p>
+                  </div>
+                </details>
+
+                <details data-severity="serious" class="law-sev-serious rounded-2xl p-3 sm:p-4 border border-orange-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 font-mono font-bold text-[10px]">2.3</span><span class="font-bold text-xs sm:text-sm text-white">Запрет дискриминации</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟠 Серьёзно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещена любая дискриминация и разжигание ненависти по признаку национальности, расы, религии, пола, возраста, состояния здоровья или убеждений.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> унизительные высказывания о группе людей в биографии или сообщениях.</p>
+                    <p class="text-orange-300"><b>Мера:</b> удаление контента и временная блокировка (7–30 дней); при рецидиве — постоянная блокировка.</p>
+                  </div>
+                </details>
+
+                <details data-severity="moderate" class="law-sev-moderate rounded-2xl p-3 sm:p-4 border border-yellow-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-yellow-500/20 text-yellow-300 font-mono font-bold text-[10px]">2.4</span><span class="font-bold text-xs sm:text-sm text-white">Запрет намеренного нарушения порядка</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟡 Умеренно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещён массовый спам переводами по 1 ฿, флуд однотипными сообщениями в Телеграф, искусственное засорение рынка фейковыми объявлениями.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> отправка 50 пустых сообщений подряд или десятков бессмысленных объявлений на Базар.</p>
+                    <p class="text-yellow-300"><b>Мера:</b> предупреждение и очистка спама; при повторении — временная блокировка (1–3 дня).</p>
+                  </div>
+                </details>
+              </div>
+
+              <!-- РАЗДЕЛ III. ТОРГОВЛЯ И СДЕЛКИ -->
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-2.5">
+                <div class="text-xs sm:text-sm font-royal font-bold text-bank-gold flex items-center gap-2 border-b border-bank-border pb-2">
+                  <i class="fa-solid fa-handshake text-sky-400"></i> РАЗДЕЛ III. ТОРГОВЛЯ И СДЕЛКИ
+                </div>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-green-500/20 text-green-300 font-mono font-bold text-[10px]">3.1</span><span class="font-bold text-xs sm:text-sm text-white">Правила размещения предметов на рынке</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟢 Незначительно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Лоты на Прямом Базаре и 24ч Аукционе должны содержать достоверную информацию о предмете, его реальной категории и цене. Долговые расписки оформляются официально на 4 равные части.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> опечатка в названии товара или случайно завышенная стартовая ставка.</p>
+                    <p class="text-green-300"><b>Мера:</b> снятие лота для исправления без штрафа.</p>
+                  </div>
+                </details>
+
+                <details data-severity="heavy" class="law-sev-heavy rounded-2xl p-3 sm:p-4 border border-red-500/40">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-red-500/20 text-red-300 font-mono font-bold text-[10px]">3.2</span><span class="font-bold text-xs sm:text-sm text-white">Запрет мошенничества</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/50 text-[9px] font-bold uppercase whitespace-nowrap">🔴 Тяжёлое</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Категорически запрещены любые мошеннические схемы: сбор средств под ложные обещания, фиктивные «удвоения Байти», подмена лотов и сговор для обмана участников аукциона.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> обещание вернуть 200% от перевода и исчезновение с полученными средствами.</p>
+                    <p class="text-red-300"><b>Мера:</b> отмена сделки/возврат средств потерпевшему и длительная блокировка (от 30 дней) или постоянный бан.</p>
+                  </div>
+                </details>
+
+                <details data-severity="serious" class="law-sev-serious rounded-2xl p-3 sm:p-4 border border-orange-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 font-mono font-bold text-[10px]">3.3</span><span class="font-bold text-xs sm:text-sm text-white">Запрет обмана при заключении сделок</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟠 Серьёзно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещено намеренно вводить покупателя в заблуждение относительно редкости, лимитированности, состояния автомобиля или характеристик украшения.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> выдача обычного предмета за лимитированный коллекционный экземпляр.</p>
+                    <p class="text-orange-300"><b>Мера:</b> аннулирование сделки, штраф и временная блокировка (7–14 дней).</p>
+                  </div>
+                </details>
+
+                <details data-severity="moderate" class="law-sev-moderate rounded-2xl p-3 sm:p-4 border border-yellow-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-yellow-500/20 text-yellow-300 font-mono font-bold text-[10px]">3.4</span><span class="font-bold text-xs sm:text-sm text-white">Правила передачи и приобретения имущества</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟡 Умеренно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Передача активов, украшений и коллекционных предметов осуществляется через встроенные механизмы Банка (Аукцион 24ч, P2P-выкуп, Прямой Базар). Предмет, выставленный на аукцион, блокируется до завершения торгов; после продажи право собственности переходит покупателю навсегда.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> попытка обойти комиссию или отказаться от уже подтверждённой официальной сделки.</p>
+                    <p class="text-yellow-300"><b>Мера:</b> предупреждение или ограничение доступа к торгам на 3 дня.</p>
+                  </div>
+                </details>
+
+                <details data-severity="serious" class="law-sev-serious rounded-2xl p-3 sm:p-4 border border-orange-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 font-mono font-bold text-[10px]">3.5</span><span class="font-bold text-xs sm:text-sm text-white">Ответственность за недобросовестные сделки</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟠 Серьёзно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>При подтверждённом факте недобросовестной сделки администрация вправе восстановить исходное владение, взыскать компенсацию из баланса нарушителя и ограничить его участие в торгах.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> искусственный «разгон» цены собственного лота со второго аккаунта.</p>
+                    <p class="text-orange-300"><b>Мера:</b> штраф, обнуление нечестной прибыли и блокировка на 7–30 дней.</p>
+                  </div>
+                </details>
+              </div>
+
+              <!-- РАЗДЕЛ IV. БЕЗОПАСНОСТЬ И ЧЕСТНОСТЬ -->
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-2.5">
+                <div class="text-xs sm:text-sm font-royal font-bold text-bank-gold flex items-center gap-2 border-b border-bank-border pb-2">
+                  <i class="fa-solid fa-shield-halved text-rose-400"></i> РАЗДЕЛ IV. БЕЗОПАСНОСТЬ И ЧЕСТНОСТЬ
+                </div>
+
+                <details data-severity="critical" class="law-sev-critical rounded-2xl p-3 sm:p-4 border border-red-900">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-red-900/60 text-rose-200 font-mono font-bold text-[10px]">4.1</span><span class="font-bold text-xs sm:text-sm text-white">Запрет взлома и попыток получить чужой доступ</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-red-900/70 text-rose-200 border border-red-700 text-[9px] font-bold uppercase whitespace-nowrap">⛔ Критическое</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Строго запрещены подбор паролей, фишинг, перехват токенов и любые попытки входа в чужой аккаунт без разрешения владельца.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> рассылка поддельных ссылок для кражи логина и пароля гражданина.</p>
+                    <p class="text-rose-300 font-semibold"><b>Мера:</b> немедленная постоянная блокировка аккаунта (бан навсегда).</p>
+                  </div>
+                </details>
+
+                <details data-severity="critical" class="law-sev-critical rounded-2xl p-3 sm:p-4 border border-red-900">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-red-900/60 text-rose-200 font-mono font-bold text-[10px]">4.2</span><span class="font-bold text-xs sm:text-sm text-white">Запрет использования уязвимостей сайта</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-red-900/70 text-rose-200 border border-red-700 text-[9px] font-bold uppercase whitespace-nowrap">⛔ Критическое</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещена эксплуатация багов, дюп Байти или предметов, вмешательство в запросы базы данных и обход лимитов. За добровольное сообщение об уязвимости администрация поощряет премией, а не наказывает.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> использование скрипта для накрутки баланса или двойной продажи одного украшения.</p>
+                    <p class="text-rose-300 font-semibold"><b>Мера:</b> изъятие полученных активов и длительная или вечная блокировка.</p>
+                  </div>
+                </details>
+
+                <details data-severity="heavy" class="law-sev-heavy rounded-2xl p-3 sm:p-4 border border-red-500/40">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-red-500/20 text-red-300 font-mono font-bold text-[10px]">4.3</span><span class="font-bold text-xs sm:text-sm text-white">Запрет подделки информации</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/50 text-[9px] font-bold uppercase whitespace-nowrap">🔴 Тяжёлое</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещено выдавать себя за администрацию, подделывать скриншоты переводов, квитанций, официальных сообщений или системных уведомлений.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> создание аккаунта, имитирующего Казначея, или фальсификация чека об оплате.</p>
+                    <p class="text-red-300"><b>Мера:</b> длительная блокировка (30–90 дней) или постоянный бан при ущербе другим участникам.</p>
+                  </div>
+                </details>
+
+                <details data-severity="critical" class="law-sev-critical rounded-2xl p-3 sm:p-4 border border-red-900">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-red-900/60 text-rose-200 font-mono font-bold text-[10px]">4.4</span><span class="font-bold text-xs sm:text-sm text-white">Запрет распространения вредоносных материалов</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-red-900/70 text-rose-200 border border-red-700 text-[9px] font-bold uppercase whitespace-nowrap">⛔ Критическое</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещено публиковать ссылки на вирусы, фишинговые сайты, опасные скрипты (XSS/инъекции) или запрещённый контент в любом поле сайта.</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> вставка вредоносного URL в биографию или сообщение в Телеграфе.</p>
+                    <p class="text-rose-300 font-semibold"><b>Мера:</b> немедленная постоянная блокировка аккаунта без предварительного предупреждения.</p>
+                  </div>
+                </details>
+
+                <details data-severity="heavy" class="law-sev-heavy rounded-2xl p-3 sm:p-4 border border-red-500/40">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-red-500/20 text-red-300 font-mono font-bold text-[10px]">4.5</span><span class="font-bold text-xs sm:text-sm text-white">Защита личных данных пользователей</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 border border-red-500/50 text-[9px] font-bold uppercase whitespace-nowrap">🔴 Тяжёлое</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Запрещено публиковать без согласия личные данные других участников (номера телефонов, адреса, фото, личные переписки — доксинг).</p>
+                    <p class="text-emerald-300/80"><b>Пример:</b> размещение чужого телефона или личных контактов в публичном профиле или описании лота.</p>
+                    <p class="text-red-300"><b>Мера:</b> немедленное удаление данных и длительная или вечная блокировка.</p>
+                  </div>
+                </details>
+              </div>
+
+              <!-- РАЗДЕЛ V. НАКАЗАНИЯ И ОБЖАЛОВАНИЕ -->
+              <div class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-2.5">
+                <div class="text-xs sm:text-sm font-royal font-bold text-bank-gold flex items-center gap-2 border-b border-bank-border pb-2">
+                  <i class="fa-solid fa-scale-unbalanced-flip text-bank-gold"></i> РАЗДЕЛ V. НАКАЗАНИЯ И ОБЖАЛОВАНИЕ
+                </div>
+                <p class="text-[11px] sm:text-xs text-emerald-200/90">
+                  Степень наказания всегда соразмерна тяжести проступка, последствиям и истории нарушений. За незначительные проступки блокировка не применяется. <b>Максимальная мера наказания — вечная блокировка аккаунта (бан навсегда).</b>
+                </p>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-green-500/20 text-green-300 font-mono font-bold text-[10px]">5.1</span><span class="font-bold text-xs sm:text-sm text-white">Предупреждение</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟢 Уровень 1</span>
+                  </summary>
+                  <div class="mt-2 text-[11px] sm:text-xs text-emerald-100/90">Применяется при первых незначительных и умеренных нарушениях без ущерба другим участникам. Аккаунт продолжает работать в полном объёме.</div>
+                </details>
+
+                <details data-severity="moderate" class="law-sev-moderate rounded-2xl p-3 sm:p-4 border border-yellow-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-yellow-500/20 text-yellow-300 font-mono font-bold text-[10px]">5.2</span><span class="font-bold text-xs sm:text-sm text-white">Временная блокировка (от 1 часа до 14 дней)</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟡 Уровень 2</span>
+                  </summary>
+                  <div class="mt-2 text-[11px] sm:text-xs text-emerald-100/90">Назначается за повторные умеренные нарушения, спам, оскорбления или попытки обмана в сделках. Доступ восстанавливается автоматически после окончания срока.</div>
+                </details>
+
+                <details data-severity="serious" class="law-sev-serious rounded-2xl p-3 sm:p-4 border border-orange-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 font-mono font-bold text-[10px]">5.3</span><span class="font-bold text-xs sm:text-sm text-white">Длительная блокировка (от 15 до 90 дней)</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟠 Уровень 3</span>
+                  </summary>
+                  <div class="mt-2 text-[11px] sm:text-xs text-emerald-100/90">Применяется за серьёзные и тяжёлые нарушения: угрозы, дискриминацию, сговор на торгах, подделку данных или систематический рецидив.</div>
+                </details>
+
+                <details data-severity="critical" class="law-sev-critical rounded-2xl p-3 sm:p-4 border border-red-900">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-red-900/60 text-rose-200 font-mono font-bold text-[10px]">5.4</span><span class="font-bold text-xs sm:text-sm text-white">Постоянная блокировка аккаунта (бан навсегда)</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-red-900/70 text-rose-200 border border-red-700 text-[9px] font-bold uppercase whitespace-nowrap">⛔ Макс. мера</span>
+                  </summary>
+                  <div class="mt-2 text-[11px] sm:text-xs text-emerald-100/90">Максимальная санкция. Применяется исключительно за критические нарушения (взлом, эксплуатация уязвимостей, вредоносные материалы, крупное мошенничество) либо после неоднократных тяжёлых рецидивов.</div>
+                </details>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/40" open>
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[10px]">5.5</span><span class="font-bold text-xs sm:text-sm text-white">Возможность обжаловать решение администрации</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-bold uppercase whitespace-nowrap">✅ Право гражданина</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Каждый пользователь имеет право обжаловать предупреждение, штраф или блокировку в течение 14 дней с момента вынесения решения. В обращении укажите логин, дату события и аргументы/доказательства.</p>
+                    <div class="flex flex-wrap gap-2 pt-1">
+                      <a href="mailto:sermansou@gmail.com?subject=%D0%9E%D0%B1%D0%B6%D0%B0%D0%BB%D0%BE%D0%B2%D0%B0%D0%BD%D0%B8%D0%B5%20%D1%80%D0%B5%D1%88%D0%B5%D0%BD%D0%B8%D1%8F%20BANK%20OF%20MIROBYTE" class="px-3 py-1.5 rounded-xl bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/50 text-emerald-200 font-bold text-[10px] inline-flex items-center gap-1.5">
+                        <i class="fa-solid fa-envelope"></i> Подать апелляцию на sermansou@gmail.com
+                      </a>
+                      <a href="https://t.me/bankmirobyte" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-bank-darkest hover:bg-bank-card border border-bank-gold/40 text-bank-gold font-bold text-[10px] inline-flex items-center gap-1.5">
+                        <i class="fa-brands fa-telegram"></i> Официальный канал @bankmirobyte
+                      </a>
+                    </div>
                   </div>
                 </details>
               </div>
@@ -1385,29 +1694,44 @@
               </div>
             </div>
 
-            <!-- 7 КНОПОК ПАЛАТ ТОРГА -->
-            <div class="flex overflow-x-auto no-scrollbar gap-1.5 sm:grid sm:grid-cols-4 lg:grid-cols-7 pt-2 border-t border-bank-border/70">
+            <!-- 8 КНОПОК ПАЛАТ ТОРГА -->
+            <div class="flex overflow-x-auto no-scrollbar gap-1.5 sm:grid sm:grid-cols-4 lg:grid-cols-8 pt-2 border-t border-bank-border/70">
               <button onclick="switchMarketSubTab('privileges')" id="mktSubBtn-privileges" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-bank-gold border border-bank-gold/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-gem"></i> 1. Рамки
+                <i class="fa-solid fa-crown"></i> 1. Рамки
               </button>
               <button onclick="switchMarketSubTab('art')" id="mktSubBtn-art" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-amber-300 border border-amber-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
                 <i class="fa-solid fa-palette"></i> 2. Искусство
               </button>
+              <button onclick="switchMarketSubTab('jewelry')" id="mktSubBtn-jewelry" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-pink-300 border border-pink-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
+                <i class="fa-solid fa-gem"></i> 3. Украшения
+              </button>
               <button onclick="switchMarketSubTab('garage')" id="mktSubBtn-garage" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-sky-300 border border-sky-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-car-side"></i> 3. Автопарк
+                <i class="fa-solid fa-car-side"></i> 4. Автопарк
               </button>
               <button onclick="switchMarketSubTab('exchange')" id="mktSubBtn-exchange" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-gold text-black shadow-md transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-chart-line"></i> 4. Биржа
+                <i class="fa-solid fa-chart-line"></i> 5. Биржа
               </button>
               <button onclick="switchMarketSubTab('realestate')" id="mktSubBtn-realestate" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-emerald-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-building"></i> 5. Недвиж.
+                <i class="fa-solid fa-building"></i> 6. Недвиж.
               </button>
               <button onclick="switchMarketSubTab('cosmos')" id="mktSubBtn-cosmos" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-purple-300 border border-purple-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-globe"></i> 6. Космос
+                <i class="fa-solid fa-globe"></i> 7. Космос
               </button>
               <button onclick="switchMarketSubTab('p2pauction')" id="mktSubBtn-p2pauction" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-rose-300 border border-rose-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
-                <i class="fa-solid fa-gavel"></i> 7. Аукцион 24ч
+                <i class="fa-solid fa-gavel"></i> 8. Аукцион 24ч
               </button>
+            </div>
+
+            <!-- ГЛОБАЛЬНАЯ СОРТИРОВКА ПО СТОИМОСТИ ДЛЯ ВСЕХ КАТЕГОРИЙ РЫНКА -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-bank-border/50">
+              <div class="text-[10px] font-royal font-bold uppercase text-emerald-300/90 flex items-center gap-1.5">
+                <i class="fa-solid fa-arrow-up-wide-short text-bank-gold"></i> Сортировка по цене:
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" onclick="setMarketSortOrder('default')" class="market-sort-btn-default px-2.5 py-1 rounded-xl text-[10px] font-royal font-black uppercase bg-bank-gold text-black shadow">По умолчанию</button>
+                <button type="button" onclick="setMarketSortOrder('desc')" class="market-sort-btn-desc px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/50">↓ От дорогих к дешёвым</button>
+                <button type="button" onclick="setMarketSortOrder('asc')" class="market-sort-btn-asc px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/50">↑ От дешёвых к дорогим</button>
+              </div>
             </div>
           </div>
 
@@ -1651,6 +1975,25 @@
             </div>
           </div>
 
+          <!-- ПОД-ВКЛАДКА 3: ЮВЕЛИРНАЯ ПАЛАТА «УКРАШЕНИЯ И ДРАГОЦЕННОСТИ» -->
+          <div id="mktSubView-jewelry" class="hidden space-y-3 sm:space-y-6">
+            <div class="bg-bank-surface border-2 border-pink-500/50 rounded-3xl p-3.5 sm:p-8 guilloche-gold space-y-3.5">
+              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2 border-b border-bank-border pb-3">
+                <div>
+                  <h3 class="font-royal text-sm sm:text-xl font-black text-white flex items-center gap-2">
+                    <i class="fa-solid fa-gem text-pink-400"></i> Ювелирная Палата: Украшения, Драгоценности и Эксклюзивы
+                  </h3>
+                  <p class="text-[10px] sm:text-xs text-emerald-300/80 mt-0.5">Золотые и серебряные кольца, бриллианты, ожерелья, браслеты, кулоны, броши, камни и лимитированные украшения от Администрации. Купленные украшения остаются у вас навсегда!</p>
+                </div>
+                <button type="button" onclick="navigateRoute('/settings'); switchSettingsCategory('customization');" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest border border-bank-gold/50 text-bank-gold text-[10px] font-royal font-bold uppercase whitespace-nowrap">
+                  ✨ Мои украшения
+                </button>
+              </div>
+              <div id="jewelrySubFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
+              <div id="luxuryJewelryCatalogGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5"></div>
+            </div>
+          </div>
+
           <!-- ПОД-ВКЛАДКА 3: САЛОН «АВТОПАРК, ТО И АРЕНДА ГАРАЖА» -->
           <div id="mktSubView-garage" class="hidden space-y-3 sm:space-y-6">
             <div class="p-3.5 sm:p-5 rounded-3xl bg-gradient-to-r from-[#091c2b] via-[#0b241d] to-[#1a1306] border-2 border-sky-400/60 shadow-xl flex flex-wrap items-center justify-between gap-3">
@@ -1675,6 +2018,16 @@
                 <span id="garageDiscountEventBadge" class="hidden px-2.5 py-1 rounded-xl bg-sky-400 text-black font-royal font-black text-[10px] uppercase animate-pulse">
                   🔥 СКИДКА -15%
                 </span>
+              </div>
+              <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-1">
+                <button type="button" onclick="setGarageClassFilter('all')" id="garageClassBtn-all" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-black uppercase bg-bank-gold text-black whitespace-nowrap shadow">Все классы</button>
+                <button type="button" onclick="setGarageClassFilter('budget')" id="garageClassBtn-budget" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-sky-200 border border-sky-500/30 whitespace-nowrap">Бюджетные</button>
+                <button type="button" onclick="setGarageClassFilter('city')" id="garageClassBtn-city" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-sky-200 border border-sky-500/30 whitespace-nowrap">Городские</button>
+                <button type="button" onclick="setGarageClassFilter('business')" id="garageClassBtn-business" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-sky-200 border border-sky-500/30 whitespace-nowrap">Бизнес-класс</button>
+                <button type="button" onclick="setGarageClassFilter('sport')" id="garageClassBtn-sport" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-sky-200 border border-sky-500/30 whitespace-nowrap">Спортивные</button>
+                <button type="button" onclick="setGarageClassFilter('premium')" id="garageClassBtn-premium" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-sky-200 border border-sky-500/30 whitespace-nowrap">Премиальные</button>
+                <button type="button" onclick="setGarageClassFilter('hyper')" id="garageClassBtn-hyper" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-sky-200 border border-sky-500/30 whitespace-nowrap">Гиперкары</button>
+                <button type="button" onclick="setGarageClassFilter('special')" id="garageClassBtn-special" class="px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-sky-200 border border-sky-500/30 whitespace-nowrap">Яхты / Джеты / Флот</button>
               </div>
               <div id="luxuryGarageCatalogGrid" class="grid grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-5"></div>
             </div>
@@ -1895,23 +2248,242 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 sm:gap-2">
-            <button onclick="switchAdminTab('users')" id="adminTabBtn-users" class="tap-btn p-2 rounded-2xl text-[10px] sm:text-xs font-royal font-bold uppercase bg-bank-gold text-black shadow-lg flex items-center justify-center gap-1 transition-all">
-              👥 1. Счета
+          <!-- МОБИЛЬНАЯ КНОПКА МЕНЮ АДМИНКИ И ПОИСК -->
+          <div class="flex lg:hidden items-center justify-between gap-2 bg-bank-surface border border-bank-gold/40 rounded-2xl p-2">
+            <button type="button" onclick="document.getElementById('adminMobileDrawer').classList.toggle('hidden')" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] uppercase flex items-center gap-1.5">
+              <i class="fa-solid fa-bars"></i> Разделы (9)
             </button>
-            <button onclick="switchAdminTab('economy')" id="adminTabBtn-economy" class="tap-btn p-2 rounded-2xl text-[10px] sm:text-xs font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card flex items-center justify-center gap-1 transition-all">
-              🏛 2. Цены и Карты
-            </button>
-            <button onclick="switchAdminTab('business')" id="adminTabBtn-business" class="tap-btn p-2 rounded-2xl text-[10px] sm:text-xs font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card flex items-center justify-center gap-1 transition-all">
-              🏭 3. Промыслы
-            </button>
-            <button onclick="switchAdminTab('casino')" id="adminTabBtn-casino" class="tap-btn p-2 rounded-2xl text-[10px] sm:text-xs font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card flex items-center justify-center gap-1 transition-all">
-              🚀 4. Полигон
-            </button>
+            <input type="text" oninput="filterAdminFeatures(this.value)" placeholder="Поиск по админке..." class="flex-1 bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-white focus:border-bank-gold focus:outline-none">
+            <button type="button" onclick="switchAdminCategory('overview')" class="px-2.5 py-1.5 rounded-xl bg-bank-darkest border border-emerald-500/40 text-emerald-300 text-[10px] font-bold" title="На главную панель">🏠</button>
+          </div>
+          <div id="adminMobileDrawer" class="hidden lg:hidden bg-bank-surface border border-bank-gold/50 rounded-2xl p-2.5 grid grid-cols-2 gap-1.5 shadow-xl">
+            <button type="button" onclick="switchAdminCategory('overview')" id="adminMobNavBtn-overview" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-black bg-bank-gold text-black shadow-md flex items-center gap-2"><i class="fa-solid fa-gauge-high w-4"></i> 1. Главная</button>
+            <button type="button" onclick="switchAdminCategory('users')" id="adminMobNavBtn-users" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-users w-4"></i> 2. Пользователи</button>
+            <button type="button" onclick="switchAdminCategory('economy')" id="adminMobNavBtn-economy" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-coins w-4"></i> 3. Экономика</button>
+            <button type="button" onclick="switchAdminCategory('market')" id="adminMobNavBtn-market" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-store w-4"></i> 4. Рынок</button>
+            <button type="button" onclick="switchAdminCategory('decorations')" id="adminMobNavBtn-decorations" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-gem w-4"></i> 5. Украшения</button>
+            <button type="button" onclick="switchAdminCategory('design')" id="adminMobNavBtn-design" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-palette w-4"></i> 6. Дизайн</button>
+            <button type="button" onclick="switchAdminCategory('moderation')" id="adminMobNavBtn-moderation" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-gavel w-4"></i> 7. Модерация</button>
+            <button type="button" onclick="switchAdminCategory('security')" id="adminMobNavBtn-security" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-shield-halved w-4"></i> 8. Безопасность</button>
+            <button type="button" onclick="switchAdminCategory('bank_settings')" id="adminMobNavBtn-bank_settings" class="col-span-2 w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 flex items-center gap-2"><i class="fa-solid fa-sliders w-4"></i> 9. Настройки банка</button>
           </div>
 
-          <div id="adminTabView-users" class="space-y-3.5">
-            <div class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-2.5">
+          <div class="flex flex-col lg:flex-row gap-4 items-start">
+            <!-- ЛЕВАЯ БОКОВАЯ ПАНЕЛЬ (ДЕСКТОП) -->
+            <aside class="hidden lg:flex flex-col w-60 flex-shrink-0 bg-bank-surface border border-bank-gold/40 rounded-3xl p-3 space-y-2 sticky top-20 shadow-xl">
+              <div class="relative">
+                <i class="fa-solid fa-magnifying-glass text-[10px] text-emerald-500 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                <input type="text" oninput="filterAdminFeatures(this.value)" placeholder="Поиск по функциям..." class="w-full bg-bank-darkest border border-bank-border rounded-xl pl-8 pr-2.5 py-1.5 text-xs text-white focus:border-bank-gold focus:outline-none">
+              </div>
+              <div class="space-y-1">
+                <button type="button" onclick="switchAdminCategory('overview')" id="adminNavBtn-overview" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-black bg-bank-gold text-black shadow-md flex items-center gap-2 transition-all"><i class="fa-solid fa-gauge-high w-4"></i> 1. Главная панель</button>
+                <button type="button" onclick="switchAdminCategory('users')" id="adminNavBtn-users" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-users w-4"></i> 2. Пользователи</button>
+                <button type="button" onclick="switchAdminCategory('economy')" id="adminNavBtn-economy" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-coins w-4"></i> 3. Экономика</button>
+                <button type="button" onclick="switchAdminCategory('market')" id="adminNavBtn-market" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-store w-4"></i> 4. Рынок</button>
+                <button type="button" onclick="switchAdminCategory('decorations')" id="adminNavBtn-decorations" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-gem w-4"></i> 5. Редактор украшений</button>
+                <button type="button" onclick="switchAdminCategory('design')" id="adminNavBtn-design" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-palette w-4"></i> 6. Дизайн и карты</button>
+                <button type="button" onclick="switchAdminCategory('moderation')" id="adminNavBtn-moderation" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-gavel w-4"></i> 7. Модерация</button>
+                <button type="button" onclick="switchAdminCategory('security')" id="adminNavBtn-security" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-shield-halved w-4"></i> 8. Безопасность</button>
+                <button type="button" onclick="switchAdminCategory('bank_settings')" id="adminNavBtn-bank_settings" class="w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all"><i class="fa-solid fa-sliders w-4"></i> 9. Настройки банка</button>
+              </div>
+              <button type="button" onclick="switchAdminCategory('overview')" class="mt-2 w-full py-1.5 rounded-xl bg-emerald-950/70 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[10px] font-royal font-bold uppercase">
+                ← На главную панель
+              </button>
+            </aside>
+
+            <!-- РАБОЧАЯ ОБЛАСТЬ АДМИНКИ -->
+            <div class="flex-1 min-w-0 w-full space-y-3.5">
+              <!-- КАТЕГОРИЯ 1: ГЛАВНАЯ ПАНЕЛЬ (ОБЗОР) -->
+              <div id="adminCatBlock-overview" class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-4 sm:p-6 guilloche-gold space-y-4">
+                <div class="flex items-center justify-between border-b border-bank-border pb-2.5">
+                  <h3 class="font-royal text-sm sm:text-base font-black text-bank-gold flex items-center gap-2">
+                    <i class="fa-solid fa-gauge-high text-emerald-400"></i> Сводка и Быстрый Доступ
+                  </h3>
+                  <span class="text-[10px] font-mono text-emerald-400">Все 9 разделов активны</span>
+                </div>
+                <div id="adminOverviewSummaryGrid" class="space-y-3"></div>
+              </div>
+
+              <!-- КАТЕГОРИЯ 5: ПОЛНОЦЕННЫЙ РЕДАКТОР УКРАШЕНИЙ -->
+              <div id="adminCatBlock-decorations" class="hidden space-y-4">
+                <div id="decEditorFormCard" class="bg-bank-surface border-2 border-bank-gold/60 rounded-3xl p-4 sm:p-6 guilloche-gold space-y-4">
+                  <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border pb-2.5">
+                    <div>
+                      <h3 class="font-royal text-sm sm:text-base font-black text-bank-gold flex items-center gap-2">
+                        <i class="fa-solid fa-gem text-pink-400"></i> Редактор Украшений и Временных Акций
+                      </h3>
+                      <p id="decEdFormModeLabel" class="text-[10px] sm:text-xs text-emerald-300/80">Создание нового украшения</p>
+                    </div>
+                    <button type="button" onclick="openCreateDecorationEditor()" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest border border-bank-gold/50 text-bank-gold text-[10px] font-royal font-bold uppercase">
+                      + Новое украшение
+                    </button>
+                  </div>
+
+                  <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
+                    <form onsubmit="saveAdminDecoration(event)" class="xl:col-span-7 space-y-3">
+                      <input type="hidden" id="decEdId" value="">
+                      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                          <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Название украшения</label>
+                          <input type="text" id="decEdTitle" required oninput="updateDecorationEditorLivePreview()" placeholder="Напр. Императорский Сапфир" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-3 py-1.5 text-xs text-white">
+                        </div>
+                        <div>
+                          <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Стоимость (฿)</label>
+                          <input type="number" id="decEdPrice" min="1" value="15000" required oninput="updateDecorationEditorLivePreview()" class="w-full bg-bank-darkest border border-bank-gold/50 rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-bank-gold">
+                        </div>
+                      </div>
+                      <div>
+                        <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Описание</label>
+                        <input type="text" id="decEdDesc" oninput="updateDecorationEditorLivePreview()" placeholder="Краткое описание для карточки рынка и коллекции..." class="w-full bg-bank-darkest border border-bank-border rounded-xl px-3 py-1.5 text-xs text-white">
+                      </div>
+                      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <div>
+                          <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Категория</label>
+                          <select id="decEdCategory" onchange="updateDecorationEditorLivePreview()" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-white">
+                            <option value="Кольца">Кольца</option>
+                            <option value="Бриллианты">Бриллианты</option>
+                            <option value="Ожерелья">Ожерелья</option>
+                            <option value="Браслеты">Браслеты</option>
+                            <option value="Кулоны">Кулоны</option>
+                            <option value="Броши">Броши</option>
+                            <option value="Камни">Камни</option>
+                            <option value="Эксклюзив" selected>Эксклюзив</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Слот в профиле</label>
+                          <select id="decEdSlot" onchange="updateDecorationEditorLivePreview()" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-white">
+                            <option value="avatar_badge">Значок у аватара</option>
+                            <option value="avatar_frame">Аура / рамка аватара</option>
+                            <option value="name_badge">Бейдж рядом с именем</option>
+                            <option value="profile_banner">Акцент витрины профиля</option>
+                            <option value="showcase_item">Предмет в витрине</option>
+                          </select>
+                        </div>
+                        <div>
+                          <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Редкость</label>
+                          <select id="decEdRarity" onchange="updateDecorationEditorLivePreview()" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-white">
+                            <option value="common">Обычное</option>
+                            <option value="rare">Редкое</option>
+                            <option value="epic" selected>Эпическое</option>
+                            <option value="legendary">Легендарное</option>
+                            <option value="mythic">Мифическое</option>
+                          </select>
+                        </div>
+                      </div>
+
+                      <!-- ЦВЕТА, HEX И ГРАДИЕНТЫ -->
+                      <div class="p-3 rounded-2xl bg-bank-darkest/80 border border-bank-border space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                          <span class="text-[10px] font-royal font-bold uppercase text-bank-gold">🎨 Палитра, HEX и Градиент</span>
+                          <select id="decEdColorTarget" class="bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-[10px] text-emerald-200">
+                            <option value="primary">Менять основной цвет</option>
+                            <option value="secondary">Менять второй цвет</option>
+                          </select>
+                        </div>
+                        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 items-center">
+                          <div class="flex items-center gap-1.5">
+                            <input type="color" id="decEdPrimaryColor" value="#e6c875" oninput="document.getElementById('decEdPrimaryHex').value=this.value; updateDecorationEditorLivePreview()" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0">
+                            <input type="text" id="decEdPrimaryHex" value="#e6c875" oninput="syncDecEditorHex('primary', this.value)" class="w-full bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-[10px] font-mono text-white">
+                          </div>
+                          <div class="flex items-center gap-1.5">
+                            <input type="color" id="decEdSecondaryColor" value="#10b981" oninput="document.getElementById('decEdSecondaryHex').value=this.value; updateDecorationEditorLivePreview()" class="w-7 h-7 rounded cursor-pointer bg-transparent border-0">
+                            <input type="text" id="decEdSecondaryHex" value="#10b981" oninput="syncDecEditorHex('secondary', this.value)" class="w-full bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-[10px] font-mono text-white">
+                          </div>
+                          <label class="flex items-center gap-1.5 text-[10px] text-emerald-200 cursor-pointer">
+                            <input type="checkbox" id="decEdUseGradient" checked onchange="updateDecorationEditorLivePreview()" class="rounded"> Градиент
+                          </label>
+                          <div class="flex items-center gap-1">
+                            <span class="text-[9px] text-emerald-400">Угол:</span>
+                            <input type="range" id="decEdGradientAngle" min="0" max="360" value="135" oninput="updateDecorationEditorLivePreview()" class="w-full">
+                          </div>
+                        </div>
+                        <div id="decEdPaletteSwatches" class="flex flex-wrap gap-1.5"></div>
+                      </div>
+
+                      <!-- СТИКЕРЫ И ИЗОБРАЖЕНИЕ -->
+                      <div class="p-3 rounded-2xl bg-bank-darkest/80 border border-bank-border space-y-2.5">
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                          <div>
+                            <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Стикер / Эмодзи</label>
+                            <input type="text" id="decEdSticker" value="💎" oninput="updateDecorationEditorLivePreview()" class="w-full bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-sm text-center text-white">
+                          </div>
+                          <div>
+                            <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Масштаб стикера</label>
+                            <input type="range" id="decEdStickerScale" min="0.7" max="1.8" step="0.1" value="1.1" oninput="updateDecorationEditorLivePreview()" class="w-full mt-1">
+                          </div>
+                          <div>
+                            <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Позиция</label>
+                            <select id="decEdStickerPosition" onchange="updateDecorationEditorLivePreview()" class="w-full bg-bank-surface border border-bank-border rounded-lg px-2 py-1 text-xs text-white">
+                              <option value="center">По центру</option>
+                              <option value="top-right">Сверху справа</option>
+                              <option value="bottom-right">Снизу справа</option>
+                            </select>
+                          </div>
+                        </div>
+                        <div id="decEdStickerPicker" class="max-h-32 overflow-y-auto custom-scrollbar pr-1"></div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1">
+                          <div>
+                            <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">URL изображения (опционально)</label>
+                            <input type="text" id="decEdImageUrl" oninput="updateDecorationEditorLivePreview()" placeholder="https://... или оставьте пустым (авто-SVG)" class="w-full bg-bank-surface border border-bank-border rounded-lg px-2.5 py-1 text-xs text-white">
+                          </div>
+                          <div>
+                            <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Или загрузить файл (PNG/JPG)</label>
+                            <input type="file" accept="image/*" onchange="handleDecEditorImageFile(event)" class="w-full text-[10px] text-emerald-300">
+                          </div>
+                        </div>
+                      </div>
+
+                      <!-- ВРЕМЕННОЕ ПРЕДЛОЖЕНИЕ И ПРОДАЖА -->
+                      <div class="p-3 rounded-2xl bg-bank-darkest/80 border border-amber-500/40 space-y-2">
+                        <div class="flex flex-wrap items-center gap-4">
+                          <label class="flex items-center gap-1.5 text-xs text-amber-300 font-bold cursor-pointer">
+                            <input type="checkbox" id="decEdIsLimited" onchange="document.getElementById('decEdLimitedFields').classList.toggle('hidden', !this.checked); updateDecorationEditorLivePreview()" class="rounded"> ⏳ Временное предложение (лимитированное)
+                          </label>
+                          <label class="flex items-center gap-1.5 text-xs text-emerald-300 font-bold cursor-pointer">
+                            <input type="checkbox" id="decEdIsForSale" checked class="rounded"> Доступно в продаже сейчас
+                          </label>
+                        </div>
+                        <div id="decEdLimitedFields" class="hidden pt-1">
+                          <label class="text-[10px] uppercase font-bold text-amber-300 block mb-0.5">Доступно в магазине до (дата и время):</label>
+                          <div class="flex flex-wrap items-center gap-1.5">
+                            <input type="datetime-local" id="decEdAvailableUntil" oninput="updateDecorationEditorLivePreview()" class="bg-bank-surface border border-amber-500/50 rounded-xl px-3 py-1.5 text-xs text-white">
+                            <button type="button" onclick="setDecEditorLimitedPresetDays(1)" class="px-2 py-1 rounded-lg bg-bank-surface border border-amber-500/40 text-amber-300 text-[10px] font-bold">+1д</button>
+                            <button type="button" onclick="setDecEditorLimitedPresetDays(3)" class="px-2 py-1 rounded-lg bg-bank-surface border border-amber-500/40 text-amber-300 text-[10px] font-bold">+3д</button>
+                            <button type="button" onclick="setDecEditorLimitedPresetDays(7)" class="px-2 py-1 rounded-lg bg-bank-surface border border-amber-500/40 text-amber-300 text-[10px] font-bold">+7д</button>
+                            <button type="button" onclick="setDecEditorLimitedPresetDays(14)" class="px-2 py-1 rounded-lg bg-bank-surface border border-amber-500/40 text-amber-300 text-[10px] font-bold">+14д</button>
+                          </div>
+                          <p class="text-[10px] text-emerald-300/70 mt-1">После окончания срока предмет исчезнет с витрины, но останется у всех купивших игроков навсегда!</p>
+                        </div>
+                      </div>
+
+                      <button type="submit" class="tap-btn w-full py-2.5 rounded-2xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-xs uppercase shadow-lg">
+                        💾 Сохранить украшение в каталог
+                      </button>
+                    </form>
+
+                    <!-- LIVE-ПРЕДПРОСМОТР В 4 РЕЖИМАХ -->
+                    <div class="xl:col-span-5 bg-bank-darkest/80 border border-bank-gold/40 rounded-2xl p-3.5 space-y-2.5">
+                      <div class="text-xs font-royal font-bold text-bank-gold flex items-center gap-1.5 border-b border-bank-border pb-2">
+                        <i class="fa-solid fa-eye text-emerald-400"></i> Предпросмотр в реальном времени (4 режима)
+                      </div>
+                      <div id="decEdLivePreviewContainer"></div>
+                    </div>
+                  </div>
+                </div>
+
+                <!-- СПИСОК СОЗДАННЫХ УКРАШЕНИЙ -->
+                <div class="bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-3">
+                  <div class="flex items-center justify-between border-b border-bank-border pb-2">
+                    <h4 class="font-royal text-xs sm:text-sm font-bold text-bank-gold">📦 Каталог созданных украшений</h4>
+                    <span class="text-[10px] text-emerald-400">Мягкое удаление сохраняет экземпляры у владельцев</span>
+                  </div>
+                  <div id="adminCreatedDecorationsList" class="grid grid-cols-1 md:grid-cols-2 gap-2.5"></div>
+                </div>
+              </div>
+
+              <div id="adminTabView-users" class="space-y-3.5">
+            <div id="adminBlock-treasury" class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-2.5">
               <div class="flex flex-wrap items-center justify-between gap-2">
                 <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold">
                   <i class="fa-solid fa-wand-magic-sparkles text-emerald-400 mr-1"></i> Пульт Казначея (Начисление / Списание)
@@ -1940,7 +2512,7 @@
               </form>
             </div>
 
-            <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
+            <div id="adminBlock-usersList" class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-3">
               <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2">
                 <div class="flex items-center gap-1.5 flex-wrap">
                   <button type="button" onclick="setAdminUserFilter('all')" id="admFilterBtn-all" class="px-2.5 py-1 rounded-xl text-[11px] font-royal font-bold bg-bank-gold text-black">Все</button>
@@ -1953,6 +2525,7 @@
               <div id="adminUsersCardsGrid" class="grid grid-cols-1 md:grid-cols-2 gap-2.5 max-h-[500px] overflow-y-auto custom-scrollbar pr-1"></div>
             </div>
 
+            <div id="adminBlock-superAdminModeration" class="space-y-3.5">
             <div class="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2">
                 <h4 class="font-royal text-xs font-bold text-bank-gold uppercase"><i class="fa-solid fa-user-tag text-emerald-400 mr-1"></i> Назначение Титула</h4>
@@ -2019,6 +2592,8 @@
               </div>
             </div>
 
+            </div>
+            <div id="adminBlock-ownerAccess">
             <div id="ownerDelegationSection" class="hidden bg-bank-surface border-2 border-purple-500/60 rounded-3xl p-3.5 sm:p-5 guilloche-gold space-y-2.5">
               <h3 class="font-royal text-xs font-bold text-purple-300 flex items-center gap-1.5">
                 <i class="fa-solid fa-key text-bank-gold"></i> Делегирование Полномочий Владельцем (Iosif)
@@ -2045,9 +2620,10 @@
             </div>
           </div>
 
+            </div>
           <!-- ВКЛАДКА АДМИНКИ 2: ЦЕНЫ МАГАЗИНА, КАРТЫ И ЭКОНОМИКА -->
           <div id="adminTabView-economy" class="hidden space-y-4">
-            <div class="bg-bank-surface border-2 border-bank-gold/70 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
+            <div id="adminBlock-shopPrices" class="bg-bank-surface border-2 border-bank-gold/70 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border pb-2.5">
                 <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-2">
                   <i class="fa-solid fa-tags text-emerald-400"></i> Управление Ценами Магазина (`settings/shopPrices`)
@@ -2065,6 +2641,7 @@
                     <option value="frames">VIP-Рамки и Титулы</option>
                     <option value="cards">Дизайны Карт</option>
                     <option value="art">Искусство и Марки</option>
+                    <option value="jewelry">Украшения и Драгоценности</option>
                     <option value="garage">Автопарк и Техника</option>
                     <option value="realestate">Недвижимость (5%)</option>
                     <option value="cosmos">Космический Уровень</option>
@@ -2084,7 +2661,7 @@
               </form>
             </div>
 
-            <div class="bg-bank-surface border-2 border-purple-500/60 rounded-3xl p-3.5 sm:p-6 guilloche-neon space-y-3">
+            <div id="adminBlock-eventsAuction" class="bg-bank-surface border-2 border-purple-500/60 rounded-3xl p-3.5 sm:p-6 guilloche-neon space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border pb-2.5">
                 <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-2">
                   <i class="fa-solid fa-bolt-lightning text-amber-400"></i> Глобальные Ивенты и Аукцион (`settings/activeEvent`)
@@ -2131,7 +2708,7 @@
               </form>
             </div>
 
-            <div class="bg-bank-surface border-2 border-bank-gold/60 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
+            <div id="adminBlock-cardDesigns" class="bg-bank-surface border-2 border-bank-gold/60 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
               <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold"><i class="fa-solid fa-id-card-clip text-emerald-400 mr-1"></i> Мастерская Дизайнов Банковских Карт</h3>
               <form onsubmit="handleCreateCardDesign(event)" class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
                 <div class="sm:col-span-3">
@@ -2155,7 +2732,7 @@
               <div id="treasuryCardDesignsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto custom-scrollbar pt-1"></div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
+            <div id="adminBlock-economySettings" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
               <form onsubmit="saveEconomySettingsForm(event)" class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2.5 flex flex-col justify-between">
                 <div>
                   <h3 class="font-royal text-xs sm:text-sm font-bold text-bank-gold mb-2">Настройки Экономики</h3>
@@ -2218,6 +2795,7 @@
 
           <!-- ВКЛАДКА АДМИНКИ 3: БИЗНЕС И ПРОМЫСЛЫ -->
           <div id="adminTabView-business" class="hidden space-y-3.5">
+            <div id="adminBlock-businessCatalog" class="space-y-3.5">
             <div class="p-3.5 sm:p-5 rounded-3xl bg-gradient-to-r from-[#07261c] via-[#0d2430] to-[#1f1907] border-2 border-emerald-500/60 shadow-xl flex flex-col lg:flex-row items-start lg:items-center justify-between gap-3">
               <div>
                 <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold">Глобальный Множитель Доходности (10 Корпораций)</h3>
@@ -2239,7 +2817,8 @@
               <button type="button" onclick="saveAdminBusinessCatalog()" class="tap-btn w-full py-2 bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black rounded-xl text-xs uppercase">Сохранить корпорации</button>
             </div>
 
-            <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2">
+            </div>
+            <div id="adminBlock-topMagnates" class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2">
               <h3 class="font-royal text-xs sm:text-sm font-bold text-bank-gold">Топ Промышленных Магнатов</h3>
               <div id="adminTopMagnatesList" class="space-y-1.5 max-h-48 overflow-y-auto custom-scrollbar pr-1"></div>
             </div>
@@ -2247,7 +2826,7 @@
 
           <!-- ВКЛАДКА АДМИНКИ 4: КИБЕР-ПОЛИГОН И НАДЗОР -->
           <div id="adminTabView-casino" class="hidden space-y-4">
-            <div class="bg-bank-surface border-2 border-purple-500/50 rounded-3xl p-3.5 sm:p-6 guilloche-neon space-y-3">
+            <div id="adminBlock-casinoSettings" class="bg-bank-surface border-2 border-purple-500/50 rounded-3xl p-3.5 sm:p-6 guilloche-neon space-y-3">
               <div class="flex items-center justify-between border-b border-bank-border pb-2.5">
                 <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold">Настройки Кибер-Полигона (/club)</h3>
                 <label class="flex items-center gap-1.5 cursor-pointer bg-bank-darkest px-3 py-1.5 rounded-xl border border-bank-gold/50">
@@ -2281,7 +2860,7 @@
             </div>
 
             <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-              <div class="p-3.5 rounded-2xl bg-bank-surface border border-bank-border space-y-2">
+              <div id="adminBlock-securityLogs" class="p-3.5 rounded-2xl bg-bank-surface border border-bank-border space-y-2">
                 <div class="flex items-center justify-between">
                   <h4 class="font-royal text-xs font-bold text-bank-gold uppercase">Логи Безопасности</h4>
                   <button onclick="clearSecurityLogsAdmin()" class="text-[10px] text-rose-400 underline">Очистить</button>
@@ -2289,7 +2868,7 @@
                 <div id="adminSecurityLogsContainer" class="space-y-1.5 max-h-52 overflow-y-auto custom-scrollbar pr-1 text-xs"></div>
               </div>
 
-              <div class="p-3.5 rounded-2xl bg-bank-surface border border-bank-border space-y-2">
+              <div id="adminBlock-liveTx" class="p-3.5 rounded-2xl bg-bank-surface border border-bank-border space-y-2">
                 <div class="flex items-center justify-between gap-2">
                   <h4 class="font-royal text-xs font-bold text-bank-gold uppercase">Реестр Транзакций</h4>
                   <div class="flex items-center gap-1">
@@ -2303,8 +2882,8 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-1 lg:grid-cols-2 gap-3.5">
-              <div class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-3.5 sm:p-5 guilloche-gold space-y-2.5">
+            <div class="space-y-3.5">
+              <div id="adminBlock-emblemIcon" class="bg-bank-surface border border-bank-gold/50 rounded-3xl p-3.5 sm:p-5 guilloche-gold space-y-2.5">
                 <div class="flex items-center justify-between border-b border-bank-border pb-2">
                   <h4 class="font-royal text-xs sm:text-sm font-bold text-white uppercase">Государственный Герб & Иконка Сайта (`settings/appIcon`)</h4>
                   <div class="w-8 h-8 rounded-xl border border-bank-gold bg-black overflow-hidden" id="currentEmblemPreviewSmall"></div>
@@ -2316,11 +2895,156 @@
                 </div>
               </div>
 
-              <div class="bg-bank-surface border border-purple-500/40 rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2">
+              <div id="adminBlock-mailIntercept" class="bg-bank-surface border border-purple-500/40 rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2">
                 <h4 class="font-royal text-xs sm:text-sm font-bold text-purple-300 uppercase border-b border-bank-border pb-2">Перехват Депеш (<span id="adminTotalMailsBadge">0</span>)</h4>
                 <div id="adminAllMailsContainer" class="space-y-1.5 max-h-44 overflow-y-auto custom-scrollbar pr-1"></div>
               </div>
             </div>
+          </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================================= -->
+        <!-- ВЫДЕЛЕННАЯ СТРАНИЦА НАСТРОЕК (/#/seting и /#/settings)                    -->
+        <!-- ========================================================================= -->
+        <section id="routeView-settings" class="hidden space-y-3 sm:space-y-5">
+          <div class="p-4 sm:p-6 rounded-3xl bg-gradient-to-r from-[#04120c] via-[#0a271c] to-[#1a1304] border-2 border-bank-gold/70 shadow-2xl space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2.5">
+              <div>
+                <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bank-gold/20 text-bank-gold text-[9px] sm:text-[10px] font-bold uppercase border border-bank-gold/40 mb-1">
+                  <i class="fa-solid fa-sliders"></i> Персонализация • /#/seting
+                </div>
+                <h2 class="text-base sm:text-2xl font-royal font-black text-white">Настройки</h2>
+              </div>
+              <button type="button" onclick="navigateRoute('/')" class="tap-btn px-3.5 py-2 rounded-2xl bg-bank-gold hover:bg-yellow-400 text-black font-royal font-black text-[11px] sm:text-xs uppercase shadow-lg flex items-center gap-1.5">
+                ← Вернуться в Банк
+              </button>
+            </div>
+
+            <!-- 6 КАТЕГОРИЙ НАСТРОЕК -->
+            <div class="flex overflow-x-auto no-scrollbar gap-1.5 pt-2 border-t border-bank-border/60">
+              <button type="button" onclick="switchSettingsCategory('profile')" id="settingsCatBtn-profile" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-black uppercase bg-bank-gold text-black shadow-md flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-user"></i> 1. Мой профиль</button>
+              <button type="button" onclick="switchSettingsCategory('collection')" id="settingsCatBtn-collection" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-boxes-stacked"></i> 2. Моя коллекция</button>
+              <button type="button" onclick="switchSettingsCategory('customization')" id="settingsCatBtn-customization" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-gem"></i> 3. Кастомизация</button>
+              <button type="button" onclick="switchSettingsCategory('appearance')" id="settingsCatBtn-appearance" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-palette"></i> 4. Внешний вид</button>
+              <button type="button" onclick="switchSettingsCategory('device')" id="settingsCatBtn-device" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-desktop"></i> 5. Интерфейс и устройство</button>
+              <button type="button" onclick="switchSettingsCategory('security')" id="settingsCatBtn-security" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-shield-halved"></i> 6. Безопасность</button>
+            </div>
+          </div>
+
+          <!-- КАТЕГОРИЯ 1: МОЙ ПРОФИЛЬ И ПРИВАТНОСТЬ -->
+          <div id="settingsCatView-profile" class="bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-4">
+            <div class="flex flex-wrap items-center gap-3 border-b border-bank-border pb-3">
+              <div id="settingsPageAvatarPreview" class="w-16 h-16 rounded-2xl avatar-frame-default overflow-hidden bg-black flex items-center justify-center"></div>
+              <div class="flex-1 min-w-0">
+                <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">Профиль, Биография и Приватность</h3>
+                <p class="text-[11px] text-emerald-300/80">Управляйте тем, что видят другие граждане при просмотре вашего публичного профиля.</p>
+                <div class="flex flex-wrap gap-2 mt-2">
+                  <label class="px-3 py-1 rounded-xl bg-bank-darkest border border-bank-gold/50 text-bank-gold text-[10px] font-bold cursor-pointer hover:bg-bank-card">
+                    📷 Загрузить аватар
+                    <input type="file" accept="image/*" onchange="handleAvatarSelected(event)" class="hidden">
+                  </label>
+                </div>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="space-y-3">
+                <div>
+                  <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-1">О себе / Биография (до 280 символов)</label>
+                  <textarea id="settingsProfileBioInput" rows="3" maxlength="280" placeholder="Расскажите о своей коллекции, интересах или торговых предложениях..." class="w-full bg-bank-darkest border border-bank-border rounded-2xl p-3 text-xs text-white focus:border-bank-gold focus:outline-none"></textarea>
+                </div>
+                <div>
+                  <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-1">Стиль отображения имени</label>
+                  <select id="settingsDisplayNameStyle" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-3 py-2 text-xs text-white">
+                    <option value="default">Классический</option>
+                    <option value="royal">Королевский (Золотой)</option>
+                    <option value="emerald">Изумрудный</option>
+                  </select>
+                </div>
+                <div>
+                  <div class="text-[10px] uppercase font-bold text-emerald-400 mb-1.5">Порядок разделов на витрине профиля</div>
+                  <div id="settingsShowcaseOrderList" class="space-y-1.5"></div>
+                </div>
+              </div>
+
+              <div class="p-3.5 rounded-2xl bg-bank-darkest/80 border border-bank-border space-y-2">
+                <div class="text-xs font-royal font-bold text-bank-gold mb-1">🔒 Настройки приватности публичного профиля</div>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать биографию</span><input type="checkbox" id="privShowBio" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать баланс (฿)</span><input type="checkbox" id="privShowBalance" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать коллекцию целиком</span><input type="checkbox" id="privShowCollection" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать марки</span><input type="checkbox" id="privShowStamps" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать картины и искусство</span><input type="checkbox" id="privShowArt" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать украшения</span><input type="checkbox" id="privShowJewelry" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать автомобили</span><input type="checkbox" id="privShowCars" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 border-b border-bank-border/40 cursor-pointer"><span>Показывать прочие активы (недвиж., космос)</span><input type="checkbox" id="privShowOtherAssets" class="rounded"></label>
+                <label class="flex items-center justify-between text-xs text-emerald-100 py-1 cursor-pointer"><span>Показывать общую стоимость коллекции</span><input type="checkbox" id="privShowCollectionValue" class="rounded"></label>
+              </div>
+            </div>
+
+            <button type="button" onclick="saveProfileBioAndPrivacy()" class="tap-btn px-5 py-2.5 rounded-2xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-xs uppercase shadow-lg">
+              💾 Сохранить профиль и приватность
+            </button>
+          </div>
+
+          <!-- КАТЕГОРИЯ 2: МОЯ КОЛЛЕКЦИЯ -->
+          <div id="settingsCatView-collection" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-3">
+            <div class="border-b border-bank-border pb-2">
+              <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">Моя коллекция и видимость отдельных предметов</h3>
+              <p class="text-[11px] text-emerald-300/80">Скрывайте или открывайте отдельные предметы для других пользователей. Для украшений доступно надевание и снятие.</p>
+            </div>
+            <div id="settingsMyCollectionGrid" class="space-y-3"></div>
+          </div>
+
+          <!-- КАТЕГОРИЯ 3: КАСТОМИЗАЦИЯ (ТОЛЬКО КУПЛЕННЫЕ) -->
+          <div id="settingsCatView-customization" class="hidden bg-bank-surface border border-bank-gold/50 rounded-3xl p-4 sm:p-6 guilloche-gold space-y-3">
+            <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border pb-2">
+              <div>
+                <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">✨ Кастомизация и Украшения профиля</h3>
+                <p class="text-[11px] text-emerald-300/80">Здесь доступны только принадлежащие вам украшения. Слоты совместимы между собой и не перекрывают друг друга.</p>
+              </div>
+              <button type="button" onclick="openMarketDirect('jewelry')" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest border border-pink-500/50 text-pink-300 text-[10px] font-royal font-bold uppercase">💎 В Ювелирную Палату</button>
+            </div>
+            <div id="settingsCustomizationContent" class="space-y-3"></div>
+          </div>
+
+          <!-- КАТЕГОРИЯ 4: ВНЕШНИЙ ВИД -->
+          <div id="settingsCatView-appearance" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-3">
+            <div class="border-b border-bank-border pb-2">
+              <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">🎨 Отображение чисел, биржи и интерфейса</h3>
+            </div>
+            <div class="space-y-2.5 max-w-xl">
+              <label class="flex items-center justify-between p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
+                <div><div class="text-xs font-bold text-white">Авто-конвертация крупных сумм</div><div class="text-[10px] text-emerald-400/80">Отображать K₿ / M₿ / G₿ / T₿</div></div>
+                <input type="checkbox" id="settingsPageAutoConvert" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
+              </label>
+              <label class="flex items-center justify-between p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
+                <div><div class="text-xs font-bold text-white">Старорусский слог AI</div><div class="text-[10px] text-emerald-400/80">Автоматический художественный стиль</div></div>
+                <input type="checkbox" id="settingsPageAutoOldRus" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
+              </label>
+              <label class="flex items-center justify-between p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
+                <div><div class="text-xs font-bold text-white">Координатная сетка X/Y на бирже</div><div class="text-[10px] text-emerald-400/80">Детальная разметка графика акций</div></div>
+                <input type="checkbox" id="settingsPageShowXYGrid" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
+              </label>
+            </div>
+          </div>
+
+          <!-- КАТЕГОРИЯ 5: ИНТЕРФЕЙС И УСТРОЙСТВО (НЕЗАВИСИМО ПК / ТЕЛЕФОН) -->
+          <div id="settingsCatView-device" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-3">
+            <div class="border-b border-bank-border pb-2">
+              <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">💻📱 Независимые настройки дизайна для ПК и Телефона</h3>
+              <p class="text-[11px] text-emerald-300/80">Настройки ПК не влияют на мобильную версию, а мобильные настройки не затрагивают десктоп. Автоматически применяются по размеру экрана и в режиме «Телефон».</p>
+            </div>
+            <div id="settingsDevicePrefsContainer" class="space-y-3"></div>
+          </div>
+
+          <!-- КАТЕГОРИЯ 6: БЕЗОПАСНОСТЬ -->
+          <div id="settingsCatView-security" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-3">
+            <div class="border-b border-bank-border pb-2">
+              <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">🛡️ Безопасность аккаунта</h3>
+            </div>
+            <div id="settingsSecurityAccountInfo" class="space-y-3"></div>
           </div>
         </section>
 
@@ -2348,13 +3072,13 @@
             <div class="w-8 h-8 rounded-xl bg-bank-darkest border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-sm flex-shrink-0"><i class="fa-brands fa-vk"></i></div>
             <div class="truncate text-left"><div class="text-[8px] uppercase font-bold text-emerald-500/70">ВКонтакте</div><div class="text-[11px] font-semibold text-white truncate">id894077045</div></div>
           </a>
-          <a href="tel:+79288273125" class="flex items-center gap-2 p-2.5 rounded-2xl bg-bank-surface/60 border border-bank-border hover:border-emerald-400 transition-all">
-            <div class="w-8 h-8 rounded-xl bg-bank-darkest border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-sm flex-shrink-0"><i class="fa-solid fa-phone"></i></div>
-            <div class="truncate text-left"><div class="text-[8px] uppercase font-bold text-emerald-500/70">Телефон</div><div class="text-[10px] font-mono font-semibold text-white truncate">+7 928 827-31-25</div></div>
+          <a href="https://t.me/bankmirobyte" target="_blank" rel="noopener noreferrer" class="flex items-center gap-2 p-2.5 rounded-2xl bg-bank-surface/60 border border-bank-border hover:border-emerald-400 transition-all">
+            <div class="w-8 h-8 rounded-xl bg-bank-darkest border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-sm flex-shrink-0"><i class="fa-brands fa-telegram"></i></div>
+            <div class="truncate text-left"><div class="text-[8px] uppercase font-bold text-emerald-500/70">Telegram-канал</div><div class="text-[11px] font-semibold text-white truncate">@bankmirobyte</div></div>
           </a>
-          <a href="mailto:iosifsherman@gmail.com" class="flex items-center gap-2 p-2.5 rounded-2xl bg-bank-surface/60 border border-bank-border hover:border-emerald-400 transition-all">
+          <a href="mailto:sermansou@gmail.com" class="flex items-center gap-2 p-2.5 rounded-2xl bg-bank-surface/60 border border-bank-border hover:border-emerald-400 transition-all">
             <div class="w-8 h-8 rounded-xl bg-bank-darkest border border-emerald-500/40 text-emerald-400 flex items-center justify-center text-sm flex-shrink-0"><i class="fa-solid fa-envelope"></i></div>
-            <div class="truncate text-left"><div class="text-[8px] uppercase font-bold text-emerald-500/70">Почта</div><div class="text-[10px] font-semibold text-white truncate">iosifsherman@gmail.com</div></div>
+            <div class="truncate text-left"><div class="text-[8px] uppercase font-bold text-emerald-500/70">Почта</div><div class="text-[10px] font-semibold text-white truncate">sermansou@gmail.com</div></div>
           </a>
         </div>
 
@@ -2642,6 +3366,9 @@
         </div>
       </div>
 
+      <div id="pubProfEquippedDecorationsStrip" class="hidden flex flex-wrap items-center gap-1.5"></div>
+      <div id="pubProfBioBox" class="hidden p-3 rounded-2xl bg-bank-darkest/80 border border-bank-border text-[11px] sm:text-xs text-emerald-100/90 leading-relaxed"></div>
+
       <div class="grid grid-cols-3 gap-2">
         <div class="p-2.5 sm:p-3.5 rounded-2xl bg-bank-darkest border border-bank-gold/40">
           <span class="text-[8px] sm:text-[9px] uppercase text-emerald-400/75 font-bold block">Баланс</span>
@@ -2700,6 +3427,8 @@
           <button type="button" onclick="switchPublicProfileTab('cosmos')" id="pubTabBtn-cosmos" class="px-2.5 py-1.5 rounded-xl bg-bank-darkest border border-purple-500/40 text-purple-300 font-royal font-bold text-[10px] uppercase whitespace-nowrap">🌌 Космос (P2P)</button>
           <button type="button" onclick="switchPublicProfileTab('garage')" id="pubTabBtn-garage" class="px-2.5 py-1.5 rounded-xl bg-bank-darkest border border-sky-500/40 text-sky-300 font-royal font-bold text-[10px] uppercase whitespace-nowrap">🏎️ Гараж</button>
           <button type="button" onclick="switchPublicProfileTab('art')" id="pubTabBtn-art" class="px-2.5 py-1.5 rounded-xl bg-bank-darkest border border-amber-500/40 text-amber-300 font-royal font-bold text-[10px] uppercase whitespace-nowrap">🎨 Искусство</button>
+          <button type="button" onclick="switchPublicProfileTab('stamps')" id="pubTabBtn-stamps" class="px-2.5 py-1.5 rounded-xl bg-bank-darkest border border-amber-500/40 text-amber-200 font-royal font-bold text-[10px] uppercase whitespace-nowrap">📮 Марки</button>
+          <button type="button" onclick="switchPublicProfileTab('jewelry')" id="pubTabBtn-jewelry" class="px-2.5 py-1.5 rounded-xl bg-bank-darkest border border-pink-500/40 text-pink-300 font-royal font-bold text-[10px] uppercase whitespace-nowrap">💎 Украшения</button>
         </div>
 
         <div id="pubProfLuxuryGrid" class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 max-h-64 overflow-y-auto custom-scrollbar pr-1"></div>
