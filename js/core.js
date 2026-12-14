@@ -192,7 +192,11 @@ import {
   updateFrameEditorLivePreview,
   saveAdminFrameConfig,
   resetAdminFrameConfig,
-  applyCustomFrameStyleToElement
+  applyCustomFrameStyleToElement,
+  switchCustomizationSubTab,
+  switchAdminCustomizationSubTab,
+  setDecorationPosition,
+  saveUserCustomizationProfile
 } from './enhancements.js';
 
 // -------------------------------------------------------------------------
@@ -2599,28 +2603,34 @@ export function switchMarketSubTab(sub) {
     switchAuctionSubMode('direct');
     return;
   }
-  state.currentMarketSubTab = sub;
-  ['exchange', 'privileges', 'art', 'jewelry', 'garage', 'realestate', 'cosmos', 'p2pauction'].forEach(k => {
+  if (sub === 'jewelry') {
+    state.currentCustomizationSubTab = 'jewelry';
+    switchMarketSubTab('privileges');
+    return;
+  }
+  const resolvedSub = ['exchange', 'privileges', 'art', 'garage', 'realestate', 'cosmos', 'p2pauction'].includes(sub) ? sub : 'privileges';
+  state.currentMarketSubTab = resolvedSub;
+  ['exchange', 'privileges', 'art', 'garage', 'realestate', 'cosmos', 'p2pauction'].forEach(k => {
     const view = document.getElementById(`mktSubView-${k}`);
     const btn = document.getElementById(`mktSubBtn-${k}`);
-    if (view) view.classList.toggle('hidden', k !== sub);
+    if (view) view.classList.toggle('hidden', k !== resolvedSub);
     if (btn) {
-      btn.className = k === sub
+      btn.className = k === resolvedSub
         ? 'tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-gold text-black shadow-md transition-all flex items-center justify-center gap-1 whitespace-nowrap'
         : 'tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap';
     }
   });
   updateDesktopAndMobileNavHighlights();
 
-  if (sub === 'exchange') {
+  if (resolvedSub === 'exchange') {
     setTimeout(() => { const sel = appData.marketAssets[state.selectedMarketAssetId]; if (sel) drawMarketXYChart(sel); }, 30);
-  } else if (sub === 'privileges') renderPrivilegeShop();
-  else if (sub === 'art') renderLuxuryArtShop();
-  else if (sub === 'jewelry') renderJewelryShop();
-  else if (sub === 'garage') renderLuxuryGarageShop();
-  else if (sub === 'realestate') renderRealEstateShop();
-  else if (sub === 'cosmos') renderCosmicEmpireShop();
-  else if (sub === 'p2pauction') switchAuctionSubMode(state.currentAuctionSubMode);
+  } else if (resolvedSub === 'privileges') {
+    switchCustomizationSubTab(state.currentCustomizationSubTab || 'frames');
+  } else if (resolvedSub === 'art') renderLuxuryArtShop();
+  else if (resolvedSub === 'garage') renderLuxuryGarageShop();
+  else if (resolvedSub === 'realestate') renderRealEstateShop();
+  else if (resolvedSub === 'cosmos') renderCosmicEmpireShop();
+  else if (resolvedSub === 'p2pauction') switchAuctionSubMode(state.currentAuctionSubMode);
 }
 
 export function switchAuctionSubMode(mode) {
@@ -3549,8 +3559,24 @@ export async function buyPrivilegeFrame(frameId, btnEl = null) {
 
 export function equipAvatarFrame(frameId) {
   if (guardDemoReadOnly() || !state.currentUser) return;
-  db.ref(`bankData/users/${normalizeLogin(state.currentUser)}/avatarFrame`).set(frameId === 'default' ? null : frameId).then(() => {
-    showToast(frameId === 'default' ? 'Стандартная рамка возвращена.' : 'VIP-обводка применена!', 'info');
+  const u = findUser(state.currentUser);
+  if (!u) return;
+  const targetFrame = frameId === 'default' ? null : frameId;
+  if (targetFrame) {
+    const owned = Array.isArray(u.ownedFrames) ? u.ownedFrames : [];
+    if (!owned.includes(targetFrame)) {
+      return showToast('Сначала приобретите эту рамку в разделе «Кастомизация»!', 'error');
+    }
+  }
+  // Мгновенное локальное обновление (без задержки до ответа Firebase)
+  u.avatarFrame = targetFrame;
+  applyEquippedDecorationsToDashboard(u);
+  if (state.currentRoute === '/settings' || state.currentRoute === '/seting') renderSettingsPage();
+  if (state.currentRoute === '/torg' && state.currentMarketSubTab === 'privileges') renderPrivilegeShop();
+  requestRender();
+
+  db.ref(`bankData/users/${normalizeLogin(state.currentUser)}/avatarFrame`).set(targetFrame).then(() => {
+    showToast(targetFrame ? 'VIP-рамка применена и видна другим игрокам!' : 'Стандартная рамка возвращена.', 'success');
   });
 }
 
@@ -6145,7 +6171,9 @@ const CoreExport = {
   sortCatalogItemsByPrice, applyEquippedDecorationsToDashboard, renderSettingsPage,
   renderPublicProfileExtraTab, renderAdminOverviewDashboard, renderAdminDecorationsList,
   renderMarketView, renderExchangeAssetsList: renderMarketView,
-  applyCustomFrameStyleToElement, initAdminFrameEditorUI
+  applyCustomFrameStyleToElement, initAdminFrameEditorUI,
+  switchCustomizationSubTab, switchAdminCustomizationSubTab,
+  setDecorationPosition, saveUserCustomizationProfile
 };
 bindCoreToUI(CoreExport);
 bindCoreToEnhancements(CoreExport);
@@ -6473,5 +6501,7 @@ Object.assign(window, {
   toggleItemPrivacyVisibility, moveShowcaseCategory, saveSettingsPageAppearancePrefs,
   switchDevicePrefsEditorMode, saveDevicePrefSetting, filterLawsBySeverity,
   setDecEditorPreviewTab, initAdminFrameEditorUI, loadAdminFrameStyleIntoEditor,
-  updateFrameEditorLivePreview, saveAdminFrameConfig, resetAdminFrameConfig
+  updateFrameEditorLivePreview, saveAdminFrameConfig, resetAdminFrameConfig,
+  switchCustomizationSubTab, switchAdminCustomizationSubTab,
+  setDecorationPosition, saveUserCustomizationProfile
 });
