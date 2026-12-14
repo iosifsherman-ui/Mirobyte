@@ -44,6 +44,8 @@ import {
   getAvatarFrameClass,
   getAvatarFrameCornerEmoji,
   generateRoyalArtSvgDataUrl,
+  generateDecorationSvgDataUrl,
+  normalizeProfileSettings,
   getDynamicShopPrice as mathGetDynamicShopPrice,
   getRawSavedShopPrice as mathGetRawSavedShopPrice,
   mergeBusinessCatalogWithDefaults,
@@ -397,14 +399,19 @@ export function renderCurrentView() {
   deniedSec?.classList.add('hidden');
   appSec?.classList.remove('hidden');
 
+  const isSettingsRoute = currentRoute === '/settings' || currentRoute === '/seting';
   const routeMap = {
     '/': 'routeView-home',
     '/earn': 'routeView-earn',
     '/club': 'routeView-club',
     '/market': 'routeView-market',
-    '/admin': 'routeView-admin'
+    '/admin': 'routeView-admin',
+    '/settings': 'routeView-settings'
   };
-  Object.entries(routeMap).forEach(([rKey, domId]) => document.getElementById(domId)?.classList.toggle('hidden', rKey !== currentRoute));
+  Object.entries(routeMap).forEach(([rKey, domId]) => {
+    const active = rKey === '/settings' ? isSettingsRoute : (rKey === currentRoute);
+    document.getElementById(domId)?.classList.toggle('hidden', !active);
+  });
 
   updateDesktopAndMobileNavHighlights();
   document.getElementById('ownerDelegationSection')?.classList.toggle('hidden', !isOwner);
@@ -424,6 +431,8 @@ export function renderCurrentView() {
   } else if (currentRoute === '/market') {
     Core.switchMarketSubTab(Core.state.currentMarketSubTab);
     renderMarketView();
+  } else if (isSettingsRoute) {
+    if (Core.renderSettingsPage) Core.renderSettingsPage();
   } else if (currentRoute === '/admin' && hasAnyAdminRight) {
     renderAdminView();
   }
@@ -519,6 +528,7 @@ export function renderDashboard(u) {
   renderP2PAndCourtStatusOnDashboard(u);
   renderPlayerAnalyticsDashboard(u);
   renderUserInventoryVault(u);
+  if (Core.applyEquippedDecorationsToDashboard) Core.applyEquippedDecorationsToDashboard(u);
   updateRealtimeBusinessAndHackCounters();
 
   const avatarContainer = document.getElementById('cardAvatarContainer');
@@ -818,6 +828,25 @@ export function collectUserAuctionableAssets(u) {
     }
   });
 
+  if (u.ownedDecorations && typeof u.ownedDecorations === 'object') {
+    Object.entries(u.ownedDecorations).forEach(([instId, dec]) => {
+      if (!dec || dec.lockedInAuctionId || dec.resellable === false) return;
+      const snap = dec.snapshot || {};
+      const val = Math.max(100, Number(dec.purchasePrice || 1000));
+      items.push({
+        val: `decoration|${instId}`,
+        categoryGroup: 'vault',
+        badge: `💎 Украшение (навсегда) • ${snap.sticker || '💎'}`,
+        title: snap.title || 'Украшение',
+        sub: `Покупка: ${formatBaity(val)} • Постоянное владение`,
+        icon: 'fa-gem',
+        image: snap.imageUrl || generateDecorationSvgDataUrl(snap),
+        recommendedPrice: Math.max(100, Math.round(val * 0.9)),
+        valuation: val
+      });
+    });
+  }
+
   return items;
 }
 
@@ -934,7 +963,8 @@ export function renderP2PAuctionsView() {
   const grid = document.getElementById('p2pAuctionsActiveGrid');
   if (!grid || !Core) return;
   const now = Core.getServerTime();
-  const list = Object.values(Core.appData.p2pAuctions || {}).filter(a => a && a.status === 'active').sort((a, b) => (a.endsAtMs || 0) - (b.endsAtMs || 0));
+  let list = Object.values(Core.appData.p2pAuctions || {}).filter(a => a && a.status === 'active').sort((a, b) => (a.endsAtMs || 0) - (b.endsAtMs || 0));
+  if (Core.sortCatalogItemsByPrice) list = Core.sortCatalogItemsByPrice(list, a => Number(a.currentBid || a.startPrice || 0));
 
   if (list.length === 0) {
     grid.innerHTML = `
@@ -2086,7 +2116,8 @@ export function renderPrivilegeShop() {
 
   const framesGrid = document.getElementById('privilegeFramesGrid');
   if (framesGrid) {
-    framesGrid.innerHTML = PRIVILEGE_FRAMES_CATALOG.map(f => {
+    const sortedFrames = Core.sortCatalogItemsByPrice ? Core.sortCatalogItemsByPrice(PRIVILEGE_FRAMES_CATALOG, f => getDynamicShopPrice(f.id, f.price)) : PRIVILEGE_FRAMES_CATALOG;
+    framesGrid.innerHTML = sortedFrames.map(f => {
       const isOwned = ownedFrames.includes(f.id);
       const isEquipped = u.avatarFrame === f.id;
       const dynPrice = getDynamicShopPrice(f.id, f.price);
@@ -2120,7 +2151,8 @@ export function renderPrivilegeShop() {
 
   const titlesGrid = document.getElementById('privilegeTitlesGrid');
   if (titlesGrid) {
-    titlesGrid.innerHTML = PRIVILEGE_TITLES_CATALOG.map(t => {
+    const sortedTitles = Core.sortCatalogItemsByPrice ? Core.sortCatalogItemsByPrice(PRIVILEGE_TITLES_CATALOG, t => getDynamicShopPrice(t.id, t.price)) : PRIVILEGE_TITLES_CATALOG;
+    titlesGrid.innerHTML = sortedTitles.map(t => {
       const isOwned = ownedTitles.includes(t.id);
       const isEquipped = u.customStatus === t.title;
       const dynPrice = getDynamicShopPrice(t.id, t.price);
@@ -2149,7 +2181,8 @@ export function renderPrivilegeShop() {
     const customDesigns = Object.values(Core.appData.cardDesigns || {}).map(d => ({
       id: d.id, name: d.name, theme: d.theme || 'emerald', bgImage: d.bgImage || null, price: Number(d.price ?? 250), desc: 'Эксклюзивный выпуск карты'
     }));
-    const allCards = [...BUILTIN_PAID_CARDS_CATALOG, ...customDesigns];
+    let allCards = [...BUILTIN_PAID_CARDS_CATALOG, ...customDesigns];
+    if (Core.sortCatalogItemsByPrice) allCards = Core.sortCatalogItemsByPrice(allCards, c => getDynamicShopPrice(c.id, c.price));
     cardsGrid.innerHTML = allCards.map(c => {
       const dynPrice = getDynamicShopPrice(c.id, c.price);
       const isOwned = ownedCards.includes(c.id) || dynPrice === 0;
@@ -2188,14 +2221,17 @@ export function renderLuxuryArtShop() {
   const discBadge = document.getElementById('artDiscountEventBadge');
   if (discBadge) discBadge.classList.toggle('hidden', !(ev && ev.active && ev.type === 'art_boom'));
 
-  grid.innerHTML = LUXURY_ART_CATALOG.map(item => {
+  const sortedArt = Core.sortCatalogItemsByPrice ? Core.sortCatalogItemsByPrice(LUXURY_ART_CATALOG, item => getDynamicShopPrice(item.id, item.price, 'art')) : LUXURY_ART_CATALOG;
+  grid.innerHTML = sortedArt.map(item => {
     const ownedCount = countUserOwnedAssetById(u, item.id);
     const dynPrice = getDynamicShopPrice(item.id, item.price, 'art');
+    const fallbackSvg = generateRoyalArtSvgDataUrl('crown', item.title);
     return `
       <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? 'border-emerald-500/70' : 'border-amber-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'art')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            ${item.genre ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/80 border border-amber-500/40 text-amber-200 text-[8px] font-mono uppercase">${escapeHtml(item.genre)}</span>` : ''}
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🖼️ ×${ownedCount}</span>` : ''}
           </div>
           <div class="text-[9px] font-mono text-amber-300 uppercase truncate">${escapeHtml(item.author)}</div>
@@ -2238,19 +2274,27 @@ export function renderLuxuryGarageShop() {
   const deviceNow = Date.now();
   const inv = Array.isArray(u.inventory) ? u.inventory : [];
 
-  grid.innerHTML = LUXURY_GARAGE_CATALOG.map(item => {
+  const clsFilter = Core.state.garageClassFilter || 'all';
+  const classLabels = { budget: 'Бюджетный', city: 'Городской', business: 'Бизнес-класс', sport: 'Спорткар', premium: 'Премиум' };
+  let carsList = LUXURY_GARAGE_CATALOG.filter(item => clsFilter === 'all' || (item.carClass || 'premium') === clsFilter);
+  if (Core.sortCatalogItemsByPrice) carsList = Core.sortCatalogItemsByPrice(carsList, item => getDynamicShopPrice(item.id, item.price, 'garage'));
+
+  grid.innerHTML = carsList.map(item => {
     const ownedCars = inv.filter(x => x && x.id === item.id);
     const ownedCount = ownedCars.length;
     const firstCar = ownedCars[0];
     const carCond = firstCar ? getCarCurrentCondition(firstCar, deviceNow) : 100;
     const srvCost = firstCar ? getCarServiceCost(firstCar, Core.appData.settings, deviceNow) : 0;
     const dynPrice = getDynamicShopPrice(item.id, item.price, 'garage');
+    const fallbackSvg = generateRoyalArtSvgDataUrl('crown', item.title);
+    const clsLbl = classLabels[item.carClass] || 'Премиум';
 
     return `
       <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? (carCond < 40 ? 'border-rose-500' : 'border-emerald-500/70') : 'border-sky-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'garage')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+            <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/80 border border-sky-400/50 text-sky-200 text-[8px] font-mono uppercase">${escapeHtml(clsLbl)}${item.year ? ` • ${item.year}` : ''}</span>
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏎️ ×${ownedCount} (${carCond}%)</span>` : ''}
           </div>
           <div class="text-[9px] font-mono text-sky-300 uppercase truncate">${escapeHtml(item.subtitle)}</div>
@@ -2300,7 +2344,8 @@ export function renderRealEstateShop() {
   if (totEl) totEl.innerText = formatBaity(reCalc.totalPending, { decimals: 2 });
   if (hrEl) hrEl.innerText = `+${formatBaity(reCalc.totalHourly)} / час`;
 
-  grid.innerHTML = REAL_ESTATE_CATALOG.map(item => {
+  const sortedRe = Core.sortCatalogItemsByPrice ? Core.sortCatalogItemsByPrice(REAL_ESTATE_CATALOG, item => getDynamicShopPrice(item.id, item.price, 'realestate')) : REAL_ESTATE_CATALOG;
+  grid.innerHTML = sortedRe.map(item => {
     const rData = u.realEstate?.[item.id] || { count: 0, status: 'idle' };
     const count = Number(rData.count || 0);
     const dynPrice = getDynamicShopPrice(item.id, item.price, 'realestate');
@@ -2367,7 +2412,8 @@ export function renderCosmicEmpireShop() {
   if (totEl) totEl.innerText = formatBaity(cosCalc.totalPending, { decimals: 2 });
   if (hrEl) hrEl.innerText = `+${formatBaity(cosCalc.totalHourly)} / час`;
 
-  grid.innerHTML = COSMIC_EMPIRE_CATALOG.map(item => {
+  const sortedCos = Core.sortCatalogItemsByPrice ? Core.sortCatalogItemsByPrice(COSMIC_EMPIRE_CATALOG, item => getDynamicShopPrice(item.id, item.price, 'cosmos')) : COSMIC_EMPIRE_CATALOG;
+  grid.innerHTML = sortedCos.map(item => {
     const ownedCount = countUserOwnedAssetById(u, item.id);
     const dynPrice = getDynamicShopPrice(item.id, item.price, 'cosmos');
     const info = cosCalc.perItem[item.id] || { earned: 0, hourly: 0, fillPct: 0, totalBaseLevels: 0, basesObj: { mining: 0, research: 0, power: 0 } };
@@ -2429,7 +2475,8 @@ export function renderMarketListings() {
   const grid = document.getElementById('marketListingsGrid');
   const badge = document.getElementById('marketListingsCountBadge');
   if (!grid || !Core) return;
-  const items = Object.values(Core.appData.marketListings || {}).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+  let items = Object.values(Core.appData.marketListings || {}).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+  if (Core.sortCatalogItemsByPrice) items = Core.sortCatalogItemsByPrice(items, lot => Number(lot.price || 0));
   if (badge) badge.innerText = `${items.length} лотов`;
   if (items.length === 0) {
     grid.innerHTML = `<div class="col-span-full text-center py-6 text-emerald-500/60 text-xs">На Купеческом Рынке пока нет товаров.</div>`;
@@ -2506,6 +2553,25 @@ export function renderUserInventoryVault(u) {
       });
     }
   });
+
+  if (u.ownedDecorations && typeof u.ownedDecorations === 'object') {
+    Object.entries(u.ownedDecorations).forEach(([instId, dec]) => {
+      if (!dec) return;
+      const snap = dec.snapshot || {};
+      groupedMap.set(`dec_${instId}`, {
+        id: dec.decorationId || instId,
+        instanceId: instId,
+        category: 'jewelry',
+        title: `${snap.sticker || '💎'} ${snap.title || 'Украшение'}`,
+        desc: `${snap.description || ''} (Владение навсегда)`,
+        artwork: snap.imageUrl || generateDecorationSvgDataUrl(snap),
+        price: Number(dec.purchasePrice || 0),
+        condition: 100,
+        srvCost: 0,
+        count: 1
+      });
+    });
+  }
 
   let groupedList = Array.from(groupedMap.values());
   const currentVaultFilter = Core.state.currentVaultFilter;
@@ -2782,6 +2848,25 @@ export function renderPublicProfileTabItems(target) {
   const isMe = Core.state.currentUser && normalizeLogin(Core.state.currentUser) === normalizeLogin(target.username);
   const currentPubProfileTab = Core.state.currentPubProfileTab;
 
+  if (Core.renderPublicProfileExtraTab && Core.renderPublicProfileExtraTab(target, currentPubProfileTab)) {
+    return;
+  }
+
+  const ps = normalizeProfileSettings(target.profileSettings);
+  const priv = ps.privacy;
+  if (!isMe) {
+    if (!priv.showCollection) {
+      luxGrid.innerHTML = `<div class="col-span-full text-center py-6 text-emerald-400/70 text-xs">🔒 Владелец скрыл свою коллекцию в настройках приватности.</div>`;
+      return;
+    }
+    if ((currentPubProfileTab === 'art' && !priv.showArt) ||
+        (currentPubProfileTab === 'garage' && !priv.showCars) ||
+        (['business', 'realestate', 'cosmos'].includes(currentPubProfileTab) && !priv.showOtherAssets)) {
+      luxGrid.innerHTML = `<div class="col-span-full text-center py-6 text-emerald-400/70 text-xs">🔒 Владелец скрыл эту категорию в настройках приватности.</div>`;
+      return;
+    }
+  }
+
   if (currentPubProfileTab === 'business') {
     const slots = getUserBusinessSlotsEntries(target, Core.appData.settings);
     if (slots.length === 0) {
@@ -3039,4 +3124,6 @@ export function renderAdminView() {
   Core.renderAdminSecurityLogs();
   Core.renderAdminTransactionsTable();
   Core.renderAdminAllMailsView();
+  if (Core.renderAdminOverviewDashboard) Core.renderAdminOverviewDashboard();
+  if (Core.renderAdminDecorationsList) Core.renderAdminDecorationsList();
 }
