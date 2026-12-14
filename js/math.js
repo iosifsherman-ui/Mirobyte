@@ -94,8 +94,8 @@ export const LUXURY_ART_CATALOG = [
   { id: 'art_last_day_pompeii', category: 'art', artType: 'painting', genre: 'Историческая картина', title: '«Последний день Помпеи»', author: 'Карл Брюллов (1833)', info: 'Монументальное историческое полотно Русского музея (Public Domain)', price: 68000000, prestige: 950, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Karl_Brullov_-_The_Last_Day_of_Pompeii_-_Google_Art_Project.jpg?width=600' },
   { id: 'art_bogatyrs', category: 'art', artType: 'painting', genre: 'Историческая картина', title: '«Богатыри»', author: 'Виктор Васнецов (1898)', info: 'Знаменитое былинное полотно о защитниках земли русской (Public Domain)', price: 54000000, prestige: 750, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Viktor_Vasnetsov_-_%D0%91%D0%BE%D0%B3%D0%B0%D1%82%D1%8B%D1%80%D0%B8_-_Google_Art_Project.jpg?width=600' },
   { id: 'art_sunflowers', category: 'art', artType: 'painting', genre: 'Натюрморт', title: '«Подсолнухи»', author: 'Винсент ван Гог (1888)', info: 'Легендарный натюрморт, символ солнечного света и гармонии (Public Domain)', price: 78000000, prestige: 1050, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Vincent_Willem_van_Gogh_127.jpg?width=600' },
-  { id: 'art_still_life_pie', category: 'art', artType: 'painting', genre: 'Натюрморт', title: '«Натюрморт с ежевичным пирогом»', author: 'Виллем Клас Хеда (1631)', info: 'Эталон голландского натюрморта XVII века (Public Domain)', price: 14500000, prestige: 260, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Willem_Claesz._Heda_-_Banquet_Piece_with_Mince_Pie_-_WGA11258.jpg?width=600' },
-  { id: 'art_grand_canal_venice', category: 'art', artType: 'painting', genre: 'Архитектурная живопись', title: '«Большой канал в Венеции»', author: 'Каналетто (ок. 1730)', info: 'Изысканная венецианская ведута с дворцами и гондолами (Public Domain)', price: 39000000, prestige: 560, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Canaletto_-_The_Entrance_to_the_Grand_Canal,_Venice_-_WGA03874.jpg?width=600' }
+  { id: 'art_still_life_pie', category: 'art', artType: 'painting', genre: 'Натюрморт', title: '«Натюрморт с ежевичным пирогом»', author: 'Виллем Клас Хеда (1631)', info: 'Эталон голландского натюрморта XVII века (Public Domain)', price: 14500000, prestige: 260, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Willem_Clasz._Heda_-_Breakfast_Table_with_Blackberry_Pie_-_Google_Art_Project.jpg?width=800' },
+  { id: 'art_grand_canal_venice', category: 'art', artType: 'painting', genre: 'Архитектурная живопись', title: '«Большой канал в Венеции»', author: 'Каналетто (ок. 1730)', info: 'Изысканная венецианская ведута с дворцами и гондолами (Public Domain)', price: 39000000, prestige: 560, image: 'https://commons.wikimedia.org/wiki/Special:FilePath/Canaletto_-_The_Entrance_to_the_Grand_Canal,_Venice_-_Google_Art_Project.jpg?width=800' }
 ];
 
 export const LUXURY_JEWELRY_CATALOG = [
@@ -151,12 +151,24 @@ export const REAL_ESTATE_CATALOG = [
   { id: 're_mirobyte_plaza', category: 'realestate', title: 'ТРК «Миробайт Плаза»', subtitle: 'Крупнейший торгово-развлекательный молл', info: 'Сотни бутиков, атриум из золотого стекла и поток арендаторов', price: 400000000, prepMinutes: 30, hourlyRatePct: 5, prestige: 5500, image: 'https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=800&q=80' },
   { id: 're_emerald_palace_hotel', category: 'realestate', title: 'Гранд-Отель «Изумрудный Дворец» 5★', subtitle: 'Курортный комплекс для бояр и дипломатов', info: 'Президентские люксы и королевские приёмы на берегу залива', price: 2000000000, prepMinutes: 45, hourlyRatePct: 5, prestige: 25000, image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80' },
   { id: 're_golden_lagoon_island', category: 'realestate', title: 'Частный Архипелаг «Золотая Лагуна»', subtitle: 'Тропические острова с мариной для суперъяхт', info: 'Суверенная курортная зона с частным аэродромом', price: 12000000000, prepMinutes: 60, hourlyRatePct: 5, prestige: 140000, image: 'https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_imperial_tower_hq', category: 'realestate', title: 'Небоскрёб-Штаб «Империал Тауэр» (120 эт.)', subtitle: 'Главная финансовая цитадель столицы', info: 'Штаб-квартира крупнейших корпораций и синдикатов Империи', price: 60000000000, prepMinutes: 90, hourlyRatePct: 5, prestige: 700000, image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80' }
+  { id: 're_country_residence_birch', category: 'realestate', propertyType: 'Загородная резиденция', title: 'Загородная Резиденция «Берёзовый Бор»', subtitle: 'Эко-резиденция у озера с конюшней', info: 'Уютная загородная усадьба с частным пирсом и термальным комплексом', price: 2500000, prepMinutes: 5, hourlyRatePct: 5, prestige: 80, image: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_modern_villa_azure', category: 'realestate', propertyType: 'Современная вилла', title: 'Современная Вилла «Лазурный Горизонт»', subtitle: 'Панорамное стекло и инфинити-бассейн', info: 'Архитектурный хай-тек на утёсе с умным домом и винным погребом', price: 6500000, prepMinutes: 8, hourlyRatePct: 5, prestige: 180, image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_historic_estate_knyaz', category: 'realestate', propertyType: 'Историческая усадьба', title: 'Историческая Усадьба «Княжеские Пруды»', subtitle: 'Дворянское поместье XVIII века с парком', info: 'Отреставрированный ансамбль с каскадом прудов, оранжереей и библиотекой', price: 38000000, prepMinutes: 15, hourlyRatePct: 5, prestige: 680, image: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_emerald_land_domain', category: 'realestate', propertyType: 'Земельное владение', title: 'Крупное Земельное Владение «Изумрудная Долина»', subtitle: '1 200 гектаров лесов, виноградников и угодий', info: 'Природный заповедник с агрохозяйством и частным вертодромом', price: 185000000, prepMinutes: 25, hourlyRatePct: 5, prestige: 2900, image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_grand_imperial_palace', category: 'realestate', propertyType: 'Дворец', title: 'Зимний Дворец «Золотой Собор»', subtitle: 'Мраморная колоннада, бальные залы и сад', info: 'Величественный дворец с позолоченными куполами для приёмов высшего света', price: 950000000, prepMinutes: 40, hourlyRatePct: 5, prestige: 13500, image: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_alpine_chateau_crown', category: 'realestate', propertyType: 'Особняк', title: 'Альпийский Особняк «Корона Вершин»', subtitle: 'Горная крепость-шале с частным подъёмником', info: 'Эксклюзивное поместье на высоте 2 400 м с панорамным куполом', price: 4500000000, prepMinutes: 55, hourlyRatePct: 5, prestige: 58000, image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_futuristic_arcology', category: 'realestate', propertyType: 'Эксклюзивный объект', title: 'Архитектурный Купол «Нео-Эдем Аркология»', subtitle: 'Автономный вертикальный город-сад будущего', info: 'Уникальный архитектурный шедевр с замкнутой экосистемой и небоскрёбными садами', price: 28000000000, prepMinutes: 75, hourlyRatePct: 5, prestige: 340000, image: 'https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_imperial_tower_hq', category: 'realestate', propertyType: 'Эксклюзивный объект', title: 'Небоскрёб-Штаб «Империал Тауэр» (120 эт.)', subtitle: 'Главная финансовая цитадель столицы', info: 'Штаб-квартира крупнейших корпораций и синдикатов Империи', price: 60000000000, prepMinutes: 90, hourlyRatePct: 5, prestige: 700000, image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80' }
 ];
 
 export const COSMIC_EMPIRE_CATALOG = [
-  { id: 'cos_vostok_spaceport', category: 'cosmos', title: 'Орбитальный Космопорт «Восток-Миробайт»', subtitle: 'Межпланетный терминал • Макс. отдача баз: 2.4%/ч', info: 'Сама локация даёт 0 ฿/ч. Постройте внутри Добычу сырья, Лабораторию и Энергоблок (1–5 ур.)!', price: 150000000000, maxHourlyRatePct: 2.4, prestige: 150000, image: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_selena_moonbase', category: 'cosmos', title: 'Лунный Сектор «Селена-1»', subtitle: 'Кратерная территория на Луне • Макс. отдача баз: 1.8%/ч', info: 'Сам участок даёт 0 ฿/ч. Раскачивайте 3 типа лунных баз до 5 уровня (0% налогов)!', price: 500000000000, maxHourlyRatePct: 1.8, prestige: 500000, image: 'https://images.unsplash.com/photo-1522030299830-16b8d3d049fe?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_leo_relay_sat', category: 'cosmos', tier: 1, tierLabel: 'Начальный объект', title: 'Орбитальный Спутник-Реле «Миробайт-1»', subtitle: 'Низкая орбита • Макс. отдача баз: 3.6%/ч', info: 'Доступный старт в космосе! Постройте внутри модули Добычи, Науки и Энергии (1–5 ур.) с поэтапным строительством.', price: 1500000, maxHourlyRatePct: 3.6, prestige: 60, image: 'https://images.unsplash.com/photo-1446776858070-70c3d5ed6758?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_orbital_lab', category: 'cosmos', tier: 2, tierLabel: 'Развитая станция', title: 'Орбитальная Станция «Заря-Орбита»', subtitle: 'Научно-промышленный модуль • Макс. отдача баз: 3.2%/ч', info: 'Орбитальная платформа с солнечными батареями и исследовательскими отсеками (1–5 ур.).', price: 18000000, maxHourlyRatePct: 3.2, prestige: 420, image: 'https://images.unsplash.com/photo-1454789548928-9efd52dc4031?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_lunar_outpost', category: 'cosmos', tier: 3, tierLabel: 'Лунный форпост', title: 'Лунный Форпост «Тихо-Альфа»', subtitle: 'Купольная станция на Луне • Макс. отдача баз: 2.9%/ч', info: 'Первая постоянная колония на спутнике с добычей гелия-3 и поэтапной модернизацией.', price: 180000000, maxHourlyRatePct: 2.9, prestige: 3200, image: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_mars_colony', category: 'cosmos', tier: 4, tierLabel: 'Межпланетный комплекс', title: 'Марсианский Комплекс «Арес-Прайм»', subtitle: 'Купольный город на Марсе • Макс. отдача баз: 2.7%/ч', info: 'Крупный межпланетный промышленный узел с переработкой руды и автономной энергетикой.', price: 2500000000, maxHourlyRatePct: 2.7, prestige: 28000, image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_jupiter_station', category: 'cosmos', tier: 5, tierLabel: 'Крупная база', title: 'Орбитальная Верфь «Ганимед-Док»', subtitle: 'Верфь на орбите Юпитера • Макс. отдача баз: 2.55%/ч', info: 'Тяжёлые доки для межпланетных кораблей и сбора дейтерия из атмосферы гиганта.', price: 25000000000, maxHourlyRatePct: 2.55, prestige: 75000, image: 'https://images.unsplash.com/photo-1462332420958-a05d1e002413?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_vostok_spaceport', category: 'cosmos', tier: 6, tierLabel: 'Мега-космопорт', title: 'Орбитальный Космопорт «Восток-Миробайт»', subtitle: 'Межпланетный терминал • Макс. отдача баз: 2.4%/ч', info: 'Сама локация даёт 0 ฿/ч. Постройте внутри Добычу сырья, Лабораторию и Энергоблок (1–5 ур.)!', price: 150000000000, maxHourlyRatePct: 2.4, prestige: 150000, image: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_selena_moonbase', category: 'cosmos', title: 'Лунный Сектор «Селена-1»', subtitle: 'Кратерная территория на Луне • Макс. отдача баз: 1.8%/ч', info: 'Сам участок даёт 0 ฿/ч. Раскачивайте 3 типа лунных баз до 5 уровня (налог Межпланетной Кассы 6–12%)!', price: 500000000000, maxHourlyRatePct: 1.8, prestige: 500000, image: 'https://images.unsplash.com/photo-1522030299830-16b8d3d049fe?auto=format&fit=crop&w=800&q=80' },
   { id: 'cos_psyche_gold_asteroid', category: 'cosmos', title: 'Рудный Астероид «Психея-16»', subtitle: 'Цельнометаллический астероид • Макс. отдача баз: 1.35%/ч', info: 'Без буровых баз доход 0 ฿/ч. Требует поэтапного возведения шахт и энергоблоков (1–5 ур.)!', price: 1800000000000, maxHourlyRatePct: 1.35, prestige: 1800000, image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=800&q=80' },
   { id: 'cos_terraformed_eden', category: 'cosmos', title: 'Экзопланета «Новый Эдем»', subtitle: 'Суверенная планета • Макс. отдача баз: 0.95%/ч', info: 'Обратная прогрессия: триллионная стоимость требует долгой прокачки планетарных баз (1–5 ур.)!', price: 7500000000000, maxHourlyRatePct: 0.95, prestige: 7500000, image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80' },
   { id: 'cos_dyson_sphere', category: 'cosmos', title: 'Кольцо-Сфера Дайсона «Гелиос-Прайм»', subtitle: 'Мегаструктура вокруг звезды • Макс. отдача баз: 0.65%/ч', info: 'Высшая астроинженерия. Доход генерируют только прокачанные коллекторы и энергоблоки (1–5 ур.)!', price: 35000000000000, maxHourlyRatePct: 0.65, prestige: 35000000, image: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&q=80' },
@@ -736,6 +748,23 @@ export function getCosmicBaseUpgradeCost(cosCfg, baseTypeCfg, currentLevel, sett
   return Math.max(1000, Math.round(locPrice * baseTypeCfg.costShare * Math.pow(1.45, lvl)));
 }
 
+export function getCosmicTierIndex(cosCfg) {
+  if (!cosCfg) return 1;
+  if (cosCfg.tier) return Number(cosCfg.tier);
+  const idx = COSMIC_EMPIRE_CATALOG.findIndex(c => c.id === cosCfg.id);
+  return idx >= 0 ? idx + 1 : 6;
+}
+
+export function getCosmicBaseUpgradeDurationMs(cosCfg, baseTypeCfg, currentLevel) {
+  const lvl = Math.max(0, Math.min(4, Number(currentLevel || 0)));
+  const tier = getCosmicTierIndex(cosCfg);
+  const baseMinutes = 2 * Math.pow(1.45, Math.max(0, tier - 1));
+  const levelMultiplier = Math.pow(2.05, lvl);
+  const typeFactor = baseTypeCfg?.key === 'power' ? 1.15 : (baseTypeCfg?.key === 'research' ? 1.05 : 1.0);
+  const minutes = Math.min(480, Math.max(2, Math.round(baseMinutes * levelMultiplier * typeFactor)));
+  return minutes * 60 * 1000;
+}
+
 export function getCosmicLocationHourlyYield(cosCfg, basesObj, ownedCount = 1, settingsObj = null) {
   if (!cosCfg || !basesObj || ownedCount <= 0) return 0;
   const locPrice = getDynamicShopPrice(settingsObj, cosCfg.id, cosCfg.price, 'cosmos');
@@ -745,16 +774,33 @@ export function getCosmicLocationHourlyYield(cosCfg, basesObj, ownedCount = 1, s
   COSMIC_BASE_TYPES.forEach(bt => {
     const lvl = Math.min(5, Math.max(0, Number(basesObj[bt.key] || 0)));
     if (lvl > 0) {
-      hourlySingle += maxHourlyAtFull15 * bt.yieldShare * (lvl / 5);
+      hourlySingle += maxHourlyAtFull15 * bt.yieldShare * Math.pow(lvl / 5, 0.92);
     }
   });
-  return Math.round(hourlySingle * ownedCount);
+  const minAll = Math.min(Number(basesObj.mining || 0), Number(basesObj.research || 0), Number(basesObj.power || 0));
+  const synergyBonus = minAll > 0 ? (1 + minAll * 0.03) : 1;
+  return Math.round(hourlySingle * synergyBonus * ownedCount);
+}
+
+export function getCosmicLocationHourlyUpkeep(cosCfg, basesObj, ownedCount = 1, settingsObj = null) {
+  const gross = getCosmicLocationHourlyYield(cosCfg, basesObj, ownedCount, settingsObj);
+  if (gross <= 0) return 0;
+  const totalLevels = Number(basesObj?.mining || 0) + Number(basesObj?.research || 0) + Number(basesObj?.power || 0);
+  const upkeepShare = Math.min(0.24, 0.12 + (totalLevels / 15) * 0.12);
+  return Math.round(gross * upkeepShare);
+}
+
+export function getCosmicInterplanetaryTaxRate(totalGrossHourly = 0) {
+  if (totalGrossHourly >= 1000000000) return 12;
+  if (totalGrossHourly >= 50000000) return 10;
+  if (totalGrossHourly >= 1000000) return 8;
+  return 6;
 }
 
 export function calculateUserCosmicRent(userObj, settingsObj = null, nowMs = Date.now()) {
-  if (!userObj) return { totalPending: 0, totalHourly: 0, perItem: {}, totalValuation: 0 };
+  if (!userObj) return { totalPending: 0, totalGrossPending: 0, totalUpkeepPending: 0, totalTaxPending: 0, taxRatePct: 6, totalHourly: 0, totalGrossHourly: 0, totalUpkeepHourly: 0, perItem: {}, totalValuation: 0 };
   const maxMs = 24 * 3600 * 1000;
-  let totalPending = 0, totalHourly = 0, totalValuation = 0;
+  let totalGrossPending = 0, totalUpkeepPending = 0, totalGrossHourly = 0, totalUpkeepHourly = 0, totalValuation = 0;
   const perItem = {};
 
   COSMIC_EMPIRE_CATALOG.forEach(cfg => {
@@ -765,18 +811,30 @@ export function calculateUserCosmicRent(userObj, settingsObj = null, nowMs = Dat
 
     const basesObj = userObj.cosmicBases?.[cfg.id] || { mining: 0, research: 0, power: 0 };
     const totalBaseLevels = Number(basesObj.mining || 0) + Number(basesObj.research || 0) + Number(basesObj.power || 0);
-    const hourly = getCosmicLocationHourlyYield(cfg, basesObj, count, settingsObj);
-    totalHourly += hourly;
+    const grossHourly = getCosmicLocationHourlyYield(cfg, basesObj, count, settingsObj);
+    const upkeepHourly = getCosmicLocationHourlyUpkeep(cfg, basesObj, count, settingsObj);
+    const hourly = Math.max(0, grossHourly - upkeepHourly);
+    totalGrossHourly += grossHourly;
+    totalUpkeepHourly += upkeepHourly;
 
     const lastCol = Number(basesObj.lastCollected || userObj.cosmicRentLastCollected?.[cfg.id] || nowMs);
     const elapsedMs = Math.max(0, Math.min(maxMs, nowMs - lastCol));
-    const earned = hourly > 0 ? (hourly / 3600000) * elapsedMs : 0;
-    const fillPct = hourly > 0 ? Math.min(100, (elapsedMs / maxMs) * 100) : 0;
-    totalPending += earned;
-    perItem[cfg.id] = { count, earned, hourly, fillPct, totalBaseLevels, basesObj, isFull: elapsedMs >= maxMs };
+    const grossEarned = grossHourly > 0 ? (grossHourly / 3600000) * elapsedMs : 0;
+    const upkeepEarned = upkeepHourly > 0 ? (upkeepHourly / 3600000) * elapsedMs : 0;
+    const earned = Math.max(0, grossEarned - upkeepEarned);
+    const fillPct = grossHourly > 0 ? Math.min(100, (elapsedMs / maxMs) * 100) : 0;
+    totalGrossPending += grossEarned;
+    totalUpkeepPending += upkeepEarned;
+    perItem[cfg.id] = { count, earned, grossEarned, upkeepEarned, hourly, grossHourly, upkeepHourly, fillPct, totalBaseLevels, basesObj, isFull: elapsedMs >= maxMs };
   });
 
-  return { totalPending, totalHourly, perItem, totalValuation };
+  const taxRatePct = getCosmicInterplanetaryTaxRate(totalGrossHourly);
+  const netBeforeTax = Math.max(0, totalGrossPending - totalUpkeepPending);
+  const totalTaxPending = Math.floor(netBeforeTax * (taxRatePct / 100));
+  const totalPending = Math.max(0, netBeforeTax - totalTaxPending);
+  const totalHourly = Math.max(0, Math.round((totalGrossHourly - totalUpkeepHourly) * (1 - taxRatePct / 100)));
+
+  return { totalPending, totalGrossPending, totalUpkeepPending, totalTaxPending, taxRatePct, totalHourly, totalGrossHourly, totalUpkeepHourly, perItem, totalValuation };
 }
 
 // -------------------------------------------------------------------------
@@ -1116,11 +1174,45 @@ export const DECORATION_RARITIES = {
 };
 
 export const DECORATION_SLOTS = {
-  avatar_badge: { label: 'Значок у аватара',   desc: 'Отображается в углу аватара на карте, в чате и профиле' },
-  avatar_frame: { label: 'Аура / рамка аватара', desc: 'Создаёт цветное или градиентное свечение вокруг аватара' },
-  name_tag:     { label: 'Бейдж у имени',       desc: 'Украшение-эмблема рядом с вашим логином' },
-  showcase:     { label: 'Витрина коллекции',   desc: 'Экспонируется в витрине украшений вашего профиля' }
+  avatar_badge: { label: 'Значок у аватара (угол)',  desc: 'Отдельный декоративный значок в углу аватара, не заменяющий рамку' },
+  avatar_crest: { label: 'Медальон возле аватара',   desc: 'Объёмный декоративный герб-медальон рядом с аватаром (отдельный слой)' },
+  avatar_frame: { label: 'Медальон возле аватара',   desc: 'Совместимый слот декоративного медальона (не перекрывает рамку)', legacyAliasOf: 'avatar_crest' },
+  name_tag:     { label: 'Бейдж рядом с именем',     desc: 'Эмблема-украшение рядом с именем гражданина' },
+  showcase:     { label: 'Экспонат витрины',         desc: 'Экспонируется в витрине украшений вашего профиля' }
 };
+
+export const SITE_THEMES = {
+  emerald_gold:   { key: 'emerald_gold',   label: 'Классический изумруд', previewBg: '#06150f', previewSurface: '#0a2118', previewAccent: '#e6c875' },
+  imperial_gold:  { key: 'imperial_gold',  label: 'Императорское золото', previewBg: '#141006', previewSurface: '#211909', previewAccent: '#f5c542' },
+  royal_obsidian: { key: 'royal_obsidian', label: 'Глубокий обсидиан',    previewBg: '#090b10', previewSurface: '#131722', previewAccent: '#c9a84c' },
+  cyber_jade:     { key: 'cyber_jade',     label: 'Кибернефрит',          previewBg: '#041217', previewSurface: '#082029', previewAccent: '#2dd4bf' }
+};
+
+export const DEFAULT_FRAME_STYLE_CONFIG = {
+  thicknessPx: 3,
+  radiusPx: 16,
+  strokeColor: '#e6c875',
+  glowIntensity: 14,
+  accentDecor: 'none'
+};
+
+export function normalizeFrameStyleConfig(raw) {
+  const s = raw && typeof raw === 'object' ? raw : {};
+  return {
+    thicknessPx: Math.min(10, Math.max(1, Number(s.thicknessPx ?? DEFAULT_FRAME_STYLE_CONFIG.thicknessPx))),
+    radiusPx: Math.min(50, Math.max(0, Number(s.radiusPx ?? DEFAULT_FRAME_STYLE_CONFIG.radiusPx))),
+    strokeColor: /^#[0-9a-fA-F]{6}$/.test(String(s.strokeColor || '')) ? String(s.strokeColor) : DEFAULT_FRAME_STYLE_CONFIG.strokeColor,
+    glowIntensity: Math.min(36, Math.max(0, Number(s.glowIntensity ?? DEFAULT_FRAME_STYLE_CONFIG.glowIntensity))),
+    accentDecor: ['none', 'corners', 'double_ring', 'royal_shimmer'].includes(s.accentDecor) ? s.accentDecor : 'none'
+  };
+}
+
+export function buildFrameInlineStyle(rawCfg) {
+  const cfg = normalizeFrameStyleConfig(rawCfg);
+  const glow = cfg.glowIntensity > 0 ? `0 0 ${cfg.glowIntensity}px ${cfg.strokeColor}aa` : 'none';
+  const ring = cfg.accentDecor === 'double_ring' ? `, 0 0 0 ${cfg.thicknessPx + 3}px ${cfg.strokeColor}55` : '';
+  return `border: ${cfg.thicknessPx}px solid ${cfg.strokeColor}; border-radius: ${cfg.radiusPx}px; box-shadow: ${glow}${ring};`;
+}
 
 export const DECORATION_STICKERS = [
   { group: 'Короны',      items: ['👑', '👸', '🤴', '🏛️'] },
