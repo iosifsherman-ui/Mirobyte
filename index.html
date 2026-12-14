@@ -256,26 +256,98 @@
     .law-sev-heavy    { border-left: 4px solid #ef4444 !important; background: linear-gradient(90deg, rgba(239,68,68,0.16), rgba(4,16,12,0.85)); }
     .law-sev-critical { border-left: 4px solid #991b1b !important; background: linear-gradient(90deg, rgba(153,27,27,0.26), rgba(15,4,8,0.92)); box-shadow: 0 0 18px rgba(153,27,27,0.25); }
 
+    /* === 4 ПОЛНОЦЕННЫЕ ЦВЕТОВЫЕ ТЕМЫ САЙТА === */
+    :root {
+      --mb-bg-darkest: #020a07;
+      --mb-bg-surface: #071913;
+      --mb-bg-card: #0c261d;
+      --mb-border: #1b4d3e;
+      --mb-gold: #e6c875;
+      --mb-accent: #10b981;
+    }
+    body[data-mb-theme="imperial_gold"], body.mb-dp-theme-imperial_gold {
+      --mb-bg-darkest: #0f0b04;
+      --mb-bg-surface: #1b1307;
+      --mb-bg-card: #281c0a;
+      --mb-border: #694c1b;
+      --mb-gold: #f6d365;
+      --mb-accent: #f59e0b;
+      background-color: #0f0b04 !important;
+      background-image: radial-gradient(circle at 20% 0%, rgba(245, 158, 11, 0.14), transparent 55%), radial-gradient(circle at 80% 100%, rgba(217, 119, 6, 0.12), transparent 55%) !important;
+    }
+    body[data-mb-theme="royal_obsidian"], body.mb-dp-theme-royal_obsidian {
+      --mb-bg-darkest: #05070c;
+      --mb-bg-surface: #0d1320;
+      --mb-bg-card: #151f33;
+      --mb-border: #2c3e60;
+      --mb-gold: #e2c779;
+      --mb-accent: #60a5fa;
+      background-color: #05070c !important;
+      background-image: radial-gradient(circle at 18% 0%, rgba(59, 130, 246, 0.13), transparent 55%), radial-gradient(circle at 82% 100%, rgba(148, 163, 184, 0.10), transparent 55%) !important;
+    }
+    body[data-mb-theme="cyber_jade"], body.mb-dp-theme-cyber_jade {
+      --mb-bg-darkest: #020e10;
+      --mb-bg-surface: #061c20;
+      --mb-bg-card: #0a2b30;
+      --mb-border: #135a61;
+      --mb-gold: #5eead4;
+      --mb-accent: #14b8a6;
+      background-color: #020e10 !important;
+      background-image: radial-gradient(circle at 15% 0%, rgba(20, 184, 166, 0.16), transparent 55%), radial-gradient(circle at 85% 100%, rgba(6, 182, 212, 0.14), transparent 55%) !important;
+    }
+    body[data-mb-theme="imperial_gold"] .bg-bank-darkest,
+    body[data-mb-theme="royal_obsidian"] .bg-bank-darkest,
+    body[data-mb-theme="cyber_jade"] .bg-bank-darkest { background-color: var(--mb-bg-darkest) !important; }
+    body[data-mb-theme="imperial_gold"] .bg-bank-surface,
+    body[data-mb-theme="royal_obsidian"] .bg-bank-surface,
+    body[data-mb-theme="cyber_jade"] .bg-bank-surface { background-color: var(--mb-bg-surface) !important; }
+    body[data-mb-theme="imperial_gold"] .bg-bank-card,
+    body[data-mb-theme="royal_obsidian"] .bg-bank-card,
+    body[data-mb-theme="cyber_jade"] .bg-bank-card { background-color: var(--mb-bg-card) !important; }
+    body[data-mb-theme="imperial_gold"] .border-bank-border,
+    body[data-mb-theme="royal_obsidian"] .border-bank-border,
+    body[data-mb-theme="cyber_jade"] .border-bank-border { border-color: var(--mb-border) !important; }
+    body[data-mb-theme="imperial_gold"] .text-bank-gold,
+    body[data-mb-theme="royal_obsidian"] .text-bank-gold,
+    body[data-mb-theme="cyber_jade"] .text-bank-gold { color: var(--mb-gold) !important; }
+    body[data-mb-theme="imperial_gold"] .bg-bank-gold,
+    body[data-mb-theme="royal_obsidian"] .bg-bank-gold,
+    body[data-mb-theme="cyber_jade"] .bg-bank-gold { background-color: var(--mb-gold) !important; }
+    body[data-mb-theme="imperial_gold"] header,
+    body[data-mb-theme="royal_obsidian"] header,
+    body[data-mb-theme="cyber_jade"] header,
+    body[data-mb-theme="imperial_gold"] #mobileBottomNav,
+    body[data-mb-theme="royal_obsidian"] #mobileBottomNav,
+    body[data-mb-theme="cyber_jade"] #mobileBottomNav {
+      background-color: var(--mb-bg-darkest) !important;
+      border-color: var(--mb-border) !important;
+    }
+
     /* === НЕЗАВИСИМЫЕ НАСТРОЙКИ ДИЗАЙНА ПК И ТЕЛЕФОНА === */
-    body.mb-dp-density-compact .guilloche-panel,
-    body.mb-dp-density-compact .guilloche-gold { padding: 0.75rem !important; }
-    body.mb-dp-density-spacious .guilloche-panel,
-    body.mb-dp-density-spacious .guilloche-gold { padding: 1.5rem !important; }
-    body.mb-dp-scale-sm { font-size: 13.5px; }
-    body.mb-dp-scale-lg { font-size: 16.5px; }
-    body.mb-dp-cards-minimal .guilloche-panel,
-    body.mb-dp-cards-minimal .guilloche-gold { box-shadow: none !important; }
-    body.mb-dp-cards-elevated .guilloche-panel,
-    body.mb-dp-cards-elevated .guilloche-gold { box-shadow: 0 14px 36px rgba(0,0,0,0.65) !important; }
-    body.mb-dp-theme-emerald_gold { --mb-accent: #e6c875; }
-    body.mb-dp-theme-royal_obsidian { background-color: #03070b !important; }
-    body.mb-dp-theme-midnight_gold { background-color: #070612 !important; }
-    body.mb-dp-theme-cyber_neon { background-color: #050a14 !important; }
+    body.mb-dp-scale-90 { font-size: 13.5px; }
+    body.mb-dp-scale-100 { font-size: 15px; }
+    body.mb-dp-scale-110 { font-size: 16.5px; }
+    body.mb-dp-desk-width-compact main { max-width: 64rem !important; }
+    body.mb-dp-desk-width-wide main { max-width: 90rem !important; }
+    body.mb-dp-desk-density-compact .guilloche-panel,
+    body.mb-dp-desk-density-compact .guilloche-gold,
+    body.mb-dp-mob-density-compact .guilloche-panel,
+    body.mb-dp-mob-density-compact .guilloche-gold { padding: 0.75rem !important; }
+    body.mb-dp-desk-density-spacious .guilloche-panel,
+    body.mb-dp-desk-density-spacious .guilloche-gold,
+    body.mb-dp-mob-density-spacious .guilloche-panel,
+    body.mb-dp-mob-density-spacious .guilloche-gold { padding: 1.5rem !important; }
+    body.mb-dp-mob-cards-compact .guilloche-panel,
+    body.mb-dp-mob-cards-compact .guilloche-gold { border-radius: 1rem !important; padding: 0.7rem !important; }
+    body.mb-dp-mob-cards-minimal .guilloche-panel,
+    body.mb-dp-mob-cards-minimal .guilloche-gold { box-shadow: none !important; }
+    body.mb-dp-mob-cards-elevated .guilloche-panel,
+    body.mb-dp-mob-cards-elevated .guilloche-gold { box-shadow: 0 14px 36px rgba(0,0,0,0.65) !important; }
     body.mb-dp-anim-off *, body.mb-dp-anim-off *::before, body.mb-dp-anim-off *::after {
       animation-duration: 0.01ms !important;
       transition-duration: 0.01ms !important;
     }
-    body.mb-dp-mode-mobile.mb-dp-nav-compact #mobileBottomNav button span { display: none; }
+    body.mb-dp-mob-nav-compact #mobileBottomNav button span { display: none !important; }
   </style>
 </head>
 <body class="text-emerald-100 selection:bg-emerald-800 selection:text-white antialiased overflow-x-hidden">
@@ -468,7 +540,7 @@
               <i class="fa-solid fa-industry"></i> Промыслы (/earn)
             </button>
             <button onclick="openMarketDirect('privileges')" id="slashBtn-torg" class="tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-surface text-amber-300 border border-amber-500/40 hover:bg-bank-card whitespace-nowrap flex items-center gap-1.5">
-              <i class="fa-solid fa-bag-shopping"></i> Боярский Торгъ (7 Палат)
+              <i class="fa-solid fa-bag-shopping"></i> Боярский Торгъ (8 Палат)
             </button>
             <button onclick="openMarketDirect('p2pauction')" id="slashBtn-p2pauction" class="tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-surface text-rose-300 border border-rose-500/40 hover:bg-bank-card whitespace-nowrap flex items-center gap-1.5">
               <i class="fa-solid fa-gavel"></i> Аукцион 24ч
@@ -686,7 +758,7 @@
                     <i class="fa-solid fa-gavel"></i>
                   </div>
                   <div class="min-w-0">
-                    <span class="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-amber-300 block truncate">Аукцион 24ч • 7 Палат</span>
+                    <span class="text-[8px] sm:text-[9px] font-mono uppercase tracking-wider text-amber-300 block truncate">Аукцион 24ч • 8 Палат</span>
                     <h4 class="font-royal font-black text-[11px] sm:text-sm text-white truncate">Торгъ & Космос</h4>
                     <p id="dashRealEstateQuickStatus" class="text-[9px] sm:text-[11px] text-bank-gold font-mono truncate">Рента и Базы</p>
                   </div>
@@ -1728,9 +1800,9 @@
                 <i class="fa-solid fa-arrow-up-wide-short text-bank-gold"></i> Сортировка по цене:
               </div>
               <div class="flex flex-wrap items-center gap-1.5">
-                <button type="button" onclick="setMarketSortOrder('default')" class="market-sort-btn-default px-2.5 py-1 rounded-xl text-[10px] font-royal font-black uppercase bg-bank-gold text-black shadow">По умолчанию</button>
-                <button type="button" onclick="setMarketSortOrder('desc')" class="market-sort-btn-desc px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/50">↓ От дорогих к дешёвым</button>
-                <button type="button" onclick="setMarketSortOrder('asc')" class="market-sort-btn-asc px-2.5 py-1 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/50">↑ От дешёвых к дорогим</button>
+                <button type="button" onclick="setMarketSortOrder('default')" class="market-sort-btn-default px-2.5 py-1.5 rounded-xl text-[10px] font-royal font-black uppercase bg-bank-gold text-black shadow">По умолчанию</button>
+                <button type="button" onclick="setMarketSortOrder('price_desc')" class="market-sort-btn-price_desc px-2.5 py-1.5 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/50">↓ От дорогих к дешёвым</button>
+                <button type="button" onclick="setMarketSortOrder('price_asc')" class="market-sort-btn-price_asc px-2.5 py-1.5 rounded-xl text-[10px] font-royal font-bold uppercase bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/50">↑ От дешёвых к дорогим</button>
               </div>
             </div>
           </div>
@@ -2320,7 +2392,7 @@
                   </div>
 
                   <div class="grid grid-cols-1 xl:grid-cols-12 gap-4">
-                    <form onsubmit="saveAdminDecoration(event)" class="xl:col-span-7 space-y-3">
+                    <form onsubmit="saveAdminDecoration(event)" class="xl:col-span-6 space-y-3">
                       <input type="hidden" id="decEdId" value="">
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                         <div>
@@ -2353,11 +2425,10 @@
                         <div>
                           <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-0.5">Слот в профиле</label>
                           <select id="decEdSlot" onchange="updateDecorationEditorLivePreview()" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-white">
-                            <option value="avatar_badge">Значок у аватара</option>
-                            <option value="avatar_frame">Аура / рамка аватара</option>
-                            <option value="name_badge">Бейдж рядом с именем</option>
-                            <option value="profile_banner">Акцент витрины профиля</option>
-                            <option value="showcase_item">Предмет в витрине</option>
+                            <option value="avatar_badge">Значок у аватара (угол)</option>
+                            <option value="avatar_crest">Медальон / герб рядом с аватаром</option>
+                            <option value="name_tag">Бейдж рядом с именем</option>
+                            <option value="showcase">Предмет в витрине профиля</option>
                           </select>
                         </div>
                         <div>
@@ -2463,7 +2534,7 @@
                     </form>
 
                     <!-- LIVE-ПРЕДПРОСМОТР В 4 РЕЖИМАХ -->
-                    <div class="xl:col-span-5 bg-bank-darkest/80 border border-bank-gold/40 rounded-2xl p-3.5 space-y-2.5">
+                    <div class="xl:col-span-6 bg-bank-darkest/80 border border-bank-gold/40 rounded-2xl p-4 space-y-3">
                       <div class="text-xs font-royal font-bold text-bank-gold flex items-center gap-1.5 border-b border-bank-border pb-2">
                         <i class="fa-solid fa-eye text-emerald-400"></i> Предпросмотр в реальном времени (4 режима)
                       </div>
@@ -2730,6 +2801,68 @@
                 </div>
               </form>
               <div id="treasuryCardDesignsList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2 max-h-40 overflow-y-auto custom-scrollbar pt-1"></div>
+            </div>
+
+            <div id="adminBlock-frameEditor" class="bg-bank-surface border-2 border-emerald-500/50 rounded-3xl p-4 sm:p-6 guilloche-panel space-y-3.5">
+              <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border pb-2">
+                <div>
+                  <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-2">
+                    <i class="fa-solid fa-crop-simple text-emerald-400"></i> Редактор Рамок Аватара (Толщина, Стиль и Свечение)
+                  </h3>
+                  <p class="text-[10px] text-emerald-300/80">Рамки задают внешний контур аватара, а украшения отображаются отдельно рядом и не заменяют рамку.</p>
+                </div>
+                <button type="button" onclick="resetAdminFrameConfig()" class="tap-btn px-3 py-1.5 rounded-xl bg-rose-950/70 border border-rose-500/40 text-rose-200 text-[10px] font-bold uppercase">
+                  Сбросить стиль
+                </button>
+              </div>
+              <div class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-center">
+                <div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div class="sm:col-span-2">
+                    <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-1">Выберите рамку для настройки</label>
+                    <select id="frameEdTargetSelect" onchange="loadAdminFrameStyleIntoEditor()" class="w-full bg-bank-darkest border border-bank-gold/50 rounded-xl px-3 py-2 text-xs text-white"></select>
+                  </div>
+                  <div>
+                    <label class="text-[10px] uppercase font-bold text-emerald-400 flex justify-between mb-1">
+                      <span>Толщина контура</span><span id="frameEdThicknessVal" class="text-bank-gold font-mono">3px</span>
+                    </label>
+                    <input type="range" id="frameEdThickness" min="1" max="10" step="1" value="3" oninput="updateFrameEditorLivePreview()" class="w-full">
+                  </div>
+                  <div>
+                    <label class="text-[10px] uppercase font-bold text-emerald-400 flex justify-between mb-1">
+                      <span>Скругление углов</span><span id="frameEdRadiusVal" class="text-bank-gold font-mono">24%</span>
+                    </label>
+                    <input type="range" id="frameEdRadius" min="0" max="50" step="2" value="24" oninput="updateFrameEditorLivePreview()" class="w-full">
+                  </div>
+                  <div>
+                    <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-1">Цвет обводки</label>
+                    <input type="color" id="frameEdStrokeColor" value="#e6c875" oninput="updateFrameEditorLivePreview()" class="w-full h-9 rounded-xl bg-bank-darkest border border-bank-border cursor-pointer p-1">
+                  </div>
+                  <div>
+                    <label class="text-[10px] uppercase font-bold text-emerald-400 flex justify-between mb-1">
+                      <span>Интенсивность свечения</span><span id="frameEdGlowVal" class="text-bank-gold font-mono">14px</span>
+                    </label>
+                    <input type="range" id="frameEdGlow" min="0" max="36" step="2" value="14" oninput="updateFrameEditorLivePreview()" class="w-full">
+                  </div>
+                  <div class="sm:col-span-2">
+                    <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-1">Декоративный акцент рамки</label>
+                    <select id="frameEdDecor" onchange="updateFrameEditorLivePreview()" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-3 py-1.5 text-xs text-white">
+                      <option value="none">Без доп. акцента (чистый контур)</option>
+                      <option value="double_ring">Двойное императорское кольцо</option>
+                      <option value="corners">Угловые золотые акценты</option>
+                      <option value="royal_shimmer">Королевское сияние</option>
+                    </select>
+                  </div>
+                  <div class="sm:col-span-2">
+                    <button type="button" onclick="saveAdminFrameConfig()" class="tap-btn w-full py-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-bank-gold text-black font-royal font-black text-xs uppercase shadow-lg">
+                      💾 Сохранить стиль рамки для всех игроков
+                    </button>
+                  </div>
+                </div>
+                <div class="lg:col-span-5 p-4 rounded-2xl bg-bank-darkest/90 border border-bank-gold/40 flex flex-col items-center justify-center gap-3 min-h-[180px]">
+                  <div class="text-[10px] font-royal font-bold uppercase text-bank-gold">Предпросмотр на реальном аватаре</div>
+                  <div id="frameEdLivePreviewBox"></div>
+                </div>
+              </div>
             </div>
 
             <div id="adminBlock-economySettings" class="grid grid-cols-1 lg:grid-cols-3 gap-3.5">
@@ -3244,8 +3377,8 @@
         <p id="assetInspectorSubtitle" class="text-[11px] sm:text-xs text-emerald-300/80 mt-0.5"></p>
       </div>
 
-      <div class="w-full aspect-[16/10] rounded-2xl overflow-hidden bg-black border-2 border-bank-gold/60 shadow-2xl relative">
-        <img id="assetInspectorImage" src="" alt="Asset Preview" class="w-full h-full object-cover" onerror="this.onerror=null;if(window.generateRoyalArtSvgDataUrl)this.src=window.generateRoyalArtSvgDataUrl('crown', 'MIROBYTE');">
+      <div class="w-full h-64 sm:h-[420px] max-h-[65vh] rounded-2xl overflow-hidden bg-[#050d0a] border-2 border-bank-gold/60 shadow-2xl relative flex items-center justify-center p-2">
+        <img id="assetInspectorImage" src="" alt="Asset Preview" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl shadow-lg" onerror="this.onerror=null;if(window.generateRoyalArtSvgDataUrl)this.src=window.generateRoyalArtSvgDataUrl('crown', 'MIROBYTE');">
         <span id="assetInspectorOwnedBadge" class="absolute bottom-2.5 right-2.5 px-3 py-1 rounded-xl bg-black/85 border border-bank-gold text-bank-gold font-royal font-black text-[11px] shadow-lg">
           В собственности: 0 шт.
         </span>
