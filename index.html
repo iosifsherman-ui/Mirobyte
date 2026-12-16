@@ -3,9 +3,27 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-  <meta name="referrer" content="no-referrer">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
   <meta name="theme-color" content="#020604">
   <title>BANK OF MIROBYTE — Императорский Кибер-Банк (฿)</title>
+
+  <script>
+    // =========================================================================
+    // РЕЖИМ ТЕХНИЧЕСКИХ РАБОТ BANK OF MIROBYTE (КЛИЕНТСКАЯ ЗАГЛУШКА)
+    // Переключите MAINTENANCE_MODE на true, чтобы показать полноэкранную заглушку
+    // и полностью заблокировать взаимодействие с основным интерфейсом.
+    // Переключите на false, чтобы вернуть сайт к обычной работе.
+    //
+    // ВАЖНО: Это клиентская заглушка в браузере. Она НЕ блокирует прямые
+    // обращения к Firebase Realtime Database и серверному API (Cloud Functions).
+    // Для серверной блокировки дополнительно закройте доступ в RTDB Rules / API.
+    // =========================================================================
+    const MAINTENANCE_MODE = true;
+    window.MAINTENANCE_MODE = MAINTENANCE_MODE;
+    if (MAINTENANCE_MODE === true) {
+      document.documentElement.classList.add('mb-maintenance-active');
+    }
+  </script>
   
   <!-- Dynamic Favicon, Apple Touch Icon & Web App Manifest -->
   <link id="dynamicFavicon" rel="icon" type="image/png" href="">
@@ -18,9 +36,12 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
 
-  <!-- Firebase SDK -->
+  <!-- Firebase SDK (v8.10.1) -->
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
   <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-messaging.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app-check.js"></script>
 
   <!-- QR Code Generation & Scanning Libraries -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
@@ -172,10 +193,7 @@
       0%, 100% { box-shadow: 0 0 12px rgba(230, 200, 117, 0.25), 0 0 24px rgba(16, 185, 129, 0.15); }
       50% { box-shadow: 0 0 22px rgba(230, 200, 117, 0.55), 0 0 36px rgba(16, 185, 129, 0.35); }
     }
-    .ai-orb-glow {
-      animation: aiPulseGlow 3s infinite ease-in-out;
-    }
-    /* VIP Avatar Frames */
+/* VIP Avatar Frames */
     .avatar-frame-default {
       box-shadow: 0 0 0 2px rgba(230, 200, 117, 0.65);
     }
@@ -266,14 +284,14 @@
       --mb-accent: #10b981;
     }
     body[data-mb-theme="imperial_gold"], body.mb-dp-theme-imperial_gold {
-      --mb-bg-darkest: #0f0b04;
-      --mb-bg-surface: #1b1307;
-      --mb-bg-card: #281c0a;
-      --mb-border: #694c1b;
-      --mb-gold: #f6d365;
-      --mb-accent: #f59e0b;
-      background-color: #0f0b04 !important;
-      background-image: radial-gradient(circle at 20% 0%, rgba(245, 158, 11, 0.14), transparent 55%), radial-gradient(circle at 80% 100%, rgba(217, 119, 6, 0.12), transparent 55%) !important;
+      --mb-bg-darkest: #09090b;
+      --mb-bg-surface: #121216;
+      --mb-bg-card: #1a1a20;
+      --mb-border: #4a3d1c;
+      --mb-gold: #f0cf72;
+      --mb-accent: #d4af37;
+      background-color: #09090b !important;
+      background-image: radial-gradient(circle at 20% 0%, rgba(240, 207, 114, 0.11), transparent 55%), radial-gradient(circle at 80% 100%, rgba(212, 175, 55, 0.08), transparent 55%) !important;
     }
     body[data-mb-theme="royal_obsidian"], body.mb-dp-theme-royal_obsidian {
       --mb-bg-darkest: #05070c;
@@ -357,9 +375,828 @@
       transition-duration: 0.01ms !important;
     }
     body.mb-dp-mob-nav-compact #mobileBottomNav button span { display: none !important; }
+
+    /* === НАВИГАЦИЯ ПК: КОМПАКТНЫЙ РЕЖИМ (НЕЗАВИСИМО ОТ ТЕЛЕФОНА) === */
+    @media (min-width: 768px) {
+      /* Главная шапка сайта (строго на ПК, не затрагивает Phone Shell) */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) header > div:first-child {
+        height: 3.25rem !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #bankEmblemContainer {
+        width: 2.1rem !important;
+        height: 2.1rem !important;
+        border-radius: 0.65rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) header .font-royal.gold-gradient-text {
+        font-size: 0.95rem !important;
+        line-height: 1.15 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #currentSlashRouteBadge {
+        font-size: 9px !important;
+        padding: 0.1rem 0.38rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #shellModeToggleBtn {
+        width: 2rem !important;
+        height: 2rem !important;
+        border-radius: 0.6rem !important;
+        font-size: 11px !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #navBarRight button {
+        padding: 0.3rem 0.55rem !important;
+        font-size: 11px !important;
+        border-radius: 0.6rem !important;
+      }
+
+      /* Главная верхняя панель разделов (#desktopSlashNavBar) в стиле аккуратного банковского дока */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopSlashNavBar {
+        padding: 0.32rem 0.5rem !important;
+        border-radius: 0.95rem !important;
+        gap: 0.4rem !important;
+        background: color-mix(in srgb, var(--mb-bg-darkest, #04120c) 86%, transparent) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        border-color: color-mix(in srgb, var(--mb-gold, #e6c875) 38%, transparent) !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopSlashNavBar > div:first-child {
+        gap: 0.28rem !important;
+        align-items: center !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="slashBtn-"] {
+        padding: 0.3rem 0.62rem !important;
+        height: 1.95rem !important;
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+        letter-spacing: 0.02em !important;
+        border-radius: 0.65rem !important;
+        gap: 0.35rem !important;
+        flex-shrink: 0 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="slashBtn-"] i {
+        font-size: 11px !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopSlashNavBar > div:last-child {
+        font-size: 9.5px !important;
+        padding-right: 0.25rem !important;
+      }
+
+      /* Главная (/): верхняя полоса вкладок и быстрые кнопки */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar {
+        padding-bottom: 0.45rem !important;
+        gap: 0.35rem !important;
+        align-items: center !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar > div:first-child {
+        gap: 0.25rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar > div:first-child > * {
+        margin-left: 0 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="tabBtn-"],
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar button {
+        padding: 0.3rem 0.62rem !important;
+        height: 1.85rem !important;
+        font-size: 10.5px !important;
+        line-height: 1.15 !important;
+        letter-spacing: 0.02em !important;
+        border-radius: 0.6rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 0.3rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar button i {
+        font-size: 10.5px !important;
+        margin-right: 0 !important;
+      }
+
+      /* Компактные шапки разделов (Торгъ/Биржа, Промыслы, Кибер-Полигон, Настройки, Админ) — без сжатия основного контента */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-market > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-earn > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-club > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-settings > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-admin > div:first-child {
+        padding: 0.85rem 1.15rem !important;
+        border-radius: 1.15rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #marketMainHeaderTitle,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-earn > div:first-child h2,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-club > div:first-child h2,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-settings > div:first-child h2,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-admin > div:first-child h2 {
+        font-size: 1.25rem !important;
+        line-height: 1.2 !important;
+      }
+
+      /* Боярский Торгъ & Биржа (/market): единая ровная компактная линия подразделов */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #marketSubTabsBar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        overflow-x: auto !important;
+        gap: 0.3rem !important;
+        padding-top: 0.5rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="mktSubBtn-"] {
+        flex: 1 0 auto !important;
+        padding: 0.32rem 0.62rem !important;
+        height: 1.9rem !important;
+        font-size: 10.5px !important;
+        line-height: 1.15 !important;
+        border-radius: 0.65rem !important;
+        gap: 0.3rem !important;
+        white-space: nowrap !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="mktSubBtn-"] i {
+        font-size: 10.5px !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-market button[class*="market-sort-btn-"] {
+        padding: 0.24rem 0.55rem !important;
+        font-size: 10px !important;
+        border-radius: 0.55rem !important;
+      }
+
+      /* Кибер-Полигон / Клуб (/club): компактные переключатели игр */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #clubSubTabsBar {
+        gap: 0.4rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="casinoTabBtn-"] {
+        padding: 0.42rem 0.85rem !important;
+        font-size: 11.5px !important;
+        line-height: 1.15 !important;
+        border-radius: 0.75rem !important;
+        gap: 0.4rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="casinoTabBtn-"] i {
+        font-size: 11.5px !important;
+      }
+
+      /* Настройки (/settings): компактная линия 6 категорий */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #settingsCategoriesNav {
+        padding-top: 0.5rem !important;
+        gap: 0.3rem !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="settingsCatBtn-"] {
+        padding: 0.32rem 0.62rem !important;
+        height: 1.9rem !important;
+        font-size: 10.5px !important;
+        line-height: 1.15 !important;
+        border-radius: 0.65rem !important;
+        gap: 0.3rem !important;
+        white-space: nowrap !important;
+      }
+
+      /* Админ-панель (/admin): компактная полоса подвкладок кастомизации */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #adminCustomizationSubBar {
+        padding: 0.35rem 0.5rem !important;
+        gap: 0.28rem !important;
+        border-radius: 0.8rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="adminCustSubBtn-"] {
+        padding: 0.28rem 0.55rem !important;
+        font-size: 10.5px !important;
+        border-radius: 0.55rem !important;
+      }
+    }
+
+    /* === МОБИЛЬНАЯ НАВИГАЦИЯ (3 РЕЖИМА: FLOATING / BOTTOM / SIDEBAR) === */
+    #mobileDrawerHamburgerBtn { display: none; }
+    #mobileFloatingDockWrap { display: none; }
+
+    /* Десктоп: скрываем мобильный док и мобильное боковое меню (кроме Phone Shell) */
+    @media (min-width: 768px) {
+      body:not(.phone-shell-mode) #mobileFloatingDockWrap { display: none !important; }
+      body:not(.phone-shell-mode) #mobileDockMoreSheet,
+      body:not(.phone-shell-mode) #mobileDockMoreBackdrop { display: none !important; }
+    }
+
+    /* Мобильный экран (<= 767px) и режим Phone Shell */
+    @media (max-width: 767px) {
+      body.mb-mob-nav-floating #mobileBottomNav { display: none !important; }
+      body.mb-mob-nav-floating #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+      body.mb-mob-nav-floating #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+      body.mb-mob-nav-floating main { padding-bottom: 7.5rem !important; }
+      body.mb-mob-nav-floating footer { padding-bottom: 6.5rem !important; }
+
+      body.mb-mob-nav-bottom #mobileFloatingDockWrap { display: none !important; }
+      body.mb-mob-nav-bottom #mobileDrawerHamburgerBtn { display: none !important; }
+
+      body.mb-mob-nav-sidebar #mobileBottomNav { display: none !important; }
+      body.mb-mob-nav-sidebar #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+      body.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) #mobileFloatingDockWrap { display: none !important; }
+      body.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) footer { padding-bottom: 1.5rem !important; }
+      body.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+      body.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock main { padding-bottom: 7.5rem !important; }
+      body.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock footer { padding-bottom: 6.5rem !important; }
+    }
+
+    body.phone-shell-mode.mb-mob-nav-floating #mobileBottomNav { display: none !important; }
+    body.phone-shell-mode.mb-mob-nav-floating #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+    body.phone-shell-mode.mb-mob-nav-floating #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+    body.phone-shell-mode.mb-mob-nav-floating main { padding-bottom: 7.5rem !important; }
+    body.phone-shell-mode.mb-mob-nav-bottom #mobileFloatingDockWrap { display: none !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar #mobileBottomNav { display: none !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) #mobileFloatingDockWrap { display: none !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) footer { padding-bottom: 1.5rem !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+
+    /* === ПЛАВАЮЩАЯ МОБИЛЬНАЯ ПАНЕЛЬ (FLOATING NAVIGATION DOCK) === */
+    #mobileFloatingDockWrap {
+      position: fixed;
+      left: 50%;
+      bottom: max(10px, env(safe-area-inset-bottom, 10px));
+      transform: translateX(-50%);
+      z-index: 46;
+      width: min(calc(100vw - 16px), 430px);
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+    body.phone-shell-mode #mobileFloatingDockWrap {
+      position: sticky;
+      left: auto;
+      transform: none;
+      margin: 0 auto 10px auto;
+      width: calc(100% - 16px);
+      max-width: 396px;
+    }
+    #mobileFloatingDockWrap.mb-dock-custom-pos {
+      left: 0;
+      bottom: auto;
+      transform: none;
+      transition: none;
+    }
+    #mobileFloatingDockWrap.mb-dock-dragging {
+      user-select: none;
+      opacity: 0.96;
+    }
+
+    /* Контекстная навигация подразделов над плавающим доком */
+    #mobileContextSubNav {
+      pointer-events: auto;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 6px;
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--mb-bg-darkest) 88%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 36%, var(--mb-border));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52), 0 0 14px color-mix(in srgb, var(--mb-gold) 12%, transparent);
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    #mobileContextSubNav::-webkit-scrollbar { display: none; }
+    #mobileContextSubNav.hidden { display: none !important; }
+    .mb-subnav-chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #d1fae5;
+      background: color-mix(in srgb, var(--mb-bg-surface) 75%, transparent);
+      border: 1px solid transparent;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 160ms ease;
+      white-space: nowrap;
+    }
+    .mb-subnav-chip.is-active {
+      background: var(--mb-gold);
+      color: #060b09;
+      border-color: var(--mb-gold);
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--mb-gold) 45%, transparent);
+    }
+    .mb-subnav-chip:active { transform: scale(0.96); }
+
+    /* Основной корпус плавающей панели */
+    #mobileFloatingDockShell {
+      pointer-events: auto;
+      width: 100%;
+      position: relative;
+      border-radius: 22px;
+      padding: 5px;
+      background: color-mix(in srgb, var(--mb-bg-darkest) 88%, transparent);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 44%, var(--mb-border));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), 0 0 22px color-mix(in srgb, var(--mb-gold) 16%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    #mobileDockDragHandle {
+      display: none;
+      width: 40px;
+      height: 4px;
+      border-radius: 9999px;
+      margin: 0 auto 4px auto;
+      background: color-mix(in srgb, var(--mb-gold) 55%, transparent);
+      cursor: grab;
+      touch-action: none;
+    }
+    body.mb-mob-dock-draggable #mobileDockDragHandle { display: block; }
+    #mobileFloatingDockBar {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+      touch-action: pan-y;
+    }
+    .mb-dock-active-pill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--mb-gold) 26%, var(--mb-bg-card)), color-mix(in srgb, var(--mb-gold) 14%, var(--mb-bg-surface)));
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 70%, transparent);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--mb-gold) 22%, transparent), inset 0 1px 0 rgba(255,255,255,0.12);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    .mb-dock-btn {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 7px 2px;
+      border-radius: 15px;
+      color: color-mix(in srgb, #e2e8f0 74%, var(--mb-accent));
+      transition: color 200ms ease, transform 200ms ease;
+      min-width: 0;
+    }
+    .mb-dock-btn i {
+      font-size: 14px;
+      line-height: 1;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+    }
+    .mb-dock-btn .mb-dock-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.05;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 200ms ease;
+    }
+    .mb-dock-btn.is-active {
+      color: var(--mb-gold);
+    }
+    .mb-dock-btn.is-active i {
+      transform: scale(1.14) translateY(-1px);
+      color: var(--mb-gold);
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mb-gold) 55%, transparent));
+    }
+    .mb-dock-btn:active { transform: scale(0.94); }
+    .mb-dock-badge {
+      position: absolute;
+      top: 2px;
+      right: 5px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 9999px;
+      background: var(--mb-gold);
+      color: #050a08;
+      font-size: 9px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    body.mb-dp-mob-nav-compact .mb-dock-label { display: none !important; }
+    @media (max-width: 345px) {
+      .mb-dock-btn .mb-dock-label { font-size: 8px; }
+    }
+
+    /* Всплывающая панель «Ещё» над плавающим доком */
+    #mobileDockMoreSheet {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 96%, transparent);
+      border-color: color-mix(in srgb, var(--mb-gold) 45%, var(--mb-border));
+      box-shadow: 0 -14px 44px rgba(0,0,0,0.75), 0 0 24px color-mix(in srgb, var(--mb-gold) 14%, transparent);
+    }
+    .mb-more-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 6px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--mb-bg-surface) 88%, transparent);
+      border: 1px solid var(--mb-border);
+      color: #e2e8f0;
+      text-align: center;
+      transition: transform 150ms ease, border-color 180ms ease, background-color 180ms ease;
+    }
+    .mb-more-item:hover, .mb-more-item:active {
+      border-color: var(--mb-gold);
+      background: color-mix(in srgb, var(--mb-bg-card) 92%, transparent);
+      transform: translateY(-1px);
+    }
+    .mb-more-item i { color: var(--mb-gold); font-size: 15px; }
+    .mb-more-item span { font-size: 10px; font-weight: 700; line-height: 1.15; }
+
+    /* Скрываем дублирующие верхние вкладки подразделов на телефоне, когда активна контекстная панель дока */
+    @media (max-width: 767px) {
+      body.mb-mob-nav-floating #marketSubTabsBar,
+      body.mb-mob-nav-floating #clubSubTabsBar,
+      body.mb-mob-sidebar-keep-dock #marketSubTabsBar,
+      body.mb-mob-sidebar-keep-dock #clubSubTabsBar {
+        display: none !important;
+      }
+    }
+    body.phone-shell-mode.mb-mob-nav-floating #marketSubTabsBar,
+    body.phone-shell-mode.mb-mob-nav-floating #clubSubTabsBar,
+    body.phone-shell-mode.mb-mob-sidebar-keep-dock #marketSubTabsBar,
+    body.phone-shell-mode.mb-mob-sidebar-keep-dock #clubSubTabsBar {
+      display: none !important;
+    }
+
+    /* Улучшенные элементы меню «Ещё» */
+    .mb-more-item.is-highlight {
+      border-color: color-mix(in srgb, var(--mb-gold) 70%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--mb-gold) 18%, var(--mb-bg-card)), color-mix(in srgb, var(--mb-gold) 8%, var(--mb-bg-surface)));
+    }
+    .mb-more-icon-wrap {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 75%, transparent);
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 28%, var(--mb-border));
+    }
+    .mb-more-label { font-size: 10px; font-weight: 700; line-height: 1.15; }
+
+    /* Иерархическая боковая панель: ровное выравнивание, отступы, аккордеон групп */
+    .mb-drawer-section-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: color-mix(in srgb, var(--mb-gold) 78%, #94a3b8);
+      padding: 6px 8px 4px 8px;
+    }
+    .mb-drawer-divider {
+      height: 1px;
+      margin: 12px 4px;
+      background: linear-gradient(90deg, transparent, var(--mb-border), transparent);
+    }
+    .mb-drawer-nav-item, .mb-drawer-group-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .mb-drawer-nav-item:hover, .mb-drawer-group-btn:hover {
+      background: color-mix(in srgb, var(--mb-bg-surface) 90%, transparent);
+      border-color: color-mix(in srgb, var(--mb-border) 85%, transparent);
+    }
+    .mb-drawer-nav-item.is-admin-item {
+      border-color: color-mix(in srgb, var(--mb-gold) 45%, transparent);
+      background: color-mix(in srgb, var(--mb-gold) 10%, var(--mb-bg-surface));
+      color: var(--mb-gold);
+    }
+    .mb-drawer-group {
+      border-radius: 15px;
+      border: 1px solid transparent;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+    .mb-drawer-group.is-open {
+      background: color-mix(in srgb, var(--mb-bg-surface) 78%, transparent);
+      border-color: color-mix(in srgb, var(--mb-border) 85%, transparent);
+      padding-bottom: 5px;
+    }
+    .mb-drawer-group.is-active-group > .mb-drawer-group-btn {
+      color: var(--mb-gold);
+    }
+    .mb-drawer-item-icon {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: var(--mb-gold);
+    }
+    .mb-drawer-item-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mb-drawer-chevron {
+      font-size: 10px;
+      color: color-mix(in srgb, var(--mb-gold) 70%, #94a3b8);
+      transition: transform 200ms ease;
+      flex-shrink: 0;
+    }
+    .mb-drawer-group-children {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 2px 6px 4px 18px;
+      margin-left: 16px;
+      border-left: 1px solid color-mix(in srgb, var(--mb-gold) 30%, var(--mb-border));
+    }
+    .mb-drawer-child-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-align: left;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .mb-drawer-child-item:hover {
+      background: color-mix(in srgb, var(--mb-bg-card) 85%, transparent);
+      color: #ffffff;
+    }
+    .mb-drawer-child-item.is-active {
+      background: color-mix(in srgb, var(--mb-gold) 18%, var(--mb-bg-card));
+      color: var(--mb-gold);
+      font-weight: 700;
+    }
+    .mb-drawer-child-icon {
+      width: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 11.5px;
+      opacity: 0.9;
+    }
+    .mb-drawer-child-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mb-drawer-badge {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background: var(--mb-gold);
+      color: #060b09;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #mobileSideDrawerFooter {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 84%, #000 16%);
+      border-top: 1px solid var(--mb-border);
+    }
+    .mb-drawer-logout-btn {
+      background: rgba(159, 18, 57, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      color: #fda4af;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .mb-drawer-logout-btn:hover {
+      background: rgba(159, 18, 57, 0.30);
+      border-color: rgba(244, 63, 94, 0.70);
+      color: #fff1f2;
+    }
+
+    /* === БОКОВАЯ ПАНЕЛЬ НАВИГАЦИИ НА CSS-ПЕРЕМЕННЫХ ТЕКУЩЕЙ ТЕМЫ === */
+    #mobileSideDrawer {
+      background: var(--mb-bg-darkest) !important;
+      border-right: 1px solid color-mix(in srgb, var(--mb-gold) 36%, var(--mb-border)) !important;
+    }
+    #mobileSideDrawerHeader {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 78%, #000 22%) !important;
+      border-bottom: 1px solid var(--mb-border) !important;
+    }
+    .mb-drawer-profile-card {
+      background: linear-gradient(155deg, var(--mb-bg-surface), var(--mb-bg-card));
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 32%, var(--mb-border));
+    }
+    .mb-drawer-avatar {
+      background: var(--mb-bg-darkest);
+      border: 2px solid color-mix(in srgb, var(--mb-gold) 65%, var(--mb-border));
+    }
+    .mb-drawer-nav-item {
+      color: #e2e8f0;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+    .mb-drawer-nav-item:hover {
+      background: color-mix(in srgb, var(--mb-bg-surface) 85%, transparent);
+      border-color: color-mix(in srgb, var(--mb-border) 80%, transparent);
+    }
+    .mb-drawer-nav-item.is-active {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--mb-gold) 22%, var(--mb-bg-card)), color-mix(in srgb, var(--mb-gold) 10%, var(--mb-bg-surface)));
+      border-color: color-mix(in srgb, var(--mb-gold) 65%, transparent);
+      color: var(--mb-gold);
+    }
+    .mb-drawer-subbtn {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 75%, transparent);
+      border: 1px solid var(--mb-border);
+      color: #d1fae5;
+    }
+    .mb-drawer-subbtn:hover { border-color: var(--mb-gold); color: var(--mb-gold); }
+    .mb-drawer-acc-row {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 82%, transparent);
+      border: 1px solid var(--mb-border);
+    }
+    .mb-drawer-acc-row:hover { border-color: var(--mb-gold); }
+
+    /* Учёт системной настройки уменьшения анимаций */
+    /* ========================================================================= */
+    /* ПОЛНОЭКРАННЫЙ РЕЖИМ ТЕХНИЧЕСКИХ РАБОТ (BANK OF MIROBYTE)                  */
+    /* ========================================================================= */
+    #mbMaintenanceOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1rem, 4vw, 2rem);
+      background-color: #020604;
+      background-image:
+        radial-gradient(circle at 20% 18%, rgba(16, 185, 129, 0.16) 0%, transparent 46%),
+        radial-gradient(circle at 82% 80%, rgba(230, 200, 117, 0.14) 0%, transparent 48%),
+        repeating-linear-gradient(45deg, rgba(16, 185, 129, 0.018) 0px, rgba(16, 185, 129, 0.018) 1px, transparent 1px, transparent 14px);
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    html.mb-maintenance-active,
+    html.mb-maintenance-active body {
+      overflow: hidden !important;
+      height: 100% !important;
+      touch-action: none !important;
+    }
+    html.mb-maintenance-active body > *:not(#mbMaintenanceOverlay) {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+    html.mb-maintenance-active #mbMaintenanceOverlay {
+      display: flex !important;
+    }
+    .mb-maint-card {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+      border-radius: 1.5rem;
+      background: linear-gradient(160deg, rgba(8, 28, 21, 0.94) 0%, rgba(5, 17, 12, 0.98) 100%);
+      border: 1px solid rgba(230, 200, 117, 0.45);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.85),
+        0 0 40px rgba(16, 185, 129, 0.12),
+        inset 0 0 24px rgba(230, 200, 117, 0.06);
+      backdrop-filter: blur(16px);
+      text-align: center;
+      color: #d1fae5;
+    }
+    .mb-maint-loader-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mb-maint-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2.5px solid rgba(26, 71, 53, 0.75);
+      border-top-color: #e6c875;
+      border-right-color: #ffd700;
+      animation: mbMaintSpin 1.8s linear infinite;
+    }
+    .mb-maint-ring-inner {
+      position: absolute;
+      inset: 9px;
+      border-radius: 9999px;
+      border: 2px solid rgba(16, 185, 129, 0.18);
+      border-bottom-color: #10b981;
+      border-left-color: #34d399;
+      animation: mbMaintSpinReverse 2.4s linear infinite;
+    }
+    .mb-maint-emblem {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #04100b;
+      border: 1px solid rgba(230, 200, 117, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #e6c875;
+      box-shadow: 0 0 18px rgba(230, 200, 117, 0.22);
+    }
+    .mb-maint-progress {
+      position: relative;
+      height: 4px;
+      width: 100%;
+      max-width: 240px;
+      margin: 1.25rem auto 0;
+      border-radius: 9999px;
+      background: rgba(26, 71, 53, 0.65);
+      overflow: hidden;
+    }
+    .mb-maint-progress-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -40%;
+      width: 42%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #10b981, #e6c875, #ffd700);
+      animation: mbMaintSweep 1.7s ease-in-out infinite;
+    }
+    @keyframes mbMaintSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes mbMaintSpinReverse {
+      to { transform: rotate(-360deg); }
+    }
+    @keyframes mbMaintSweep {
+      0% { left: -42%; }
+      50% { left: 100%; }
+      100% { left: -42%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mb-dock-active-pill, .mb-dock-btn, .mb-dock-btn i, .mb-subnav-chip, #mobileSideDrawer, #mobileDockMoreSheet,
+      .mb-maint-ring-outer, .mb-maint-ring-inner, .mb-maint-progress-bar {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
   </style>
 </head>
 <body class="text-emerald-100 selection:bg-emerald-800 selection:text-white antialiased overflow-x-hidden">
+
+  <!-- ПОЛНОЭКРАННАЯ ЗАГЛУШКА РЕЖИМА ТЕХНИЧЕСКИХ РАБОТ -->
+  <div id="mbMaintenanceOverlay" role="dialog" aria-modal="true" aria-hidden="true" aria-labelledby="mbMaintenanceTitle" aria-describedby="mbMaintenanceText">
+    <div class="mb-maint-card">
+      <div class="mb-maint-loader-wrap" aria-hidden="true">
+        <div class="mb-maint-ring-outer"></div>
+        <div class="mb-maint-ring-inner"></div>
+        <div class="mb-maint-emblem">฿</div>
+      </div>
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-950/80 border border-emerald-500/35 text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-emerald-300 mb-3">
+        <span class="w-2 h-2 rounded-full bg-bank-gold animate-pulse"></span>
+        <span>Техническое обслуживание</span>
+      </div>
+      <h1 id="mbMaintenanceTitle" class="font-royal text-lg sm:text-2xl font-black tracking-wider gold-gradient-text mb-3">
+        BANK OF MIROBYTE
+      </h1>
+      <p id="mbMaintenanceText" class="text-sm sm:text-base font-medium text-emerald-100 leading-relaxed">
+        Идут технические работы. Пожалуйста, подождите
+      </p>
+      <div class="mb-maint-progress" aria-hidden="true">
+        <div class="mb-maint-progress-bar"></div>
+      </div>
+      <p class="mt-4 text-[11px] sm:text-xs text-emerald-400/75 leading-relaxed">
+        Все счета, балансы и история операций в безопасности. Доступ откроется автоматически после завершения работ.
+      </p>
+    </div>
+  </div>
 
   <!-- MAIN SHELL WRAPPER -->
   <div id="phoneShellWrapper" class="flex flex-col justify-between min-h-screen w-full transition-all duration-300 relative overflow-x-hidden">
@@ -367,7 +1204,11 @@
     <!-- Header -->
     <header class="border-b border-bank-border bg-bank-darkest/95 backdrop-blur-md sticky top-0 z-40">
       <div class="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-20 flex items-center justify-between gap-2">
-        <div class="flex items-center space-x-2 cursor-pointer group flex-shrink min-w-0" onclick="navigateRoute('/')">
+        <div class="flex items-center gap-2 min-w-0 flex-shrink">
+          <button type="button" id="mobileDrawerHamburgerBtn" onclick="toggleMobileDrawer()" aria-label="Открыть меню навигации" aria-expanded="false" class="w-9 h-9 rounded-xl bg-bank-surface hover:bg-bank-card border border-bank-gold/50 text-bank-gold items-center justify-center flex-shrink-0 transition-all active:scale-95 shadow-sm">
+            <i class="fa-solid fa-bars text-sm"></i>
+          </button>
+          <div class="flex items-center space-x-2 cursor-pointer group flex-shrink min-w-0" onclick="navigateRoute('/')">
           <div id="bankEmblemContainer" class="w-9 h-9 sm:w-12 sm:h-12 rounded-xl sm:rounded-2xl ring-2 ring-bank-gold/60 p-0.5 bg-black flex-shrink-0 flex items-center justify-center shadow-lg shadow-bank-gold/20 group-hover:ring-bank-gold transition-all overflow-hidden">
             <svg viewBox="0 0 100 100" class="w-full h-full">
               <circle cx="50" cy="50" r="46" fill="#091f16" stroke="#e6c875" stroke-width="2"/>
@@ -388,6 +1229,7 @@
               <span id="cloudStatusText" class="truncate">Кэш + Firebase Онлайн (฿)</span>
             </div>
           </div>
+        </div>
         </div>
         
         <div class="flex items-center gap-1 sm:gap-2 flex-shrink-0">
@@ -449,16 +1291,6 @@
     <input type="file" id="qrImageFileInput" accept="image/*" class="hidden" onchange="handleQrImageUpload(event)">
     <div id="toastContainer" class="fixed top-16 right-3 z-[90] flex flex-col gap-1.5 max-w-xs sm:max-w-sm pointer-events-none"></div>
 
-    <!-- КОМПАКТНЫЙ НЕЙРО-ПОМОЩНИК GEMINI -->
-    <button id="floatingAiBtn" onclick="openAiAssistantModal()" class="fixed bottom-16 md:bottom-5 left-2.5 sm:left-4 z-40 px-2 py-1.5 sm:px-2.5 sm:py-2 rounded-2xl bg-gradient-to-r from-[#082419] via-[#0c3324] to-[#05140e] border border-bank-gold/80 text-bank-gold font-royal font-bold text-xs shadow-2xl flex items-center gap-1.5 ai-orb-glow hover:scale-105 active:scale-95 transition-all group" title="Нейро-Помощник Gemini — Премудрый Дьяк">
-      <div class="w-6 h-6 sm:w-7 sm:h-7 rounded-xl bg-black border border-bank-gold/70 flex items-center justify-center text-bank-gold group-hover:rotate-12 transition-transform">
-        <i class="fa-solid fa-wand-magic-sparkles text-[11px]"></i>
-      </div>
-      <div class="text-left pr-1 hidden sm:block">
-        <div class="text-[8px] text-emerald-300 font-sans font-semibold leading-none">Gemini AI</div>
-        <div class="text-[10px] font-royal font-black text-bank-gold tracking-wide">Нейро-Дьяк</div>
-      </div>
-    </button>
 
     <main class="flex-grow max-w-7xl mx-auto w-full px-2.5 sm:px-6 lg:px-8 py-2.5 sm:py-5 pb-20 md:pb-8 overflow-x-hidden">
 
@@ -509,8 +1341,18 @@
               </div>
             </div>
           </div>
+          <!-- Cloudflare Turnstile (CAPTCHA) -->
+          <div id="authTurnstileWrapper" class="hidden p-2.5 rounded-2xl bg-bank-darkest/90 border border-bank-border space-y-1.5">
+            <div id="authTurnstileMount" class="flex justify-center"></div>
+            <p id="authTurnstileNote" class="text-[10px] text-emerald-300/80 text-center leading-snug"></p>
+          </div>
+
           <button type="submit" id="authSubmitBtn" class="tap-btn w-full py-2.5 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl transition-all shadow-lg text-xs uppercase tracking-wider mt-1">
             Войти в Личный Кабинет
+          </button>
+
+          <button type="button" id="authReturnToPrevAccountBtn" onclick="cancelAddAnotherAccount()" class="hidden tap-btn w-full py-2 bg-bank-darkest hover:bg-bank-card border border-emerald-500/40 text-emerald-300 font-bold rounded-xl text-xs transition-all">
+            ← Вернуться к текущему аккаунту
           </button>
 
           <!-- КНОПКА ГОСТЕВОГО ДЕМО-РЕЖИМА (READ-ONLY) -->
@@ -681,9 +1523,6 @@
                       <i class="fa-solid fa-paper-plane text-emerald-400 text-xs sm:text-sm"></i> Перевод Байти
                     </h3>
                     <div class="flex items-center gap-1">
-                      <button type="button" onclick="stylizeTransferCommentAI()" class="px-2 py-1 rounded-lg bg-emerald-950 hover:bg-emerald-900 border border-emerald-500/40 text-emerald-300 text-[9px] sm:text-[10px] font-bold flex items-center gap-1 transition-all" title="Gemini AI украсит комментарий">
-                        <i class="fa-solid fa-wand-magic-sparkles text-bank-gold"></i> Слог AI
-                      </button>
                       <button type="button" onclick="openQrModal('scan')" class="px-2 py-1 rounded-lg bg-bank-gold/15 hover:bg-bank-gold/30 border border-bank-gold/50 text-bank-gold text-[9px] sm:text-[10px] font-bold flex items-center gap-1 transition-all">
                         <i class="fa-solid fa-qrcode"></i> По QR
                       </button>
@@ -1654,7 +2493,7 @@
               </div>
             </div>
 
-            <div class="grid grid-cols-2 gap-2">
+            <div id="clubSubTabsBar" class="grid grid-cols-2 gap-2">
               <button onclick="switchCasinoGame('mines')" id="casinoTabBtn-mines" class="tap-btn p-2.5 rounded-2xl text-[11px] sm:text-sm font-royal font-bold uppercase bg-gradient-to-r from-emerald-500 to-emerald-700 text-emerald-950 shadow-lg flex items-center justify-center gap-1.5 transition-all">
                 <i class="fa-solid fa-microchip"></i> 1. Кибер-Сапёр (5×5)
               </button>
@@ -1776,7 +2615,7 @@
             </div>
 
             <!-- 7 ОСНОВНЫХ ПАЛАТ БОЯРСКОГО ТОРГА (РАМКИ И УКРАШЕНИЯ ОБЪЕДИНЕНЫ В «КАСТОМИЗАЦИЮ») -->
-            <div class="flex overflow-x-auto no-scrollbar gap-1.5 sm:grid sm:grid-cols-4 lg:grid-cols-7 pt-2 border-t border-bank-border/70">
+            <div id="marketSubTabsBar" class="flex overflow-x-auto no-scrollbar gap-1.5 sm:grid sm:grid-cols-4 lg:grid-cols-7 pt-2 border-t border-bank-border/70">
               <button onclick="switchMarketSubTab('privileges')" id="mktSubBtn-privileges" class="tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-bank-gold border border-bank-gold/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap">
                 <i class="fa-solid fa-wand-magic-sparkles"></i> 1. Кастомизация
               </button>
@@ -1959,27 +2798,6 @@
               </div>
             </div>
 
-            <div class="bg-gradient-to-r from-[#071f16] via-[#0c2d20] to-[#071f16] border border-bank-gold/60 rounded-3xl p-3.5 sm:p-5 shadow-xl">
-              <div class="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
-                <div class="flex items-start gap-2.5">
-                  <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-2xl bg-black border border-bank-gold flex items-center justify-center text-bank-gold flex-shrink-0 shadow-md">
-                    <i class="fa-solid fa-hat-wizard text-sm sm:text-lg"></i>
-                  </div>
-                  <div>
-                    <div class="flex items-center gap-2">
-                      <span class="font-royal font-bold text-[10px] sm:text-xs uppercase tracking-wider text-bank-gold">Gemini «Боярин-Аналитик»</span>
-                      <span id="marketAiStatusBadge" class="text-[9px] px-2 py-0.5 rounded-full bg-emerald-950 border border-emerald-500/40 text-emerald-300 font-mono">Синхронизировано</span>
-                    </div>
-                    <p id="aiMarketOracleText" class="text-[11px] sm:text-xs text-emerald-100 mt-1 leading-relaxed">
-                      «Челом бью! Императорская Биржа перешла на свободный стакан (AMM): покупайте сколько угодно бумаг, получайте дивиденды и ставьте приказы брокеру!»
-                    </p>
-                  </div>
-                </div>
-                <button onclick="generateAiMarketForecast()" class="tap-btn px-3.5 py-2 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-bold text-[10px] sm:text-xs uppercase whitespace-nowrap transition-all shadow-md flex-shrink-0">
-                  <i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Прогноз AI
-                </button>
-              </div>
-            </div>
 
             <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel">
               <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold mb-2.5 flex items-center gap-2">
@@ -2240,9 +3058,6 @@
                   <div class="sm:col-span-4">
                     <div class="flex justify-between items-center mb-1">
                       <label class="block text-[9px] sm:text-[10px] font-semibold text-emerald-400 uppercase">Описание лота</label>
-                      <button type="button" onclick="stylizeMarketItemDescAI()" class="text-[9px] text-bank-gold hover:underline flex items-center gap-1">
-                        <i class="fa-solid fa-wand-magic-sparkles"></i> Gemini слог
-                      </button>
                     </div>
                     <input type="text" id="marketItemDesc" required maxlength="180" placeholder="Опишите ваш предмет..." class="tap-btn w-full bg-bank-surface border border-bank-border focus:border-bank-gold rounded-xl py-1.5 px-3 text-xs text-white focus:outline-none">
                   </div>
@@ -2342,7 +3157,7 @@
           <!-- МОБИЛЬНАЯ КНОПКА МЕНЮ АДМИНКИ И ПОИСК -->
           <div class="flex lg:hidden items-center justify-between gap-2 bg-bank-surface border border-bank-gold/40 rounded-2xl p-2">
             <button type="button" onclick="document.getElementById('adminMobileDrawer').classList.toggle('hidden')" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[10px] uppercase flex items-center gap-1.5">
-              <i class="fa-solid fa-bars"></i> Разделы (9)
+              <i class="fa-solid fa-bars"></i> <span id="adminMobileSectionsCountLabel">Разделы (8)</span>
             </button>
             <input type="text" oninput="filterAdminFeatures(this.value)" placeholder="Поиск по админке..." class="flex-1 bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-white focus:border-bank-gold focus:outline-none">
             <button type="button" onclick="switchAdminCategory('overview')" class="px-2.5 py-1.5 rounded-xl bg-bank-darkest border border-emerald-500/40 text-emerald-300 text-[10px] font-bold" title="На главную панель">🏠</button>
@@ -2388,7 +3203,7 @@
                   <h3 class="font-royal text-sm sm:text-base font-black text-bank-gold flex items-center gap-2">
                     <i class="fa-solid fa-gauge-high text-emerald-400"></i> Сводка и Быстрый Доступ
                   </h3>
-                  <span class="text-[10px] font-mono text-emerald-400">Все 9 разделов активны</span>
+                  <span id="adminOverviewSectionsCountBadge" class="text-[10px] font-mono text-emerald-400">Активно разделов: 8</span>
                 </div>
                 <div id="adminOverviewSummaryGrid" class="space-y-3"></div>
               </div>
@@ -3088,14 +3903,14 @@
               </button>
             </div>
 
-            <!-- 6 КАТЕГОРИЙ НАСТРОЕК -->
-            <div class="flex overflow-x-auto no-scrollbar gap-1.5 pt-2 border-t border-bank-border/60">
-              <button type="button" onclick="switchSettingsCategory('profile')" id="settingsCatBtn-profile" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-black uppercase bg-bank-gold text-black shadow-md flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-user"></i> 1. Мой профиль</button>
-              <button type="button" onclick="switchSettingsCategory('collection')" id="settingsCatBtn-collection" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-boxes-stacked"></i> 2. Моя коллекция</button>
-              <button type="button" onclick="switchSettingsCategory('customization')" id="settingsCatBtn-customization" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-gem"></i> 3. Кастомизация</button>
-              <button type="button" onclick="switchSettingsCategory('appearance')" id="settingsCatBtn-appearance" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-palette"></i> 4. Внешний вид</button>
-              <button type="button" onclick="switchSettingsCategory('device')" id="settingsCatBtn-device" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-desktop"></i> 5. Интерфейс и устройство</button>
-              <button type="button" onclick="switchSettingsCategory('security')" id="settingsCatBtn-security" class="tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center gap-1.5 whitespace-nowrap"><i class="fa-solid fa-shield-halved"></i> 6. Безопасность</button>
+            <!-- 6 КАТЕГОРИЙ НАСТРОЕК (2 КОЛОНКИ НА МОБИЛЬНОМ, СТРОКА НА ПК) -->
+            <div id="settingsCategoriesNav" class="grid grid-cols-2 sm:flex sm:flex-wrap gap-2 sm:gap-1.5 pt-2.5 border-t border-bank-border/60">
+              <button type="button" onclick="switchSettingsCategory('profile')" id="settingsCatBtn-profile" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-black uppercase bg-bank-gold text-black shadow-md flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-user"></i> <span>1. Мой профиль</span></button>
+              <button type="button" onclick="switchSettingsCategory('collection')" id="settingsCatBtn-collection" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-boxes-stacked"></i> <span>2. Моя коллекция</span></button>
+              <button type="button" onclick="switchSettingsCategory('customization')" id="settingsCatBtn-customization" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-gem"></i> <span>3. Кастомизация</span></button>
+              <button type="button" onclick="switchSettingsCategory('appearance')" id="settingsCatBtn-appearance" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-palette"></i> <span>4. Внешний вид</span></button>
+              <button type="button" onclick="switchSettingsCategory('device')" id="settingsCatBtn-device" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-desktop"></i> <span>5. Интерфейс</span></button>
+              <button type="button" onclick="switchSettingsCategory('security')" id="settingsCatBtn-security" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-shield-halved"></i> <span>6. Безопасность</span></button>
             </div>
           </div>
 
@@ -3149,9 +3964,53 @@
               </div>
             </div>
 
-            <button type="button" onclick="saveProfileBioAndPrivacy()" class="tap-btn px-5 py-2.5 rounded-2xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-xs uppercase shadow-lg">
-              💾 Сохранить профиль и приватность
-            </button>
+            <div class="flex flex-wrap items-center gap-2">
+              <button type="button" onclick="saveProfileBioAndPrivacy()" class="tap-btn px-5 py-2.5 rounded-2xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-xs uppercase shadow-lg">
+                💾 Сохранить профиль и приватность
+              </button>
+              <button type="button" onclick="openCardCustomizerModal()" class="tap-btn px-4 py-2.5 rounded-2xl bg-bank-darkest hover:bg-bank-card border border-bank-gold/60 text-bank-gold font-royal font-bold text-xs uppercase shadow-md">
+                🎨 Кастомизация карточки
+              </button>
+            </div>
+
+            <!-- Восстановленная смена имени пользователя / игрового тега -->
+            <div class="pt-4 mt-4 border-t border-bank-border grid grid-cols-1 lg:grid-cols-2 gap-4">
+              <div class="p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border space-y-2.5">
+                <div class="flex items-center justify-between">
+                  <span class="text-xs font-royal font-bold text-bank-gold">🏷️ Смена имени пользователя и игрового тега</span>
+                  <span class="text-[10px] font-mono text-amber-300">150 ฿</span>
+                </div>
+                <p class="text-[10px] text-emerald-300/75">Изменение логина (@тега) сохраняет баланс, коллекцию и историю счёта. Требуется подтверждение текущим паролем.</p>
+                <input type="text" id="settingsPageNewNickname" placeholder="Новое имя / игровой тег..." class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl py-2 px-3 text-emerald-100 text-xs focus:border-bank-gold focus:outline-none">
+                <div class="relative">
+                  <input type="password" id="settingsPageNickConfirmPassword" placeholder="Текущий пароль для подтверждения..." class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl py-2 px-3 pr-8 text-emerald-100 text-xs focus:border-bank-gold focus:outline-none">
+                  <button type="button" onclick="togglePassVisibility('settingsPageNickConfirmPassword', 'eyePageNickPass')" class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-emerald-500/60 hover:text-bank-gold">
+                    <i id="eyePageNickPass" class="fa-solid fa-eye text-xs"></i>
+                  </button>
+                </div>
+                <button type="button" onclick="processChangeNickname(event, this, 'page')" class="tap-btn w-full py-2 bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-bold rounded-xl text-xs uppercase shadow-md">
+                  Оплатить 150 ฿ и изменить имя
+                </button>
+              </div>
+
+              <div class="p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border flex flex-col justify-between gap-3">
+                <div class="space-y-1.5">
+                  <div class="text-xs font-royal font-bold text-bank-gold">⚙️ Быстрые действия с аккаунтом</div>
+                  <p class="text-[11px] text-emerald-300/80">Переключайте сохранённые аккаунты, управляйте устройствами или смените пароль в разделе «Безопасность».</p>
+                </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" onclick="openAccountsModal()" class="tap-btn flex-1 py-2 px-3 rounded-xl bg-bank-surface hover:bg-bank-card border border-emerald-500/40 text-emerald-300 text-xs font-bold">
+                    <i class="fa-solid fa-users mr-1"></i> Мои аккаунты
+                  </button>
+                  <button type="button" onclick="switchSettingsCategory('security')" class="tap-btn flex-1 py-2 px-3 rounded-xl bg-bank-surface hover:bg-bank-card border border-bank-gold/50 text-bank-gold text-xs font-bold">
+                    <i class="fa-solid fa-shield-halved mr-1"></i> Безопасность
+                  </button>
+                  <button type="button" onclick="handleLogout()" class="tap-btn w-full py-2 px-3 rounded-xl bg-rose-950/50 hover:bg-rose-900/70 border border-rose-500/50 text-rose-300 text-xs font-bold uppercase">
+                    <i class="fa-solid fa-right-from-bracket mr-1"></i> Выйти из аккаунта
+                  </button>
+                </div>
+              </div>
+            </div>
           </div>
 
           <!-- КАТЕГОРИЯ 2: МОЯ КОЛЛЕКЦИЯ -->
@@ -3186,7 +4045,7 @@
                 <input type="checkbox" id="settingsPageAutoConvert" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
               </label>
               <label class="flex items-center justify-between p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
-                <div><div class="text-xs font-bold text-white">Старорусский слог AI</div><div class="text-[10px] text-emerald-400/80">Автоматический художественный стиль</div></div>
+                <div><div class="text-xs font-bold text-white">Авто-стиль «Дьяк» (локальный)</div><div class="text-[10px] text-emerald-400/80">Автоматический художественный стиль</div></div>
                 <input type="checkbox" id="settingsPageAutoOldRus" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
               </label>
               <label class="flex items-center justify-between p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
@@ -3206,11 +4065,72 @@
           </div>
 
           <!-- КАТЕГОРИЯ 6: БЕЗОПАСНОСТЬ -->
-          <div id="settingsCatView-security" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-3">
+          <div id="settingsCatView-security" class="hidden bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-5">
             <div class="border-b border-bank-border pb-2">
-              <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">🛡️ Безопасность аккаунта</h3>
+              <h3 class="font-royal text-sm sm:text-base font-bold text-bank-gold">🛡️ Безопасность аккаунта, Устройства и Push</h3>
+              <p class="text-[11px] text-emerald-300/80">Смена пароля, сохранённые аккаунты (до 5), активные сессии на устройствах и настройка Push-уведомлений.</p>
             </div>
             <div id="settingsSecurityAccountInfo" class="space-y-3"></div>
+
+            <!-- Смена пароля с проверкой текущего пароля -->
+            <div class="p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border space-y-2.5 max-w-2xl">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-royal font-bold text-bank-gold">🔑 Смена пароля</span>
+                <span class="text-[10px] font-mono text-emerald-400">PBKDF2-SHA256 • 120 000</span>
+              </div>
+              <div class="relative">
+                <input type="password" id="settingsPageOldPassword" placeholder="Текущий пароль..." autocomplete="current-password" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl py-2 px-3 pr-8 text-emerald-100 text-xs focus:border-bank-gold focus:outline-none">
+                <button type="button" onclick="togglePassVisibility('settingsPageOldPassword', 'eyePageOldPass')" class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-emerald-500/60 hover:text-bank-gold">
+                  <i id="eyePageOldPass" class="fa-solid fa-eye text-xs"></i>
+                </button>
+              </div>
+              <div class="relative">
+                <input type="password" id="settingsPageNewPassword" oninput="updateSettingsPasswordStrength('page')" placeholder="Новый пароль (мин. 6 символов)..." autocomplete="new-password" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl py-2 px-3 pr-8 text-emerald-100 text-xs focus:border-bank-gold focus:outline-none">
+                <button type="button" onclick="togglePassVisibility('settingsPageNewPassword', 'eyePageNewPass')" class="absolute inset-y-0 right-0 flex items-center pr-2.5 text-emerald-500/60 hover:text-bank-gold">
+                  <i id="eyePageNewPass" class="fa-solid fa-eye text-xs"></i>
+                </button>
+              </div>
+              <div id="settingsPagePassStrengthLabel" class="text-[10px] text-emerald-400/70">Рекомендуется использовать буквы и цифры</div>
+              <label class="flex items-center gap-2 text-[11px] text-emerald-200 cursor-pointer pt-0.5">
+                <input type="checkbox" id="settingsRevokeOthersOnPassChange" checked class="rounded">
+                <span>Завершить все остальные сессии на других устройствах после смены пароля</span>
+              </label>
+              <button type="button" onclick="processPasswordChange(event, this, 'page')" class="tap-btn px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase shadow-md">
+                Сохранить новый пароль
+              </button>
+            </div>
+
+            <!-- Мои аккаунты (до 5 на этом браузере) -->
+            <div class="p-4 rounded-2xl bg-bank-surface/60 border border-bank-gold/40 space-y-2">
+              <h4 class="font-royal text-xs sm:text-sm font-bold text-bank-gold">👥 Мои аккаунты (до 5 в этом браузере)</h4>
+              <div id="settingsMyAccountsList"></div>
+            </div>
+
+            <!-- Мои устройства и активные сессии -->
+            <div class="p-4 rounded-2xl bg-bank-surface/60 border border-bank-border space-y-2">
+              <h4 class="font-royal text-xs sm:text-sm font-bold text-bank-gold">📱 Мои устройства и активные сессии</h4>
+              <div id="settingsMyDevicesList"></div>
+            </div>
+
+            <!-- Push-уведомления (FCM) -->
+            <div class="p-4 rounded-2xl bg-bank-darkest/80 border border-bank-border space-y-2">
+              <h4 class="font-royal text-xs sm:text-sm font-bold text-bank-gold">🔔 Уведомления и Push Notifications (FCM)</h4>
+              <div id="settingsPushNotificationsBox"></div>
+            </div>
+
+            <!-- Статус серверной защиты -->
+            <div class="p-4 rounded-2xl bg-bank-surface/50 border border-bank-border space-y-2">
+              <h4 class="font-royal text-xs sm:text-sm font-bold text-bank-gold">🛡️ Статус систем защиты</h4>
+              <div id="settingsProtectionStatusBox"></div>
+            </div>
+
+            <!-- Выход из аккаунта -->
+            <div class="pt-2 border-t border-bank-border/60 flex flex-wrap justify-between items-center gap-2">
+              <span class="text-[11px] text-emerald-300/75">Завершить работу с текущим аккаунтом в этом браузере.</span>
+              <button type="button" onclick="handleLogout()" class="tap-btn px-5 py-2.5 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/60 text-rose-200 font-royal font-bold rounded-xl text-xs uppercase">
+                <i class="fa-solid fa-right-from-bracket mr-1.5"></i> Выйти из аккаунта
+              </button>
+            </div>
           </div>
         </section>
 
@@ -3894,7 +4814,7 @@
 
         <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-gold/50 space-y-2.5">
           <div class="text-xs font-bold text-bank-gold flex items-center gap-1.5">
-            <i class="fa-solid fa-coins text-emerald-400"></i> Форматирование Валюты, Gemini AI и Графики XY
+            <i class="fa-solid fa-coins text-emerald-400"></i> Форматирование Валюты, Слог и Графики XY
           </div>
           <label class="flex items-center justify-between text-xs text-emerald-100 cursor-pointer pt-1 bg-bank-surface/60 p-2 rounded-xl border border-bank-gold/40">
             <div>
@@ -4070,41 +4990,104 @@
     </div>
   </div>
 
-  <!-- MODAL: ROYAL AI ADVISOR -->
-  <div id="aiAssistantModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden items-center justify-center p-2.5 sm:p-4">
-    <div class="bg-bank-surface border-2 border-bank-gold/80 rounded-3xl max-w-xl w-full p-4 sm:p-6 shadow-2xl relative guilloche-gold flex flex-col max-h-[88vh]">
-      <button onclick="closeAiAssistantModal()" class="absolute top-4 right-4 w-8 h-8 rounded-full bg-bank-darkest border border-bank-border text-emerald-400 hover:text-white flex items-center justify-center">✕</button>
-      
-      <div class="flex items-center gap-2.5 border-b border-bank-border pb-2.5 flex-shrink-0">
-        <div class="w-9 h-9 rounded-2xl bg-black border-2 border-bank-gold flex items-center justify-center text-bank-gold shadow-lg">
-          <i class="fa-solid fa-scroll text-sm"></i>
-        </div>
-        <div>
-          <h4 class="font-royal text-sm sm:text-lg font-bold text-bank-gold">Нейро-Советник «Премудрый Дьяк»</h4>
-          <p class="text-[10px] text-emerald-400/80">Помощь по K₿/M₿/G₿, P2P-Суду, Космо-Базам и Налогам 72ч</p>
-        </div>
-      </div>
-
-      <div class="py-2 border-b border-bank-border/60 flex flex-wrap gap-1.5 flex-shrink-0">
-        <button onclick="askRoyalAiPreset('guide')" class="px-2 py-1 rounded-lg bg-bank-darkest border border-bank-gold/40 text-bank-gold text-[10px] font-semibold">🏰 Обзор</button>
-        <button onclick="askRoyalAiPreset('business')" class="px-2 py-1 rounded-lg bg-bank-darkest border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold">🏭 Промыслы и Налоги 72ч</button>
-        <button onclick="askRoyalAiPreset('club')" class="px-2 py-1 rounded-lg bg-bank-darkest border border-purple-500/40 text-purple-300 text-[10px] font-semibold">🚀 Полигон</button>
-        <button onclick="askRoyalAiPreset('market')" class="px-2 py-1 rounded-lg bg-bank-darkest border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold">🌌 Космо-Базы и Аукцион</button>
-        <button onclick="askRoyalAiPreset('audit')" class="px-2 py-1 rounded-lg bg-bank-darkest border border-emerald-500/40 text-emerald-300 text-[10px] font-semibold">💰 Мой счёт</button>
-      </div>
-
-      <div id="aiChatMessagesBox" class="flex-grow overflow-y-auto custom-scrollbar py-2.5 space-y-2.5 pr-1 text-xs"></div>
-
-      <form onsubmit="handleSendAiChatQuestion(event)" class="pt-2.5 border-t border-bank-border flex gap-2 flex-shrink-0">
-        <input type="text" id="aiUserQuestionInput" required placeholder="Спросите о Промыслах, Космосе или Налогах 72ч..." class="tap-btn flex-1 bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2 px-3 text-xs text-white focus:outline-none">
-        <button type="submit" class="tap-btn px-4 py-2 bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-bold rounded-xl text-xs uppercase shadow-md">
-          <i class="fa-solid fa-paper-plane"></i>
-        </button>
-      </form>
+  <!-- Подключение модульной архитектуры Bank of Mirobyte (ES6 Modules) -->
+  <!-- ========================================================================= -->
+  <!-- БОКОВАЯ МОБИЛЬНАЯ ПАНЕЛЬ НАВИГАЦИИ (ВЫДВИЖНОЕ МЕНЮ СЛЕВА)                 -->
+  <!-- ========================================================================= -->
+  <!-- ========================================================================= -->
+  <!-- ПЛАВАЮЩАЯ МОБИЛЬНАЯ ПАНЕЛЬ НАВИГАЦИИ (FLOATING DOCK) + КОНТЕКСТНЫЕ ТАБЫ   -->
+  <!-- ========================================================================= -->
+  <div id="mobileFloatingDockWrap" role="navigation" aria-label="Плавающая навигация BANK OF MIROBYTE">
+    <div id="mobileContextSubNav" class="hidden" aria-label="Подразделы текущего раздела"></div>
+    <div id="mobileFloatingDockShell">
+      <div id="mobileDockDragHandle" title="Перетащите панель"></div>
+      <div id="mobileFloatingDockBar"></div>
     </div>
   </div>
 
-  <!-- Подключение модульной архитектуры Bank of Mirobyte (ES6 Modules) -->
-  <script type="module" src="./js/core.js?v=20261214r3"></script>
+  <!-- ВСПЛЫВАЮЩЕЕ МЕНЮ «ЕЩЁ» ДЛЯ ПЛАВАЮЩЕЙ ПАНЕЛИ -->
+  <div id="mobileDockMoreBackdrop" onclick="closeMobileDockMoreSheet()" class="fixed inset-0 z-[65] bg-black/70 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200"></div>
+  <div id="mobileDockMoreSheet" aria-hidden="true" class="fixed inset-x-2.5 bottom-20 z-[68] max-w-md mx-auto rounded-3xl border p-3.5 hidden opacity-0 translate-y-4 transition-all duration-200 max-h-[72vh] overflow-y-auto custom-scrollbar">
+    <div class="flex items-center justify-between gap-2 pb-2.5 mb-2.5 border-b border-bank-border/70">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-compass text-bank-gold text-sm"></i>
+        <span class="font-royal text-xs font-black uppercase tracking-wider text-bank-gold">Все разделы и сервисы</span>
+      </div>
+      <button type="button" onclick="closeMobileDockMoreSheet()" aria-label="Закрыть меню" class="w-7 h-7 rounded-xl bg-bank-surface border border-bank-border text-bank-gold flex items-center justify-center">
+        <i class="fa-solid fa-xmark text-xs"></i>
+      </button>
+    </div>
+    <div id="mobileDockMoreGrid" class="grid grid-cols-3 gap-2"></div>
+  </div>
+
+  <div id="mobileDrawerBackdrop" onclick="closeMobileDrawer()" class="fixed inset-0 z-[70] bg-black/75 backdrop-blur-sm hidden opacity-0 transition-opacity duration-200"></div>
+  <aside id="mobileSideDrawer" aria-hidden="true" class="fixed top-0 left-0 bottom-0 z-[75] w-[84vw] max-w-[320px] shadow-[12px_0_40px_rgba(0,0,0,0.85)] transform -translate-x-full transition-transform duration-250 ease-out flex flex-col">
+    <div id="mobileSideDrawerHeader" class="px-4 py-3.5 flex items-center justify-between gap-2 flex-shrink-0">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <i class="fa-solid fa-building-columns text-bank-gold text-base flex-shrink-0"></i>
+        <span class="font-royal text-sm font-black tracking-wider text-white truncate">BANK OF MIROBYTE</span>
+      </div>
+      <button type="button" onclick="closeMobileDrawer()" aria-label="Закрыть меню" class="w-8 h-8 rounded-xl bg-bank-surface/70 hover:bg-bank-card text-bank-gold hover:text-white flex items-center justify-center transition-colors flex-shrink-0">
+        <i class="fa-solid fa-xmark text-sm"></i>
+      </button>
+    </div>
+    <div id="mobileSideDrawerBody" class="flex-1 overflow-y-auto custom-scrollbar p-3.5 space-y-1"></div>
+    <div id="mobileSideDrawerFooter" class="p-3 flex-shrink-0"></div>
+  </aside>
+
+  <!-- МОДАЛЬНОЕ ОКНО: ПРЕДЛОЖЕНИЕ СОХРАНИТЬ АККАУНТ НА УСТРОЙСТВЕ -->
+  <div id="saveAccountPromptModal" onclick="if(event.target.id==='saveAccountPromptModal') closeSaveAccountPromptModal()" class="fixed inset-0 z-[85] bg-black/80 backdrop-blur-md hidden items-center justify-center p-4">
+    <div class="bg-bank-surface border-2 border-bank-gold/70 rounded-3xl max-w-sm w-full p-5 shadow-2xl guilloche-gold space-y-3.5 text-center">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-bank-darkest border border-bank-gold/60 text-bank-gold flex items-center justify-center text-xl">
+        <i class="fa-solid fa-user-shield"></i>
+      </div>
+      <div class="space-y-1">
+        <h4 class="font-royal text-base font-bold text-white">Сохранить аккаунт на устройстве?</h4>
+        <div id="saveAccountPromptUsername" class="text-sm font-bold text-bank-gold"></div>
+        <p id="saveAccountPromptLimitHint" class="text-[11px] text-emerald-300/85 leading-relaxed"></p>
+      </div>
+      <div class="flex gap-2 pt-1">
+        <button type="button" onclick="closeSaveAccountPromptModal()" class="tap-btn flex-1 py-2 rounded-xl bg-bank-darkest border border-bank-border text-emerald-300 text-xs font-bold">Не сейчас</button>
+        <button type="button" onclick="confirmSaveCurrentAccount()" class="tap-btn flex-1 py-2 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-xs uppercase shadow-md">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО: УПРАВЛЕНИЕ СОХРАНЁННЫМИ АККАУНТАМИ («МОИ АККАУНТЫ») -->
+  <div id="accountsManagerModal" onclick="if(event.target.id==='accountsManagerModal') closeAccountsModal()" class="fixed inset-0 z-[84] bg-black/85 backdrop-blur-md hidden items-center justify-center p-3 sm:p-4">
+    <div class="bg-bank-surface border-2 border-bank-gold/70 rounded-3xl max-w-md w-full p-4 sm:p-6 shadow-2xl relative guilloche-gold max-h-[88vh] flex flex-col space-y-3">
+      <button type="button" onclick="closeAccountsModal()" class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-bank-darkest border border-bank-border text-emerald-400 hover:text-white flex items-center justify-center">✕</button>
+      <div class="border-b border-bank-border pb-2.5 pr-8">
+        <h4 class="font-royal text-base font-bold text-bank-gold">👥 Мои аккаунты</h4>
+        <p class="text-[11px] text-emerald-300/80">Быстрое переключение до 5 аккаунтов без хранения паролей.</p>
+      </div>
+      <div id="accountsModalList" class="overflow-y-auto custom-scrollbar pr-1"></div>
+    </div>
+  </div>
+
+  <script type="module">
+    if (window.MAINTENANCE_MODE === true) {
+      document.documentElement.classList.add('mb-maintenance-active');
+      Array.from(document.body.children).forEach((el) => {
+        if (el.id !== 'mbMaintenanceOverlay' && el.tagName !== 'SCRIPT') {
+          el.setAttribute('aria-hidden', 'true');
+          try { el.inert = true; } catch (e) {}
+        }
+      });
+      const overlay = document.getElementById('mbMaintenanceOverlay');
+      if (overlay) {
+        overlay.removeAttribute('aria-hidden');
+        overlay.setAttribute('tabindex', '-1');
+        try { overlay.focus({ preventScroll: true }); } catch (e) {}
+      }
+      window.addEventListener('keydown', (e) => {
+        if (window.MAINTENANCE_MODE === true && ['Tab', 'Enter', ' ', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown'].includes(e.key)) {
+          e.preventDefault();
+        }
+      }, true);
+    } else {
+      import('./js/core.js?v=20261215r4');
+    }
+  </script>
 </body>
 </html>
