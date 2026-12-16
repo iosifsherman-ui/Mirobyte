@@ -18,7 +18,7 @@
     // обращения к Firebase Realtime Database и серверному API (Cloud Functions).
     // Для серверной блокировки дополнительно закройте доступ в RTDB Rules / API.
     // =========================================================================
-    const MAINTENANCE_MODE = true;
+    const MAINTENANCE_MODE = false;
     window.MAINTENANCE_MODE = MAINTENANCE_MODE;
     if (MAINTENANCE_MODE === true) {
       document.documentElement.classList.add('mb-maintenance-active');
