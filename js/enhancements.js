@@ -42,7 +42,7 @@ import {
   generateDecorationSvgDataUrl,
   normalizeProfileSettings,
   normalizeDevicePrefs
-} from './math.js?v=20261214r3';
+} from './math.js?v=20261215r4';
 
 let Core = null;
 
@@ -1297,6 +1297,18 @@ export function filterAdminFeatures(query) {
 }
 
 export function renderAdminOverviewDashboard() {
+  // Динамически вычисляем реальное число доступных разделов админки
+  try {
+    const drawerEl = document.getElementById('adminMobileDrawer');
+    if (drawerEl) {
+      const visibleBtns = Array.from(drawerEl.querySelectorAll('button[id^="adminMobNavBtn-"]')).filter(b => !b.classList.contains('hidden'));
+      const cnt = visibleBtns.length;
+      const lbl = document.getElementById('adminMobileSectionsCountLabel');
+      const badge = document.getElementById('adminOverviewSectionsCountBadge');
+      if (lbl) lbl.textContent = `Разделы (${cnt})`;
+      if (badge) badge.textContent = `Активно разделов: ${cnt}`;
+    }
+  } catch (e) {}
   const box = document.getElementById('adminOverviewSummaryGrid');
   if (!box || !Core) return;
   const usersArr = Object.values(Core.appData.users || {});
@@ -1365,6 +1377,7 @@ let activeDeviceEditorMode = 'desktop';
 export function switchSettingsCategory(catKey) {
   const valid = ['profile', 'collection', 'customization', 'appearance', 'device', 'security'];
   currentSettingsTab = valid.includes(catKey) ? catKey : 'profile';
+  if (Core && Core.state) Core.state.currentSettingsTab = currentSettingsTab;
 
   valid.forEach(k => {
     const view = document.getElementById(`settingsCatView-${k}`);
@@ -1372,12 +1385,15 @@ export function switchSettingsCategory(catKey) {
     if (view) view.classList.toggle('hidden', k !== currentSettingsTab);
     if (btn) {
       btn.className = k === currentSettingsTab
-        ? 'tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-black uppercase bg-bank-gold text-black shadow-md flex items-center gap-1.5 whitespace-nowrap'
-        : 'tap-btn flex-shrink-0 px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border hover:border-bank-gold/60 flex items-center gap-1.5 whitespace-nowrap';
+        ? 'tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-black uppercase bg-bank-gold text-black shadow-md flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight'
+        : 'tap-btn w-full sm:w-auto sm:flex-shrink-0 px-2.5 sm:px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border hover:border-bank-gold/60 flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight';
     }
   });
 
   renderSettingsPage();
+  if (typeof window !== 'undefined' && typeof window.renderMobileContextSubNav === 'function') {
+    window.renderMobileContextSubNav();
+  }
 }
 
 export function renderSettingsPage() {
@@ -1447,6 +1463,9 @@ export function renderSettingsPage() {
         <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Хеширование</span><b class="text-emerald-400 font-mono">PBKDF2-SHA256</b></div>
       </div>
     `;
+  }
+  if (typeof window !== 'undefined' && typeof window.renderSecurityExtendedPanels === 'function') {
+    window.renderSecurityExtendedPanels();
   }
 }
 
@@ -1775,13 +1794,33 @@ export function saveSettingsPageAppearancePrefs() {
 // -------------------------------------------------------------------------
 // 8. НЕЗАВИСИМЫЕ НАСТРОЙКИ ДИЗАЙНА ДЛЯ ПК И ТЕЛЕФОНА (П. 13)
 // -------------------------------------------------------------------------
-function loadLocalDevicePrefs() {
+function loadLocalDevicePrefsRaw() {
   try {
     const raw = JSON.parse(localStorage.getItem('mb_device_prefs_v1') || 'null');
-    return normalizeDevicePrefs(raw);
+    return (raw && typeof raw === 'object') ? raw : null;
   } catch (e) {
-    return normalizeDevicePrefs(null);
+    return null;
   }
+}
+
+function loadLocalDevicePrefs() {
+  return normalizeDevicePrefs(loadLocalDevicePrefsRaw());
+}
+
+function mergeDevicePrefsSources(userPrefs, localRaw) {
+  const base = normalizeDevicePrefs(userPrefs);
+  if (!localRaw) return base;
+  const loc = normalizeDevicePrefs(localRaw);
+  const localTs = Number(localRaw._updatedAt || 0);
+  const userTs = Number(userPrefs?._updatedAt || 0);
+  // Если локально сохраняли настройки позже (или у пользователя в БД ещё нет _updatedAt), приоритет у свежих локальных настроек
+  if (localTs >= userTs || !userPrefs) {
+    return normalizeDevicePrefs({
+      desktop: { ...base.desktop, ...(localRaw.desktop || {}) },
+      mobile: { ...base.mobile, ...(localRaw.mobile || {}) }
+    });
+  }
+  return base;
 }
 
 export function isCurrentlyMobileLayout() {
@@ -1791,7 +1830,7 @@ export function isCurrentlyMobileLayout() {
 export function switchDevicePrefsEditorMode(mode) {
   activeDeviceEditorMode = mode === 'mobile' ? 'mobile' : 'desktop';
   const u = getActiveUser();
-  const dp = normalizeDevicePrefs(u?.devicePrefs || loadLocalDevicePrefs());
+  const dp = mergeDevicePrefsSources(u?.devicePrefs, loadLocalDevicePrefsRaw());
   renderSettingsDeviceTab(dp);
 }
 
@@ -1865,6 +1904,8 @@ function renderSettingsDeviceTab(dp) {
       </button>
     </div>
 
+    ${renderPersonalizationLivePreviewHtml(u, { ...cur, accentTheme: activeThemeKey }, isMob)}
+
     <div class="flex gap-2">
       <button type="button" onclick="switchDevicePrefsEditorMode('desktop')" class="tap-btn flex-1 py-2 rounded-xl text-xs font-royal font-bold uppercase ${!isMob ? 'bg-bank-gold text-black shadow-md' : 'bg-bank-darkest text-emerald-300 border border-bank-border'}">
         🖥️ Дизайн для Компьютера
@@ -1873,8 +1914,6 @@ function renderSettingsDeviceTab(dp) {
         📱 Дизайн для Телефона
       </button>
     </div>
-
-    ${renderPersonalizationLivePreviewHtml(u, { ...cur, accentTheme: activeThemeKey }, isMob)}
 
     <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-gold/40 space-y-2.5">
       <div class="text-xs font-royal font-bold text-bank-gold">🎨 Цветовая тема (${isMob ? 'для Телефона' : 'для Компьютера'})</div>
@@ -1924,8 +1963,46 @@ function renderSettingsDeviceTab(dp) {
             </select>
           </div>
         </div>
+
+        <div class="pt-3 mt-3 border-t border-bank-border/70 space-y-2">
+          <div class="text-xs font-royal font-bold text-bank-gold">🧭 Навигация на компьютере</div>
+          <p class="text-[10px] text-emerald-300/75">Независимо от мобильной версии: плавающая панель телефона не навязывается на ПК.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <button type="button" onclick="saveDevicePrefSetting('desktop', 'navStyle', 'standard')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${d.navStyle !== 'compact' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-window-maximize mr-1.5 text-bank-gold"></i>Стандартная навигация</span>
+                ${d.navStyle !== 'compact' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
+              </div>
+              <div class="mt-2 h-8 rounded-lg bg-bank-darkest border border-bank-border/80 px-2 flex items-center gap-1.5">
+                <span class="px-1.5 py-0.5 rounded bg-bank-gold text-black text-[8px] font-bold">Главная</span>
+                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Промыслы</span>
+                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Торгъ</span>
+                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Биржа</span>
+              </div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Классические широкие кнопки разделов в верхней шапке.</div>
+            </button>
+            <button type="button" onclick="saveDevicePrefSetting('desktop', 'navStyle', 'compact')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${d.navStyle === 'compact' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-compress mr-1.5 text-bank-gold"></i>Компактная верхняя панель</span>
+                ${d.navStyle === 'compact' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
+              </div>
+              <div class="mt-2 h-8 rounded-lg bg-bank-darkest border border-bank-border/80 px-2 flex items-center gap-1">
+                <span class="px-1.5 py-0.5 rounded-full bg-bank-gold text-black text-[8px] font-bold">●</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-bank-surface text-emerald-300 text-[8px]">●</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-bank-surface text-emerald-300 text-[8px]">●</span>
+                <span class="px-1.5 py-0.5 rounded-full bg-bank-surface text-emerald-300 text-[8px]">●</span>
+                <span class="ml-auto text-[8px] text-emerald-400">Больше места</span>
+              </div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Уменьшенная высота шапки и компактные отступы кнопок навигации.</div>
+            </button>
+          </div>
+        </div>
       </div>
-    ` : `
+    ` : (() => {
+      const curMobNav = (typeof window !== 'undefined' && window.getMobileNavLayout) ? window.getMobileNavLayout() : (m.navLayout || 'floating');
+      const keepDock = (typeof window !== 'undefined' && window.getSidebarKeepFloatingDock) ? window.getSidebarKeepFloatingDock() : Boolean(m.sidebarKeepDock);
+      const isDrag = (typeof window !== 'undefined' && window.getMobileDockDraggable) ? window.getMobileDockDraggable() : Boolean(m.floatingDraggable);
+      return `
       <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-border space-y-3">
         <div class="text-xs font-royal font-bold text-bank-gold">📱 Параметры мобильной версии</div>
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
@@ -1954,15 +2031,101 @@ function renderSettingsDeviceTab(dp) {
             </select>
           </div>
           <div>
-            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Нижняя навигация</label>
+            <label class="text-[10px] text-emerald-400 uppercase block mb-1">Подписи кнопок панели</label>
             <select onchange="saveDevicePrefSetting('mobile', 'navStyle', this.value)" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-white text-xs">
+              <option value="full" ${m.navStyle !== 'compact' ? 'selected' : ''}>Полная (иконки + подписи)</option>
               <option value="compact" ${m.navStyle === 'compact' ? 'selected' : ''}>Компактная (только иконки)</option>
-              <option value="full" ${m.navStyle === 'full' ? 'selected' : ''}>Полная (иконки + подписи)</option>
             </select>
           </div>
         </div>
+
+        <div class="pt-3 mt-3 border-t border-bank-border/70 space-y-2.5">
+          <div class="text-xs font-royal font-bold text-bank-gold">🧭 Мобильная навигация (3 режима)</div>
+          <p class="text-[10px] text-emerald-300/75">Выбор сохраняется на устройстве и в профиле, не влияя на компьютерную версию сайта.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" onclick="setMobileNavLayout('floating')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${curMobNav === 'floating' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-layer-group mr-1 text-bank-gold"></i>Плавающая панель</span>
+                ${curMobNav === 'floating' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
+              </div>
+              <div class="mt-2 h-11 rounded-xl bg-bank-darkest border border-bank-border/80 relative flex flex-col justify-end items-center pb-1.5 px-2">
+                <div class="w-4/5 h-1.5 rounded-full bg-bank-surface/70 mb-1"></div>
+                <div class="w-full h-4 rounded-full bg-bank-surface border border-bank-gold/50 flex items-center justify-around px-1">
+                  <span class="w-3.5 h-2 rounded-full bg-bank-gold"></span>
+                  <span class="w-2 h-1.5 rounded-full bg-emerald-400/50"></span>
+                  <span class="w-2 h-1.5 rounded-full bg-emerald-400/50"></span>
+                  <span class="w-2 h-1.5 rounded-full bg-emerald-400/50"></span>
+                </div>
+              </div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Компактный док с плавным индикатором, свайпом и контекстными подразделами.</div>
+            </button>
+
+            <button type="button" onclick="setMobileNavLayout('bottom')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${curMobNav === 'bottom' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-grip-lines mr-1 text-bank-gold"></i>Нижняя панель</span>
+                ${curMobNav === 'bottom' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
+              </div>
+              <div class="mt-2 h-11 rounded-xl bg-bank-darkest border border-bank-border/80 relative flex items-end overflow-hidden">
+                <div class="w-full h-4 bg-bank-surface border-t border-bank-gold/40 flex items-center justify-around px-1">
+                  <span class="w-3 h-2 rounded bg-bank-gold"></span>
+                  <span class="w-2.5 h-1.5 rounded bg-emerald-400/40"></span>
+                  <span class="w-2.5 h-1.5 rounded bg-emerald-400/40"></span>
+                  <span class="w-2.5 h-1.5 rounded bg-emerald-400/40"></span>
+                </div>
+              </div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Классическая нижняя полоса на всю ширину экрана со всеми вкладками.</div>
+            </button>
+
+            <button type="button" onclick="setMobileNavLayout('sidebar')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${curMobNav === 'sidebar' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
+              <div class="flex items-center justify-between gap-1.5">
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-bars mr-1 text-bank-gold"></i>Боковая панель</span>
+                ${curMobNav === 'sidebar' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
+              </div>
+              <div class="mt-2 h-11 rounded-xl bg-bank-darkest border border-bank-border/80 relative flex overflow-hidden">
+                <div class="w-2/5 h-full bg-bank-surface border-r border-bank-gold/40 p-1 flex flex-col gap-1">
+                  <span class="w-full h-1.5 rounded bg-bank-gold/80"></span>
+                  <span class="w-4/5 h-1 rounded bg-emerald-400/40"></span>
+                  <span class="w-3/5 h-1 rounded bg-emerald-400/40"></span>
+                </div>
+                <div class="flex-1 p-1.5 flex flex-col gap-1 opacity-60">
+                  <span class="w-3/4 h-1.5 rounded bg-bank-surface"></span>
+                  <span class="w-1/2 h-1.5 rounded bg-bank-surface"></span>
+                </div>
+              </div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Выдвижное меню слева с профилем, балансом, аккаунтами и всеми разделами.</div>
+            </button>
+          </div>
+
+          ${curMobNav === 'sidebar' ? `
+            <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-bank-surface/70 border border-bank-border cursor-pointer">
+              <div>
+                <div class="text-[11px] font-bold text-white">Оставить плавающую панель вместе с боковым меню</div>
+                <div class="text-[10px] text-emerald-300/75">Кнопка меню слева сверху + компактный плавающий док внизу.</div>
+              </div>
+              <input type="checkbox" ${keepDock ? 'checked' : ''} onchange="setSidebarKeepFloatingDock(this.checked); renderSettingsPage();" class="rounded bg-bank-darkest border-bank-border text-bank-gold w-4 h-4">
+            </label>
+          ` : ''}
+
+          ${(curMobNav === 'floating' || (curMobNav === 'sidebar' && keepDock)) ? `
+            <div class="p-2.5 rounded-xl bg-bank-surface/70 border border-bank-border flex flex-wrap items-center justify-between gap-2">
+              <label class="flex items-center gap-2 cursor-pointer flex-1 min-w-[200px]">
+                <input type="checkbox" ${isDrag ? 'checked' : ''} onchange="setMobileDockDraggable(this.checked); renderSettingsPage();" class="rounded bg-bank-darkest border-bank-border text-bank-gold w-4 h-4">
+                <div>
+                  <div class="text-[11px] font-bold text-white">Свободное перетаскивание плавающей панели</div>
+                  <div class="text-[10px] text-emerald-300/75">По умолчанию выключено. Позволяет перетащить док за ручку и зафиксировать в пределах экрана.</div>
+                </div>
+              </label>
+              ${isDrag ? `
+                <button type="button" onclick="resetMobileDockPosition()" class="tap-btn px-2.5 py-1.5 rounded-lg bg-bank-darkest border border-bank-gold/50 text-bank-gold text-[10px] font-bold">
+                  ↺ Сбросить позицию
+                </button>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
       </div>
-    `}
+      `;
+    })()}
   `;
 }
 
@@ -1987,38 +2150,47 @@ function flushDevicePrefsToFirebase() {
   Core.db.ref(`bankData/users/${uKey}/devicePrefs`).update(cleanFirebaseObject(updates)).catch(() => {});
 }
 
+if (typeof window !== 'undefined') {
+  window.addEventListener('pagehide', () => flushDevicePrefsToFirebase());
+  window.addEventListener('beforeunload', () => flushDevicePrefsToFirebase());
+}
+
 export async function saveDevicePrefSetting(deviceType, key, value) {
   if (!Core || Core.guardDemoReadOnly()) return;
   const u = Core.state.currentUser ? Core.findUser(Core.state.currentUser) : null;
-  const localPrefs = loadLocalDevicePrefs();
-  const cur = normalizeDevicePrefs(localPrefs || u?.devicePrefs);
+  const cur = mergeDevicePrefsSources(u?.devicePrefs, loadLocalDevicePrefsRaw());
   const bucket = deviceType === 'mobile' ? 'mobile' : 'desktop';
 
   // Не отправляем лишних обновлений, если значение уже такое же
-  if (String(cur[bucket][key]) === String(value)) return;
+  if (String(cur[bucket][key]) === String(value)) {
+    lastAppliedDevicePrefsSig = '';
+    applyActiveDevicePrefsToDOM();
+    return;
+  }
 
   cur[bucket][key] = value;
 
   // 1. Мгновенное локальное применение и сохранение в localStorage (0мс задержки!)
-  try { localStorage.setItem('mb_device_prefs_v1', JSON.stringify(cur)); } catch (e) {}
+  const persistPayload = { ...cur, _updatedAt: Date.now() };
+  try { localStorage.setItem('mb_device_prefs_v1', JSON.stringify(persistPayload)); } catch (e) {}
   if (u) u.devicePrefs = cur;
   lastAppliedDevicePrefsSig = '';
   applyActiveDevicePrefsToDOM();
   renderSettingsDeviceTab(cur);
 
-  // 2. Пакетная отложенная синхронизация в Firebase (только изменённые поля, без нагрузки на БД)
+  // 2. Быстрая синхронизация в Firebase (только изменённые поля) + сброс при уходе со страницы
   if (u && !Core.state.isDemoMode) {
     pendingDevicePrefPatches[bucket][key] = value;
     clearTimeout(devicePrefSyncTimer);
-    devicePrefSyncTimer = setTimeout(flushDevicePrefsToFirebase, 1600);
+    devicePrefSyncTimer = setTimeout(flushDevicePrefsToFirebase, 450);
   }
 }
 
 export function applyActiveDevicePrefsToDOM() {
   const u = getActiveUser();
   const hasPending = Object.keys(pendingDevicePrefPatches.desktop).length > 0 || Object.keys(pendingDevicePrefPatches.mobile).length > 0;
-  const localDp = loadLocalDevicePrefs();
-  const dp = normalizeDevicePrefs(hasPending ? localDp : (u?.devicePrefs || localDp));
+  const localRaw = loadLocalDevicePrefsRaw();
+  const dp = hasPending ? normalizeDevicePrefs(localRaw) : mergeDevicePrefsSources(u?.devicePrefs, localRaw);
   const mobile = isCurrentlyMobileLayout();
   const active = mobile ? dp.mobile : dp.desktop;
 
@@ -2031,7 +2203,7 @@ export function applyActiveDevicePrefsToDOM() {
 
   const sig = mobile
     ? `m|${themeKey}|${active.uiScale}|${active.cardSize}|${active.blockDensity}|${active.navStyle}`
-    : `d|${themeKey}|${active.uiScale}|${active.containerWidth}|${active.cardDensity}`;
+    : `d|${themeKey}|${active.uiScale}|${active.containerWidth}|${active.cardDensity}|${active.navStyle || 'standard'}`;
   if (sig === lastAppliedDevicePrefsSig) return;
   lastAppliedDevicePrefsSig = sig;
 
@@ -2054,6 +2226,11 @@ export function applyActiveDevicePrefsToDOM() {
   } else {
     body.classList.add(`mb-dp-desk-width-${active.containerWidth || 'normal'}`);
     body.classList.add(`mb-dp-desk-density-${active.cardDensity || 'normal'}`);
+    body.classList.add(`mb-dp-desk-nav-${active.navStyle || 'standard'}`);
+  }
+  if (typeof window !== 'undefined') {
+    if (typeof window.applyMobileNavLayoutToDOM === 'function') window.applyMobileNavLayoutToDOM();
+    if (typeof window.renderMobileDrawerContent === 'function') window.renderMobileDrawerContent();
   }
 }
 
