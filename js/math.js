@@ -1218,7 +1218,7 @@ export function getDecorationPositionStyle(pos) {
 
 export const SITE_THEMES = {
   emerald_gold:   { key: 'emerald_gold',   label: 'Классический изумруд', previewBg: '#06150f', previewSurface: '#0a2118', previewAccent: '#e6c875' },
-  imperial_gold:  { key: 'imperial_gold',  label: 'Императорское золото', previewBg: '#141006', previewSurface: '#211909', previewAccent: '#f5c542' },
+  imperial_gold:  { key: 'imperial_gold',  label: 'Императорское золото', previewBg: '#09090b', previewSurface: '#121216', previewAccent: '#f0cf72' },
   royal_obsidian: { key: 'royal_obsidian', label: 'Глубокий обсидиан',    previewBg: '#090b10', previewSurface: '#131722', previewAccent: '#c9a84c' },
   cyber_jade:     { key: 'cyber_jade',     label: 'Кибернефрит',          previewBg: '#041217', previewSurface: '#082029', previewAccent: '#2dd4bf' }
 };
@@ -1288,13 +1288,17 @@ export const DEFAULT_DEVICE_PREFS = {
     containerWidth: 'normal', // compact | normal | wide
     cardDensity: 'normal',    // compact | normal | spacious
     uiScale: 100,             // 90 | 100 | 110
+    navStyle: 'standard',     // standard | compact
     accentTheme: 'emerald'    // emerald | gold | obsidian | cyber
   },
   mobile: {
     cardSize: 'compact',      // compact | normal | large
     blockDensity: 'compact',  // compact | normal | spacious
     uiScale: 100,             // 90 | 100 | 110
-    navStyle: 'compact',      // compact | labels
+    navStyle: 'full',         // compact | full
+    navLayout: 'floating',    // floating | bottom | sidebar
+    sidebarKeepDock: false,   // true | false
+    floatingDraggable: false, // true | false
     accentTheme: 'emerald'    // emerald | gold | obsidian | cyber
   }
 };
@@ -1336,11 +1340,13 @@ export function normalizeDevicePrefs(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
   const d = (src.desktop && typeof src.desktop === 'object') ? src.desktop : {};
   const m = (src.mobile && typeof src.mobile === 'object') ? src.mobile : {};
+  const validLayouts = ['floating', 'bottom', 'sidebar'];
   return {
     desktop: {
       containerWidth: ['compact', 'normal', 'wide'].includes(d.containerWidth) ? d.containerWidth : 'normal',
       cardDensity: ['compact', 'normal', 'spacious'].includes(d.cardDensity) ? d.cardDensity : 'normal',
       uiScale: [90, 100, 110].includes(Number(d.uiScale)) ? Number(d.uiScale) : 100,
+      navStyle: (d.navStyle === 'compact') ? 'compact' : 'standard',
       accentTheme: normalizeSiteThemeKey(d.accentTheme)
     },
     mobile: {
@@ -1348,6 +1354,9 @@ export function normalizeDevicePrefs(raw) {
       blockDensity: ['compact', 'normal', 'spacious'].includes(m.blockDensity) ? m.blockDensity : 'compact',
       uiScale: [90, 100, 110].includes(Number(m.uiScale)) ? Number(m.uiScale) : 100,
       navStyle: (m.navStyle === 'compact') ? 'compact' : 'full',
+      navLayout: validLayouts.includes(m.navLayout) ? m.navLayout : 'floating',
+      sidebarKeepDock: Boolean(m.sidebarKeepDock),
+      floatingDraggable: Boolean(m.floatingDraggable),
       accentTheme: normalizeSiteThemeKey(m.accentTheme)
     }
   };
