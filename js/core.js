@@ -94,7 +94,7 @@ import {
   getCosmicBaseUpgradeDurationMs,
   getCosmicLocationHourlyUpkeep,
   getCosmicInterplanetaryTaxRate
-} from './math.js?v=20261214r3';
+} from './math.js?v=20261215r4';
 
 import {
   bindCoreToUI,
@@ -145,7 +145,7 @@ import {
   renderPublicProfileTabItems,
   drawBalanceHistoryChart,
   renderAdminView
-} from './ui.js?v=20261214r3';
+} from './ui.js?v=20261215r4';
 
 import {
   bindCoreToEnhancements,
@@ -197,17 +197,83 @@ import {
   switchAdminCustomizationSubTab,
   setDecorationPosition,
   saveUserCustomizationProfile
-} from './enhancements.js?v=20261214r3';
+} from './enhancements.js?v=20261215r4';
+
+import { SECURITY_CONFIG, isBackendApiConfigured } from './security-config.js?v=20261215r4';
+import {
+  bindCoreToAccountsSecurity,
+  apiPostAuthenticated,
+  detectDeviceInfo,
+  getActiveLocalSession,
+  createDeviceSessionOnAuth,
+  validateCurrentSessionOnBoot,
+  revokeCurrentSessionOnLogout,
+  revokeDeviceSession,
+  revokeAllOtherSessions,
+  logoutAllDevices,
+  showSaveAccountPromptModal,
+  closeSaveAccountPromptModal,
+  confirmSaveCurrentAccount,
+  switchToSavedAccount,
+  removeSavedAccount,
+  startAddAnotherAccount,
+  cancelAddAnotherAccount,
+  openAccountsModal,
+  closeAccountsModal,
+  updateSavedAccountUsername,
+  enablePushNotifications,
+  disablePushNotifications,
+  saveNotificationCategoryPref,
+  initFirebaseAppCheck,
+  refreshAuthTurnstileVisibility,
+  verifyTurnstileForAction,
+  renderSecurityExtendedPanels,
+  renderMyAccountsSection,
+  renderMyDevicesSection,
+  renderPushNotificationsSection
+} from './accounts-security.js?v=20261215r4';
+import {
+  bindCoreToMobileDrawer,
+  getMobileNavLayout,
+  getSidebarKeepFloatingDock,
+  setSidebarKeepFloatingDock,
+  getMobileDockDraggable,
+  setMobileDockDraggable,
+  resetMobileDockPosition,
+  setMobileNavLayout,
+  applyMobileNavLayoutToDOM,
+  renderMobileFloatingDock,
+  updateDockActiveIndicatorPosition,
+  renderMobileContextSubNav,
+  toggleMobileDockMoreSheet,
+  openMobileDockMoreSheet,
+  closeMobileDockMoreSheet,
+  openMobileDrawer,
+  closeMobileDrawer,
+  toggleMobileDrawer,
+  toggleDrawerGroup,
+  toggleDrawerAccountsAccordion,
+  handleMobileDrawerAction,
+  renderMobileDrawerContent,
+  getUnreadTelegraphCount
+} from './mobile-drawer.js?v=20261215r4';
 
 // -------------------------------------------------------------------------
 // 1. FIREBASE INIT & SERVER TIME SYNC
 // -------------------------------------------------------------------------
+const extraFb = SECURITY_CONFIG.firebaseExtraConfig || {};
 const firebaseConfig = {
-  databaseURL: "https://mirobyte-bank-default-rtdb.firebaseio.com"
+  databaseURL: "https://mirobyte-bank-default-rtdb.firebaseio.com",
+  ...(extraFb.apiKey ? { apiKey: extraFb.apiKey } : {}),
+  ...(extraFb.authDomain ? { authDomain: extraFb.authDomain } : {}),
+  ...(extraFb.projectId ? { projectId: extraFb.projectId } : {}),
+  ...(extraFb.messagingSenderId ? { messagingSenderId: extraFb.messagingSenderId } : {}),
+  ...(extraFb.appId ? { appId: extraFb.appId } : {})
 };
 if (!firebase.apps.length) {
   firebase.initializeApp(firebaseConfig);
 }
+initFirebaseAppCheck();
 export const db = firebase.database();
 
 let serverTimeOffset = 0;
@@ -227,7 +293,6 @@ export function runTransaction(refOrPath, transactionUpdateFn) {
   return targetRef.transaction(transactionUpdateFn);
 }
 
-const GEMINI_API_KEY = "";
 
 // -------------------------------------------------------------------------
 // 2. СОСТОЯНИЕ ПРИЛОЖЕНИЯ, НАСТРОЙКИ И БЫСТРЫЙ КЭШ (MirobyteCache)
@@ -2740,6 +2805,24 @@ export async function executeAssetTrade(mode, btnEl = null, overrideParams = nul
     const minMean = Math.max(5, Number(asset.minMeanPrice || def.minMeanPrice || 100));
     const opId = newOperationId('MKT');
 
+    if (isBackendApiConfigured()) {
+      try {
+        const res = await apiPostAuthenticated('/economy/market-trade', {
+          mode,
+          assetId: asset.id,
+          qty
+        });
+        if (!overrideParams?.silentToast) {
+          const actionLabel = mode === 'buy' ? 'Куплено' : 'Продано';
+          showToast(`📈 ${actionLabel} ${qty} шт. ${asset.id} (${formatBaity(res.grossAmount || 0)})`, 'success');
+        }
+        return true;
+      } catch (err) {
+        if (!overrideParams?.silentToast) showToast(err.message || 'Ошибка сделки на сервере.', 'error');
+        return false;
+      }
+    }
+
     if (mode === 'buy') {
       const preQuote = calculateExchangeTradeQuote(asset, 'buy', qty, 0);
       if ((u.balance || 0) < preQuote.totalCost) {
@@ -4033,31 +4116,8 @@ export async function withdrawTreasuryDeposit(depId, btnEl = null) {
 }
 
 // -------------------------------------------------------------------------
-// 10. GEMINI AI, ТЕЛЕГРАФ, ПЕРЕВОДЫ, АВТОРИЗАЦИЯ И НАСТРОЙКИ
+// 10. ТЕЛЕГРАФ, ЛОКАЛЬНЫЙ СТАРОРУССКИЙ СЛОГ, ПЕРЕВОДЫ, АВТОРИЗАЦИЯ И НАСТРОЙКИ
 // -------------------------------------------------------------------------
-export async function callRoyalGeminiAI(userPrompt, systemPrompt) {
-  const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${GEMINI_API_KEY}`;
-  const payload = {
-    contents: [{ parts: [{ text: userPrompt }] }],
-    systemInstruction: { parts: [{ text: systemPrompt }] }
-  };
-  const delays = [800, 1600];
-  for (let attempt = 0; attempt <= delays.length; attempt++) {
-    try {
-      const response = await fetch(apiUrl, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) });
-      if (!response.ok) throw new Error(`HTTP ${response.status}`);
-      const result = await response.json();
-      const text = result?.candidates?.[0]?.content?.parts?.[0]?.text;
-      if (text && text.trim()) return text.trim();
-      throw new Error('Empty Gemini response');
-    } catch (err) {
-      if (attempt === delays.length) return null;
-      await new Promise(r => setTimeout(r, delays[attempt]));
-    }
-  }
-  return null;
-}
-
 export function performLazyTelegraphCleanup() {
   if (state.isDemoMode || !appData.mailBox || typeof appData.mailBox !== 'object') return;
   const now = getServerTime();
@@ -4079,108 +4139,41 @@ export function performLazyTelegraphCleanup() {
   }
 }
 
-export async function applyOldRusNeuralTransform(style = 'boyar') {
+export function markTelegraphMessagesAsRead(messagesList = []) {
+  if (!state.currentUser || !Array.isArray(messagesList) || messagesList.length === 0) return;
+  const uLow = state.currentUser.toLowerCase();
+  const updates = {};
+  let changed = 0;
+
+  messagesList.forEach(m => {
+    if (!m || !m._dbKey) return;
+    if (m.to && String(m.to).toLowerCase() === uLow && !m.read && !m.deletedByRecipient) {
+      m.read = true;
+      if (appData.mailBox && appData.mailBox[m._dbKey]) {
+        appData.mailBox[m._dbKey].read = true;
+      }
+      updates[`bankData/mailBox/${m._dbKey}/read`] = true;
+      changed++;
+    }
+  });
+
+  if (changed > 0) {
+    if (!state.isDemoMode) {
+      db.ref().update(updates).catch(() => {});
+    }
+    renderMobileFloatingDock();
+    renderMobileDrawerContent();
+  }
+}
+
+export function applyOldRusNeuralTransform(style = 'boyar') {
   const textarea = document.getElementById('mailText');
   if (!textarea) return;
   const recipient = (document.getElementById('mailRecipient')?.value || 'Боярин').trim();
   const raw = textarea.value.trim();
-  const aiResponse = await callRoyalGeminiAI(raw ? `Перепиши этот текст для получателя @${recipient}: "${raw}"` : `Сочини депешу для @${recipient}`, 'Ты — Нейро-Дьяк Банка Миробайт. Преобразуй текст в торжественный боярский старорусский слог длиной 150-250 символов.');
-  textarea.value = aiResponse || transformToModernOldRussian(raw, recipient, style);
+  textarea.value = transformToModernOldRussian(raw, recipient, style);
   calculateMailCost();
-  showToast('Депеша украшена!', 'success');
-}
-
-export async function stylizeTransferCommentAI() {
-  const inp = document.getElementById('transferComment');
-  if (!inp) return;
-  const raw = inp.value.trim();
-  const aiRes = await callRoyalGeminiAI(raw ? `Укрась комментарий к переводу: "${raw}"` : 'Придумай короткий боярский комментарий к переводу Байти (฿)', 'Напиши одну короткую красивую фразу в боярском стиле (до 70 символов).');
-  inp.value = aiRes ? aiRes.replace(/^["«]|["»]$/g, '').slice(0, 100) : (raw ? `📜 По грамоте: ${raw} (฿)` : 'Жалованье боярское за службу верную ฿');
-  showToast('Комментарий украшен!', 'info');
-}
-
-export async function stylizeMarketItemDescAI() {
-  const title = (document.getElementById('marketItemTitle')?.value || 'Диковинный товар').trim();
-  const descInp = document.getElementById('marketItemDesc');
-  if (!descInp) return;
-  const cur = descInp.value.trim();
-  const aiRes = await callRoyalGeminiAI(`Товар: "${title}". Описание: "${cur || 'редкий предмет'}".`, 'Напиши яркое купеческое описание товара на 1-2 предложения (до 140 символов).');
-  descInp.value = aiRes ? aiRes.replace(/^["«]|["»]$/g, '').slice(0, 175) : `Эксклюзивная диковина «${title}» из лучших палат Миробайта!`;
-  showToast('Описание составлено!', 'success');
-}
-
-export async function generateAiMarketForecast() {
-  const sel = appData.marketAssets[state.selectedMarketAssetId] || Object.values(appData.marketAssets)[0];
-  if (!sel) return;
-  const oracleEl = document.getElementById('aiMarketOracleText');
-  const badgeEl = document.getElementById('marketAiStatusBadge');
-  if (badgeEl) badgeEl.innerText = '⏳ Gemini...';
-  const summary = Object.values(appData.marketAssets).map(a => `${a.name} (${a.id}): курс ${a.price} ฿, норма ${a.meanPrice || a.price} ฿`).join('; ');
-  const aiText = await callRoyalGeminiAI(`Проанализируй актив "${sel.name}" (${sel.id}, курс ${sel.price} ฿) на фоне рынка: ${summary}.`, 'Ты — Боярин-Аналитик Императорской Биржи Банка Миробайт. Дай краткий совет игроку (2 предложения).');
-  if (oracleEl) {
-    oracleEl.innerText = aiText
-      ? `📜 Gemini «Боярин-Аналитик»: «${aiText.replace(/^["«]|["»]$/g, '')}»`
-        : `📜 Боярин-Аналитик: «Актив ${sel.name} (${sel.id}) торгуется по ${sel.price} ฿ при норме ${sel.meanPrice || sel.price} ฿!»`;
-  }
-  if (badgeEl) badgeEl.innerText = '✨ Gemini AI';
-  showToast('Прогноз Биржи обновлён!', 'success');
-}
-
-export function openAiAssistantModal() {
-  const modal = document.getElementById('aiAssistantModal');
-  modal.classList.remove('hidden'); modal.classList.add('flex');
-  const box = document.getElementById('aiChatMessagesBox');
-  if (box && box.children.length === 0) {
-    appendAiChatMessage('ai', `Челом бью, гражданин ${state.currentUser ? '@' + state.currentUser : 'Миробайта'}! Я — **Премудрый Дьяк** на базе **Google Gemini**. Подскажу по деноминации **K₿ / M₿ / G₿ / T₿ / P₿**, **P2P-Суду и 24ч Аукциону**, **Космо-Базам (1–5 ур.)**, **ТО Гаража** и **Налоговой декларации (72ч + Расписка)**!`);
-  }
-}
-
-export function closeAiAssistantModal() {
-  const modal = document.getElementById('aiAssistantModal');
-  modal.classList.add('hidden'); modal.classList.remove('flex');
-}
-
-export function appendAiChatMessage(role, text) {
-  const box = document.getElementById('aiChatMessagesBox');
-  if (!box) return;
-  const div = document.createElement('div');
-  if (role === 'user') {
-    div.className = 'ml-auto max-w-[85%] p-2.5 rounded-2xl bg-emerald-800/80 text-white text-xs';
-    div.innerText = text;
-  } else {
-    div.className = 'mr-auto max-w-[92%] p-3 rounded-2xl bg-bank-darkest border border-bank-gold/50 text-emerald-100 text-xs leading-relaxed shadow-md';
-    div.innerHTML = `<div class="font-royal font-bold text-bank-gold text-[10px] uppercase mb-1"><i class="fa-solid fa-wand-magic-sparkles mr-1"></i> Нейро-Дьяк Gemini:</div><div>${escapeHtml(text).replace(/\*\*(.*?)\*\*/g, '<b class="text-bank-gold">$1</b>')}</div>`;
-  }
-  box.appendChild(div);
-  box.scrollTop = box.scrollHeight;
-}
-
-export function askRoyalAiPreset(topic) {
-  if (topic === 'guide') appendAiChatMessage('ai', 'В **BANK OF MIROBYTE** действует система кратных купюр (**1 K₿ = 1 000 ฿, 1 M₿ = 10⁶ ฿, 1 G₿ = 10⁹ ฿, 1 T₿ = 10¹² ฿, 1 P₿ = 10¹⁵ ฿**). Включить авто-сокращение можно в «Настройках» или внизу Кошелька!');
-  else if (topic === 'business') appendAiChatMessage('ai', 'Налоги на земное имущество теперь оплачиваются **вручную раз в 72 часа** («Отправить в закон»)! Если за 72ч не оплатить — доходы заморозятся. Если денег нет — нажми **«Выписать долговую расписку»**, чтобы сразу разморозить бизнес и выплатить налог в 4 части!');
-  else if (topic === 'club') appendAiChatMessage('ai', 'На **«Кибер-Полигоне» (/club)** работают **Кибер-Сапёр 5×5** и **Космическая Золотодобыча** с античит-проверкой серверного времени.');
-  else if (topic === 'market') appendAiChatMessage('ai', 'Покупка самой **Космо-локации** даёт **0 ฿/ч**, пока вы не прокачаете внутри неё **3 базы (Добыча, Наука, Энергоблок от 1 до 5 ур.)**. А свои прокачанные бизнесы и предметы можно в 2 клика выставлять на **24ч Аукцион**!');
-  else if (topic === 'audit') {
-    if (!state.currentUser) return appendAiChatMessage('ai', 'Сперва войдите в счёт!');
-    const u = findUser(state.currentUser);
-    const now = getServerTime();
-    const calc = calculateUserPendingBusinessRevenue(u, appData.loans, appData.settings, now, state.isDemoMode);
-    const reCalc = calculateUserRealEstateRent(u, appData.settings, now, calc.isFrozenByDebt);
-    const cosCalc = calculateUserCosmicRent(u, appData.settings, now);
-    appendAiChatMessage('ai', `Гражданин **@${u.username}**: Баланс **${formatBaity(u.balance || 0)}**, Промыслы **+${formatBaity(calc.totalHourly)}/ч**, Недвижимость **+${formatBaity(reCalc.totalHourly)}/ч**, Космо-Базы **+${formatBaity(cosCalc.totalHourly)}/ч**, Накопленный налог **${formatBaity(calc.taxDecl.accumulatedTax)}**!`);
-  }
-}
-
-export function handleSendAiChatQuestion(e) {
-  e.preventDefault();
-  const inp = document.getElementById('aiUserQuestionInput');
-  const q = (inp.value || '').trim();
-  if (!q) return;
-  inp.value = '';
-  appendAiChatMessage('user', q);
-  callRoyalGeminiAI(q, 'Ты — Премудрый Дьяк игрового Банка Миробайт (валюта Байти ฿, K₿, M₿, G₿, T₿, P₿). Отвечай кратко в боярском кибер-стиле (2 предложения).').then(res => {
-    appendAiChatMessage('ai', res || `Разумил слово твоё: «**${transformToModernOldRussian(q, state.currentUser || 'Боярин', 'boyar')}**»`);
-  });
+  showToast('Депеша украшена в старорусском стиле!', 'success');
 }
 
 // -------------------------------------------------------------------------
@@ -4903,6 +4896,12 @@ export function adminToggleBlockDirect(username) {
   const u = findUser(username);
   if (!u || normalizeLogin(u.username) === OWNER_USERNAME) return showToast('Аккаунт Владельца защищён!', 'error');
   const next = !u.isBlocked;
+  if (isBackendApiConfigured()) {
+    apiPostAuthenticated('/admin/sanction', { targetUsername: u.username, action: 'toggleBlock' })
+      .then((res) => showToast(res.isBlocked ? `@${u.username} заблокирован!` : `@${u.username} разблокирован!`, res.isBlocked ? 'error' : 'success'))
+      .catch((err) => showToast(err.message || 'Ошибка блокировки на сервере.', 'error'));
+    return;
+  }
   db.ref(`bankData/users/${normalizeLogin(u.username)}/isBlocked`).set(next).then(() => showToast(next ? `@${u.username} заблокирован!` : `@${u.username} разблокирован!`, next ? 'error' : 'success'));
 }
 
@@ -4911,6 +4910,12 @@ export function adminToggleHideDirect(username) {
   const u = findUser(username);
   if (!u || normalizeLogin(u.username) === OWNER_USERNAME) return;
   const next = !u.hiddenFromAll;
+  if (isBackendApiConfigured()) {
+    apiPostAuthenticated('/admin/sanction', { targetUsername: u.username, action: 'toggleHide' })
+      .then((res) => showToast(res.hiddenFromAll ? `@${u.username} скрыт` : `@${u.username} виден всем`, 'info'))
+      .catch((err) => showToast(err.message || 'Ошибка скрытия на сервере.', 'error'));
+    return;
+  }
   db.ref(`bankData/users/${normalizeLogin(u.username)}/hiddenFromAll`).set(next).then(() => showToast(next ? `@${u.username} скрыт` : `@${u.username} виден всем`, 'info'));
 }
 
@@ -4922,6 +4927,15 @@ export async function adminZeroUserDirect(username) {
   if (bal <= 0) return showToast('Баланс уже 0 ฿', 'info');
   const ok = await askRoyalConfirm({ title: 'Обнуление баланса', message: `Списать все ${formatBaity(bal)} со счёта @${u.username} в Казну?`, okText: 'Обнулить', isDanger: true });
   if (!ok) return;
+  if (isBackendApiConfigured()) {
+    try {
+      await apiPostAuthenticated('/admin/adjust-balance', { targetUsername: u.username, mode: 'zero' });
+      showToast(`Баланс @${u.username} обнулён!`, 'info');
+    } catch (err) {
+      showToast(err.message || 'Ошибка обнуления баланса на сервере.', 'error');
+    }
+    return;
+  }
   await atomicBalanceChange(u.username, -bal, { requireFunds: true, operationId: newOperationId('ZERO') });
   await addTreasuryTaxOrProfit(bal);
   showToast(`Баланс @${u.username} обнулён!`, 'info');
@@ -5411,6 +5425,20 @@ export async function adminQuickAction(username, val, mode, btnEl = null) {
     if (!user) return;
     const txId = newOperationId('QTX');
     let actual = Number(val);
+    if (isBackendApiConfigured()) {
+      try {
+        const res = await apiPostAuthenticated('/admin/adjust-balance', {
+          targetUsername: user.username,
+          mode: mode === 'grant' ? 'grant' : 'fine',
+          amount: actual
+        });
+        const applied = Number(res.appliedAmount ?? actual);
+        showToast(mode === 'grant' ? `+${formatBaity(applied)} → @${user.username}` : `-${formatBaity(applied)} у @${user.username}`, mode === 'grant' ? 'success' : 'info');
+      } catch (err) {
+        showToast(err.message || 'Ошибка корректировки баланса на сервере.', 'error');
+      }
+      return;
+    }
     if (mode === 'grant') {
       if (!await atomicBalanceChange(user.username, actual, { operationId: txId })) return;
       await recordPlayerFinancialStat(user.username, 'income', 'transfersIn', actual);
@@ -5483,10 +5511,19 @@ export async function handleManageAdminAccess(e) {
     const targetKey = normalizeLogin(target.username);
     if (targetKey === OWNER_USERNAME) return showToast('Права Владельца неприкосновенны!', 'error');
 
-    if (action === 'grant_treasury') await db.ref(`bankData/users/${targetKey}/isAdmin`).set(true);
-    else if (action === 'revoke_treasury') await db.ref(`bankData/users/${targetKey}/isAdmin`).set(false);
-    else if (action === 'grant_superadmin') await db.ref(`bankData/users/${targetKey}/isSuperAdmin`).set(true);
-    else if (action === 'revoke_superadmin') await db.ref(`bankData/users/${targetKey}/isSuperAdmin`).set(false);
+    if (isBackendApiConfigured()) {
+      const apiRes = await apiPostAuthenticated('/admin/manage-access', {
+        targetUser: target.username,
+        action,
+        ownerPassword: passConfirm
+      });
+      if (!apiRes.ok) return showToast(apiRes.data?.error || 'Ошибка обновления полномочий на сервере!', 'error');
+    } else {
+      if (action === 'grant_treasury') await db.ref(`bankData/users/${targetKey}/isAdmin`).set(true);
+      else if (action === 'revoke_treasury') await db.ref(`bankData/users/${targetKey}/isAdmin`).set(false);
+      else if (action === 'grant_superadmin') await db.ref(`bankData/users/${targetKey}/isSuperAdmin`).set(true);
+      else if (action === 'revoke_superadmin') await db.ref(`bankData/users/${targetKey}/isSuperAdmin`).set(false);
+    }
 
     document.getElementById('accessAdminPasswordConfirm').value = '';
     showToast(`Полномочия @${target.username} обновлены!`, 'success');
@@ -5558,6 +5595,7 @@ export function setAuthMode(m) {
   const startBal = Number(appData.settings?.economy?.startBalance ?? 50);
   document.getElementById('authSubmitBtn').innerText = m === 'login' ? 'Войти в Личный Кабинет' : `Создать счёт (+${startBal} ฿)`;
   document.getElementById('authPassStrengthBox')?.classList.toggle('hidden', m !== 'register');
+  refreshAuthTurnstileVisibility(false);
 }
 
 export function updateAuthPasswordStrength() {
@@ -5572,11 +5610,12 @@ export function updateAuthPasswordStrength() {
   if (txt) txt.innerText = res.label;
 }
 
-export function updateSettingsPasswordStrength() {
-  const pass = document.getElementById('inputNewPassword')?.value || '';
-  const lbl = document.getElementById('settingsPassStrengthLabel');
+export function updateSettingsPasswordStrength(source = 'modal') {
+  const isPage = source === 'page';
+  const pass = document.getElementById(isPage ? 'settingsPageNewPassword' : 'inputNewPassword')?.value || '';
+  const lbl = document.getElementById(isPage ? 'settingsPagePassStrengthLabel' : 'settingsPassStrengthLabel');
   if (!lbl) return;
-  if (!pass) { lbl.innerText = 'Рекомендуется использовать буквы и цифры'; return; }
+  if (!pass) { lbl.innerText = 'Рекомендуется использовать буквы и цифры'; lbl.className = 'text-[10px] text-emerald-400/70'; return; }
   const res = evaluatePasswordStrength(pass, state.currentUser || '');
   lbl.innerText = `Надёжность: ${res.label}`;
   lbl.className = `text-[10px] font-semibold ${res.valid ? 'text-emerald-400' : 'text-rose-400'}`;
@@ -5634,9 +5673,55 @@ export async function processAuthForm(e) {
     const rateKey = `login_${normalizeLogin(u)}`;
     if (!checkRateLimitAllowed(rateKey)) return;
 
+    const failState = getRateLimitState(rateKey);
+    if (state.authMode === 'login' && failState.fails >= SECURITY_CONFIG.suspiciousFailThreshold) {
+      await refreshAuthTurnstileVisibility(true);
+    }
+    const captchaCheck = await verifyTurnstileForAction(state.authMode);
+    if (!captchaCheck.ok) return showToast(captchaCheck.error || 'Пройдите проверку CAPTCHA!', 'error');
+
+    if (isBackendApiConfigured()) {
+      const endpoint = state.authMode === 'login' ? '/auth/login' : '/auth/register';
+      const apiRes = await apiPostAuthenticated(endpoint, {
+        username: u,
+        password: p,
+        deviceInfo: detectDeviceInfo()
+      });
+      if (!apiRes.ok || !apiRes.data?.ok) {
+        recordAuthFailure(rateKey);
+        return showToast(apiRes.data?.error || 'Ошибка авторизации на сервере!', 'error');
+      }
+      resetAuthFailures(rateKey);
+      if (apiRes.data.customToken && typeof firebase !== 'undefined' && firebase.auth) {
+        try {
+          await firebase.auth().signInWithCustomToken(apiRes.data.customToken);
+        } catch (authErr) {
+          return showToast('Не удалось активировать Firebase Auth сессию.', 'error');
+        }
+      }
+      state.currentUser = apiRes.data.username || u;
+      localStorage.setItem('mirobyte_active_user', state.currentUser);
+      document.getElementById('authReturnToPrevAccountBtn')?.classList.add('hidden');
+      await createDeviceSessionOnAuth(state.currentUser, {
+        isRegistration: state.authMode === 'register',
+        backendSession: {
+          sessionId: apiRes.data.sessionId,
+          sessionToken: apiRes.data.sessionToken
+        }
+      });
+      subscribePrivateUserStreams();
+      renderCurrentView();
+      showToast(state.authMode === 'register' ? `Счёт @${state.currentUser} открыт!` : `Добро пожаловать, ${state.currentUser}!`, 'success');
+      return;
+    }
+
     const existing = findUser(u);
     if (state.authMode === 'login') {
-      if (!existing) { recordAuthFailure(rateKey); return showToast('Гражданин не найден!', 'error'); }
+      if (!existing) {
+        recordAuthFailure(rateKey);
+        if (getRateLimitState(rateKey).fails >= SECURITY_CONFIG.suspiciousFailThreshold) refreshAuthTurnstileVisibility(true);
+        return showToast('Гражданин не найден!', 'error');
+      }
       if (existing.isBlocked && normalizeLogin(existing.username) !== OWNER_USERNAME) return showToast('Ваш счёт заблокирован (Долговая Тюрьма)!', 'error');
       const creds = await fetchUserCredentials(existing.username, existing);
       if (await verifyPasswordRecord(creds, p)) {
@@ -5646,10 +5731,18 @@ export async function processAuthForm(e) {
         }
         state.currentUser = existing.username;
         localStorage.setItem('mirobyte_active_user', state.currentUser);
+        document.getElementById('authReturnToPrevAccountBtn')?.classList.add('hidden');
+        await createDeviceSessionOnAuth(state.currentUser, { isRegistration: false });
         renderCurrentView();
         showToast(`Добро пожаловать, ${state.currentUser}!`, 'success');
-      } else { recordAuthFailure(rateKey); showToast('Неверный логин или пароль!', 'error'); }
+      } else {
+        recordAuthFailure(rateKey);
+        if (getRateLimitState(rateKey).fails >= SECURITY_CONFIG.suspiciousFailThreshold) refreshAuthTurnstileVisibility(true);
+        showToast('Неверный логин или пароль!', 'error');
+      }
     } else {
+      const regRateKey = 'register_device_limit';
+      if (!checkRateLimitAllowed(regRateKey)) return;
       if (existing) return showToast('Логин уже занят!', 'error');
       const strength = evaluatePasswordStrength(p, u);
       if (!strength.valid) return showToast(strength.label, 'error');
@@ -5669,8 +5762,11 @@ export async function processAuthForm(e) {
         };
       });
       if (!createResult.committed) return showToast('Логин уже занят!', 'error');
+      recordAuthFailure(regRateKey);
       state.currentUser = u;
       localStorage.setItem('mirobyte_active_user', state.currentUser);
+      document.getElementById('authReturnToPrevAccountBtn')?.classList.add('hidden');
+      await createDeviceSessionOnAuth(state.currentUser, { isRegistration: true });
       renderCurrentView();
       showToast(`Счёт открыт (+${startBal} ฿)!`, 'success');
     }
@@ -5704,6 +5800,23 @@ export async function executeTransfer(e) {
     if (normalizeLogin(sender.username) === normalizeLogin(recipient.username)) return showToast('Нельзя перевести самому себе!', 'error');
 
     const opId = newOperationId('TX');
+    if (isBackendApiConfigured() && !isProxy) {
+      const apiRes = await apiPostAuthenticated('/economy/transfer', {
+        to: recipient.username,
+        amount: amt,
+        comment: comment || 'Перевод средств',
+        idempotencyKey: opId
+      }, { 'Idempotency-Key': opId });
+      if (!apiRes.ok || !apiRes.data?.ok) {
+        return showToast(apiRes.data?.error || 'Ошибка серверного перевода!', 'error');
+      }
+      saveRecentRecipient(recipient.username);
+      showToast(`Переведено ${formatBaity(amt)} → @${recipient.username}!`, 'success');
+      document.getElementById('transferAmount').value = '';
+      document.getElementById('transferComment').value = '';
+      return;
+    }
+
     if (!await atomicBalanceChange(sender.username, -amt, { requireFunds: true, operationId: `${opId}_DEBIT` })) return showToast('Недостаточно Байти!', 'error');
     await atomicBalanceChange(recipient.username, amt, { operationId: `${opId}_CREDIT` });
 
@@ -5966,8 +6079,12 @@ export function handleAvatarSelected(e) {
       canvas.getContext('2d').drawImage(img, (img.width - minSide) / 2, (img.height - minSide) / 2, minSide, minSide, 0, 0, size, size);
       const compressed = canvas.toDataURL('image/jpeg', 0.85);
       db.ref(`bankData/users/${normalizeLogin(state.currentUser)}/avatar`).set(compressed).then(() => {
+        const safeImg = `<img src="${escapeHtml(sanitizeImageUrl(compressed))}" class="w-full h-full object-cover">`;
         const prev = document.getElementById('settingsAvatarPreview');
-        if (prev) prev.innerHTML = `<img src="${escapeHtml(sanitizeImageUrl(compressed))}" class="w-full h-full object-cover">`;
+        if (prev) prev.innerHTML = safeImg;
+        const pagePrev = document.getElementById('settingsPageAvatarPreview');
+        if (pagePrev) pagePrev.innerHTML = safeImg;
+        renderMobileDrawerContent();
         showToast('Аватар обновлён!', 'success');
       });
     };
@@ -5976,12 +6093,16 @@ export function handleAvatarSelected(e) {
   reader.readAsDataURL(file);
 }
 
-export async function processChangeNickname(e, btnEl = null) {
+export async function processChangeNickname(e, btnEl = null, source = 'modal') {
   if (e) e.preventDefault();
   return withOperationLock('change_nick_op', btnEl, async () => {
+    if (guardDemoReadOnly()) return;
     if (!state.currentUser) return;
-    const newNick = (document.getElementById('inputNewNickname')?.value || '').trim();
-    const pass = document.getElementById('inputNickConfirmPassword')?.value || '';
+    const isPage = source === 'page';
+    const nickEl = document.getElementById(isPage ? 'settingsPageNewNickname' : 'inputNewNickname') || document.getElementById('inputNewNickname');
+    const passEl = document.getElementById(isPage ? 'settingsPageNickConfirmPassword' : 'inputNickConfirmPassword') || document.getElementById('inputNickConfirmPassword');
+    const newNick = (nickEl?.value || '').trim();
+    const pass = passEl?.value || '';
     if (!newNick || !pass) return showToast('Заполните новый логин и пароль!', 'error');
     if (newNick.length > MAX_LOGIN_LENGTH || !/^[\p{L}\p{N}_.-]+$/u.test(newNick)) return showToast('Некорректный формат имени!', 'error');
     if (normalizeLogin(state.currentUser) === OWNER_USERNAME) return showToast('Логин Создателя и Владельца Банка (Iosif) неизменен!', 'error');
@@ -5991,6 +6112,30 @@ export async function processChangeNickname(e, btnEl = null) {
     if (!u || (u.balance || 0) < 150) return showToast('Для смены никнейма требуется 150 ฿!', 'error');
 
     const oldKey = normalizeLogin(u.username), newKey = normalizeLogin(newNick);
+    if (isBackendApiConfigured()) {
+      const apiRes = await apiPostAuthenticated('/account/change-nickname', {
+        newNickname: newNick,
+        password: pass
+      });
+      if (!apiRes.ok || !apiRes.data?.ok) {
+        return showToast(apiRes.data?.error || 'Ошибка смены никнейма на сервере!', 'error');
+      }
+      if (apiRes.data.customToken && typeof firebase !== 'undefined' && firebase.auth) {
+        try { await firebase.auth().signInWithCustomToken(apiRes.data.customToken); } catch (e) {}
+      }
+      const prevName = u.username;
+      state.currentUser = apiRes.data.username || newNick;
+      localStorage.setItem('mirobyte_active_user', state.currentUser);
+      updateSavedAccountUsername(prevName, state.currentUser);
+      if (nickEl) nickEl.value = '';
+      if (passEl) passEl.value = '';
+      closeSettingsModal();
+      subscribePrivateUserStreams();
+      renderCurrentView();
+      showToast(`Ваш никнейм изменён на @${state.currentUser}!`, 'success');
+      return;
+    }
+
     const creds = await fetchUserCredentials(u.username, u);
     if (!(await verifyPasswordRecord(creds, pass))) return showToast('Неверный текущий пароль!', 'error');
 
@@ -6004,41 +6149,83 @@ export async function processChangeNickname(e, btnEl = null) {
     await db.ref(`bankData/users/${oldKey}`).remove();
     await db.ref(`bankSecurity/credentials/${oldKey}`).remove();
 
+    const prevName = u.username;
     state.currentUser = newNick;
     localStorage.setItem('mirobyte_active_user', state.currentUser);
+    updateSavedAccountUsername(prevName, newNick);
+    if (nickEl) nickEl.value = '';
+    if (passEl) passEl.value = '';
     closeSettingsModal();
+    renderCurrentView();
     showToast(`Ваш никнейм изменён на @${newNick}!`, 'success');
   });
 }
 
-export async function processPasswordChange(e, btnEl = null) {
+export async function processPasswordChange(e, btnEl = null, source = 'modal') {
   if (e) e.preventDefault();
   return withOperationLock('change_pass_op', btnEl, async () => {
+    if (guardDemoReadOnly()) return;
     if (!state.currentUser) return;
-    const oldPass = document.getElementById('inputOldPassword')?.value || '', newPass = document.getElementById('inputNewPassword')?.value || '';
+    const isPage = source === 'page';
+    const oldEl = document.getElementById(isPage ? 'settingsPageOldPassword' : 'inputOldPassword') || document.getElementById('inputOldPassword');
+    const newEl = document.getElementById(isPage ? 'settingsPageNewPassword' : 'inputNewPassword') || document.getElementById('inputNewPassword');
+    const oldPass = oldEl?.value || '', newPass = newEl?.value || '';
     if (!oldPass || !newPass) return showToast('Введите текущий и новый пароль!', 'error');
     const strength = evaluatePasswordStrength(newPass, state.currentUser);
     if (!strength.valid) return showToast(strength.label, 'error');
+    const revokeOthers = document.getElementById('settingsRevokeOthersOnPassChange')?.checked !== false;
+    if (isBackendApiConfigured()) {
+      const localSess = getActiveLocalSession();
+      const apiRes = await apiPostAuthenticated('/auth/change-password', {
+        currentPassword: oldPass,
+        newPassword: newPass,
+        revokeOthers,
+        callerSessionId: localSess?.sessionId || ''
+      });
+      if (!apiRes.ok || !apiRes.data?.ok) {
+        return showToast(apiRes.data?.error || 'Ошибка смены пароля на сервере!', 'error');
+      }
+      if (oldEl) oldEl.value = '';
+      if (newEl) newEl.value = '';
+      updateSettingsPasswordStrength(source);
+      showToast(revokeOthers ? 'Пароль обновлён! Остальные сессии отозваны.' : 'Пароль успешно обновлён!', 'success');
+      return;
+    }
+
     const u = findUser(state.currentUser);
     const creds = await fetchUserCredentials(state.currentUser, u);
     if (!(await verifyPasswordRecord(creds, oldPass))) return showToast('Текущий пароль введён неверно!', 'error');
     const newRecord = await createPasswordRecord(newPass, serverTimestamp());
     await db.ref(`bankSecurity/credentials/${normalizeLogin(state.currentUser)}`).set(newRecord);
-    document.getElementById('inputOldPassword').value = ''; document.getElementById('inputNewPassword').value = '';
-    showToast('Пароль успешно обновлён!', 'success');
+    if (oldEl) oldEl.value = '';
+    if (newEl) newEl.value = '';
+    updateSettingsPasswordStrength(source);
+
+    if (revokeOthers) {
+      await revokeAllOtherSessions(true);
+      showToast('Пароль обновлён! Остальные сессии на других устройствах отозваны.', 'success');
+    } else {
+      showToast('Пароль успешно обновлён!', 'success');
+    }
   });
 }
 
-export function handleLogout() {
+export function handleLogout(options = {}) {
+  const prevUser = state.currentUser;
+  if (!options.skipSessionRevoke && prevUser && !state.isDemoMode) {
+    revokeCurrentSessionOnLogout(prevUser);
+  }
   state.isDemoMode = false;
   state.currentUser = null;
   localStorage.removeItem('mirobyte_active_user');
   localStorage.removeItem('mirobyte_cached_profile');
-   document.getElementById('demoModeActiveBanner')?.classList.add('hidden');
-   closeSettingsModal();
+  document.getElementById('demoModeActiveBanner')?.classList.add('hidden');
+  document.getElementById('authReturnToPrevAccountBtn')?.classList.add('hidden');
+  closeSettingsModal();
+  closeMobileDrawer();
   navigateRoute('/');
   renderCurrentView();
-  showToast('Вы вышли из личного кабинета.', 'info');
+  if (!options.silent) showToast('Вы вышли из личного кабинета.', 'info');
 }
 
 export function openMessagesModal() {
@@ -6159,7 +6346,7 @@ const CoreExport = {
   getEffectiveTaxPercent, getBusinessCatalog, getUnreadMessagesCount,
   checkAndFinalizeCompletedUpgrades, getUserPolygonDailyEarned, clickMinesTile,
   switchMarketSubTab, switchAuctionSubMode, openPlayerPublicProfileModal, openBanknoteModal,
-  performLazyTelegraphCleanup, renderAdminUsersCompactCards, populateAdminShopPriceEditor,
+  performLazyTelegraphCleanup, markTelegraphMessagesAsRead, renderAdminUsersCompactCards, populateAdminShopPriceEditor,
   renderTreasuryCardDesigns, populateCalibrationForm, renderAdminLoansList,
   renderAdminBusinessConfigInputs, renderAdminTopMagnates, populateAdminCasinoForm,
   renderAdminSecurityLogs, renderAdminTransactionsTable, renderAdminAllMailsView,
@@ -6176,6 +6363,21 @@ const CoreExport = {
   setDecorationPosition, saveUserCustomizationProfile
 };
 bindCoreToUI(CoreExport);
+bindCoreToAccountsSecurity({
+  db, state, appData,
+  getServerTime, serverTimestamp, findUser,
+  addSystemMessage, logSecurityEvent, showToast, askRoyalConfirm,
+  guardDemoReadOnly, handleLogout, setAuthMode, navigateRoute, renderCurrentView, formatBaity
+});
+bindCoreToMobileDrawer({
+  state, appData,
+  findUser, createDemoGuestProfile,
+  isCurrentUserAdmin, isCurrentUserSuperAdmin, isCurrentUserOwner,
+  getUnreadMessagesCount, formatBaity,
+  navigateRoute, navigateTab, openMarketDirect, openMessagesModal,
+  switchSettingsCategory, saveDevicePrefSetting, handleLogout
+});
+applyMobileNavLayoutToDOM();
 bindCoreToEnhancements(CoreExport);
 
 // Мгновенный старт из кэша
@@ -6220,6 +6422,7 @@ db.ref('bankData/users').on('value', (snap) => {
   if (!hasCheckedUrlQrParams && Object.keys(appData.users).length > 0) {
     hasCheckedUrlQrParams = true;
     checkUrlPaymentParams();
+    validateCurrentSessionOnBoot();
   }
 }, () => updateOnlineIndicator(false));
 
@@ -6277,25 +6480,94 @@ function subscribeAdminSecurityLogs() {
 }
 subscribeAdminSecurityLogs();
 
-db.ref('bankData/transactions').limitToLast(150).on('value', (snap) => {
-  const val = snap.val() || {};
-  appData.transactions = Array.isArray(val) ? val : Object.values(val).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
-  MirobyteCache.set('transactions', appData.transactions.slice(0, 60));
-  if (state.currentRoute === '/admin') renderAdminTransactionsTable();
-});
+let privateStreamsCleanup = [];
+function subscribePrivateUserStreams() {
+  privateStreamsCleanup.forEach(fn => { try { fn(); } catch (e) {} });
+  privateStreamsCleanup = [];
 
-db.ref('bankData/mailBox').limitToLast(100).on('value', (snap) => {
-  appData.mailBox = snap.val() || {};
-  performLazyTelegraphCleanup();
-  if (state.activeTabName === 'mail' && state.currentRoute === '/') renderMailView();
-  if (state.currentRoute === '/admin' && state.currentAdminSubTab === 'casino') renderAdminAllMailsView();
-});
+  const strictMode = isBackendApiConfigured();
+  const isAdm = isCurrentUserAdmin() || isCurrentUserSuperAdmin() || isCurrentUserOwner();
 
-db.ref('bankData/messages').limitToLast(100).on('value', (snap) => {
-  const val = snap.val() || {};
-  appData.messages = Object.entries(val).map(([k, item]) => ({ ...item, _dbKey: k })).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
-  renderNavBarRight();
-});
+  // В статическом режиме (или для администратора) работают общие подписки
+  if (!strictMode || isAdm) {
+    const txRef = db.ref('bankData/transactions').limitToLast(150);
+    const txCb = (snap) => {
+      const val = snap.val() || {};
+      appData.transactions = Array.isArray(val) ? val : Object.values(val).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+      MirobyteCache.set('transactions', appData.transactions.slice(0, 60));
+      if (state.currentRoute === '/admin') renderAdminTransactionsTable();
+    };
+    txRef.on('value', txCb);
+    privateStreamsCleanup.push(() => txRef.off('value', txCb));
+
+    const mailRef = db.ref('bankData/mailBox').limitToLast(100);
+    const mailCb = (snap) => {
+      appData.mailBox = snap.val() || {};
+      performLazyTelegraphCleanup();
+      if (state.activeTabName === 'mail' && state.currentRoute === '/') renderMailView();
+      if (state.currentRoute === '/admin' && state.currentAdminSubTab === 'casino') renderAdminAllMailsView();
+    };
+    mailRef.on('value', mailCb);
+    privateStreamsCleanup.push(() => mailRef.off('value', mailCb));
+
+    const msgRef = db.ref('bankData/messages').limitToLast(100);
+    const msgCb = (snap) => {
+      const val = snap.val() || {};
+      appData.messages = Object.entries(val).map(([k, item]) => ({ ...item, _dbKey: k })).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+      renderNavBarRight();
+    };
+    msgRef.on('value', msgCb);
+    privateStreamsCleanup.push(() => msgRef.off('value', msgCb));
+    return;
+  }
+
+  // В строгом режиме обычный пользователь запрашивает только свои записи через query-based правила
+  const uname = state.currentUser;
+  if (!uname) return;
+
+  const txInMap = {};
+  const txOutMap = {};
+  const mergeTx = () => {
+    const merged = { ...txInMap, ...txOutMap };
+    appData.transactions = Object.values(merged).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+    MirobyteCache.set('transactions', appData.transactions.slice(0, 60));
+  };
+  const txToRef = db.ref('bankData/transactions').orderByChild('to').equalTo(uname);
+  const txToCb = (s) => { Object.keys(txInMap).forEach(k => delete txInMap[k]); Object.assign(txInMap, s.val() || {}); mergeTx(); };
+  txToRef.on('value', txToCb);
+  privateStreamsCleanup.push(() => txToRef.off('value', txToCb));
+
+  const txFromRef = db.ref('bankData/transactions').orderByChild('from').equalTo(uname);
+  const txFromCb = (s) => { Object.keys(txOutMap).forEach(k => delete txOutMap[k]); Object.assign(txOutMap, s.val() || {}); mergeTx(); };
+  txFromRef.on('value', txFromCb);
+  privateStreamsCleanup.push(() => txFromRef.off('value', txFromCb));
+
+  const mailInMap = {};
+  const mailOutMap = {};
+  const mergeMail = () => {
+    appData.mailBox = { ...mailInMap, ...mailOutMap };
+    if (state.activeTabName === 'mail' && state.currentRoute === '/') renderMailView();
+  };
+  const mToRef = db.ref('bankData/mailBox').orderByChild('to').equalTo(uname);
+  const mToCb = (s) => { Object.keys(mailInMap).forEach(k => delete mailInMap[k]); Object.assign(mailInMap, s.val() || {}); mergeMail(); };
+  mToRef.on('value', mToCb);
+  privateStreamsCleanup.push(() => mToRef.off('value', mToCb));
+
+  const mFromRef = db.ref('bankData/mailBox').orderByChild('from').equalTo(uname);
+  const mFromCb = (s) => { Object.keys(mailOutMap).forEach(k => delete mailOutMap[k]); Object.assign(mailOutMap, s.val() || {}); mergeMail(); };
+  mFromRef.on('value', mFromCb);
+  privateStreamsCleanup.push(() => mFromRef.off('value', mFromCb));
+
+  const msgRef = db.ref('bankData/messages').orderByChild('to').equalTo(uname);
+  const msgCb = (snap) => {
+    const val = snap.val() || {};
+    appData.messages = Object.entries(val).map(([k, item]) => ({ ...item, _dbKey: k })).sort((a, b) => (b.timestampMs || 0) - (a.timestampMs || 0));
+    renderNavBarRight();
+  };
+  msgRef.on('value', msgCb);
+  privateStreamsCleanup.push(() => msgRef.off('value', msgCb));
+}
+subscribePrivateUserStreams();
 
 db.ref('bankData/banknoteImages').on('value', (snap) => {
   appData.banknoteImages = snap.val() || {};
@@ -6409,7 +6681,7 @@ db.ref('bankData/loans').on('value', (snap) => {
 
 window.addEventListener('hashchange', () => {
   const h = (window.location.hash || '').replace(/^#/, '').toLowerCase();
-  if (['/admin', '/market', '/earn', '/club'].includes(h) && h !== state.currentRoute) navigateRoute(h);
+  if (['/admin', '/market', '/earn', '/club', '/settings', '/seting'].includes(h) && h !== state.currentRoute) navigateRoute(h);
   else if ((!h || h === '/') && state.currentRoute !== '/') navigateRoute('/');
 });
 
@@ -6434,12 +6706,11 @@ Object.assign(window, {
   navigateRoute, navigateTab, openMarketDirect, switchMarketSubTab, switchAuctionSubMode, switchAdminTab,
   togglePhoneShellMode, toggleQuickAutoConvert, enterDemoMode, exitDemoModeToLogin,
   setAuthMode, processAuthForm, updateAuthPasswordStrength, updateSettingsPasswordStrength,
-  togglePassVisibility, toggleProxySection, executeTransfer, stylizeTransferCommentAI,
+  togglePassVisibility, toggleProxySection, executeTransfer,
   handleAutocompleteFocus, handleAutocompleteInput, openQrModal, closeQrModal, switchQrTab,
   resetMyQrFields, generateMyQrCode, downloadMyQrCard, copyMyQrPaymentLink,
   startQrCameraScanner, stopQrCameraScanner, handleQrImageUpload, executeInstantQrPayment,
   applyQrToTransferForm, openTerminalHackModal, closeTerminalHackModal, attemptTerminalNodeHack,
-  openAiAssistantModal, closeAiAssistantModal, askRoyalAiPreset, handleSendAiChatQuestion,
   openSettingsModal, closeSettingsModal, triggerAvatarSelect, handleAvatarSelected,
   saveUserLocalPrefs, processChangeNickname, processPasswordChange, handleLogout,
   openCardCustomizerModal, closeCardCustomizerModal, selectCardTheme, selectCardThemeById,
@@ -6461,9 +6732,9 @@ Object.assign(window, {
   useMinesRadarPulse, clickMinesTile, cashoutMinesGame, startSpaceMiningExpedition,
   claimSpaceMiningExpedition, selectMarketAsset, updateTradeTotalCost, setMaxBuyQty,
   setTradeQtyFraction, setSellAllQty, executeAssetTrade, claimStockDividends,
-  createMarketLimitOrder, cancelMarketLimitOrder, generateAiMarketForecast, buyPrivilegeFrame, equipAvatarFrame,
+  createMarketLimitOrder, cancelMarketLimitOrder, buyPrivilegeFrame, equipAvatarFrame,
   buyPrivilegeTitle, equipPrivilegeTitle, buyPrivilegeCardDesign, buyLuxuryCatalogAsset,
-  stylizeMarketItemDescAI, handleCreateMarketListing, buyMarketListingItem,
+  handleCreateMarketListing, buyMarketListingItem,
   removeMarketListingItem, buyRealEstateObject, activateRealEstateRental,
   collectAllRealEstateRent, openCosmicBasesModal, closeCosmicBasesModal,
   upgradeCosmicBaseLevel, collectAllCosmicRent,
@@ -6503,5 +6774,19 @@ Object.assign(window, {
   setDecEditorPreviewTab, initAdminFrameEditorUI, loadAdminFrameStyleIntoEditor,
   updateFrameEditorLivePreview, saveAdminFrameConfig, resetAdminFrameConfig,
   switchCustomizationSubTab, switchAdminCustomizationSubTab,
-  setDecorationPosition, saveUserCustomizationProfile
+  setDecorationPosition, saveUserCustomizationProfile,
+  // Новые модули: Мои аккаунты, Мои устройства, Push, Turnstile, Боковая навигация
+  showSaveAccountPromptModal, closeSaveAccountPromptModal, confirmSaveCurrentAccount,
+  switchToSavedAccount, removeSavedAccount, startAddAnotherAccount, cancelAddAnotherAccount,
+  openAccountsModal, closeAccountsModal,
+  revokeDeviceSession, revokeAllOtherSessions, logoutAllDevices,
+  enablePushNotifications, disablePushNotifications, saveNotificationCategoryPref,
+  renderSecurityExtendedPanels, renderMyAccountsSection, renderMyDevicesSection, renderPushNotificationsSection,
+  getMobileNavLayout, getSidebarKeepFloatingDock, setSidebarKeepFloatingDock,
+  getMobileDockDraggable, setMobileDockDraggable, resetMobileDockPosition,
+  setMobileNavLayout, applyMobileNavLayoutToDOM,
+  renderMobileFloatingDock, updateDockActiveIndicatorPosition, renderMobileContextSubNav,
+  toggleMobileDockMoreSheet, openMobileDockMoreSheet, closeMobileDockMoreSheet,
+  openMobileDrawer, closeMobileDrawer, toggleMobileDrawer,
+  toggleDrawerGroup, toggleDrawerAccountsAccordion, handleMobileDrawerAction, renderMobileDrawerContent
 });
