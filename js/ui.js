@@ -70,7 +70,7 @@ import {
   normalizeUserDailyQuests,
   calculateTreasuryDepositStatus,
   calculateUserPortfolioValue
-} from './math.js?v=20261214r3';
+} from './math.js?v=20261215r4';
 
 // Ссылка на ядро (устанавливается из core.js при инициализации)
 let Core = null;
@@ -268,6 +268,11 @@ export function updateDesktopAndMobileNavHighlights() {
       ? 'flex-shrink-0 min-w-[54px] flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-black bg-bank-gold border border-bank-gold shadow-md transition-all'
       : 'flex-shrink-0 min-w-[54px] flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-emerald-300/85 hover:text-white transition-all';
   });
+
+  if (typeof window !== 'undefined') {
+    if (typeof window.renderMobileFloatingDock === 'function') window.renderMobileFloatingDock();
+    if (typeof window.renderMobileContextSubNav === 'function') window.renderMobileContextSubNav();
+  }
 }
 
 export function renderGlobalActiveEventBanner() {
@@ -332,6 +337,8 @@ export function renderCurrentView() {
     mobileBottomNav?.classList.add('hidden');
     document.getElementById('demoModeActiveBanner')?.classList.add('hidden');
     document.getElementById('taxDebtAlertBanner')?.classList.add('hidden');
+    if (typeof window !== 'undefined' && typeof window.applyMobileNavLayoutToDOM === 'function') window.applyMobileNavLayoutToDOM();
+    if (typeof window !== 'undefined' && typeof window.closeMobileDrawer === 'function') window.closeMobileDrawer();
     renderNavBarRight();
     return;
   }
@@ -414,6 +421,8 @@ export function renderCurrentView() {
   });
 
   updateDesktopAndMobileNavHighlights();
+  if (typeof window !== 'undefined' && typeof window.applyMobileNavLayoutToDOM === 'function') window.applyMobileNavLayoutToDOM();
+  if (typeof window !== 'undefined' && typeof window.renderMobileDrawerContent === 'function') window.renderMobileDrawerContent();
   document.getElementById('ownerDelegationSection')?.classList.toggle('hidden', !isOwner);
   document.getElementById('superAdminPanelInsideUsers')?.classList.toggle('hidden', !isSuperAdmin);
 
@@ -481,7 +490,9 @@ export function renderNavBarRight() {
           Вход
         </button>
       ` : `
+        <button onclick="openAccountsModal()" class="hidden sm:flex w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-bank-surface hover:bg-bank-card border border-emerald-500/40 text-emerald-300 hover:text-bank-gold items-center justify-center transition-all flex-shrink-0" title="Мои аккаунты (переключение)"><i class="fa-solid fa-users text-xs sm:text-sm"></i></button>
         <button onclick="openSettingsModal()" class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-bank-surface hover:bg-bank-card border border-bank-gold/60 text-bank-gold hover:text-white flex items-center justify-center transition-all shadow-md flex-shrink-0" title="Настройки"><i class="fa-solid fa-gear text-xs sm:text-sm"></i></button>
+        <button onclick="handleLogout()" class="hidden md:flex w-9 h-9 rounded-xl bg-rose-950/60 hover:bg-rose-900/80 border border-rose-500/50 text-rose-300 hover:text-white items-center justify-center transition-all flex-shrink-0" title="Выйти из аккаунта"><i class="fa-solid fa-right-from-bracket text-sm"></i></button>
       `}
     </div>
   `;
@@ -2827,6 +2838,11 @@ export function renderMailView() {
       if (hdr) hdr.innerText = 'Исходящие депеши';
       filtered = [...all].reverse().filter(m => m.from && m.from.toLowerCase() === uLow && !m.deletedBySender);
     }
+  }
+
+  // Помечаем открытые входящие сообщения прочитанными и сразу синхронизируем счётчики
+  if (Core.state.currentRoute === '/' && Core.state.activeTabName === 'mail' && typeof Core.markTelegraphMessagesAsRead === 'function') {
+    Core.markTelegraphMessagesAsRead(filtered);
   }
 
   container.innerHTML = filtered.length === 0
