@@ -1,0 +1,989 @@
+// =========================================================================
+// BANK OF MIROBYTE — Мобильная навигация v3:
+// 1. Плавающая панель (Floating Navigation Dock) без скачков индикатора
+// 2. Контекстная навигация подразделов (/market, /club, /, /settings)
+// 3. Раскрывающееся меню «Ещё» над плавающей панелью
+// 4. Иерархическая выдвижная боковая панель (Side Drawer) с раскрытием групп
+// 5. Полная поддержка всех 4 тем через CSS-переменные + 3 режима навигации
+// =========================================================================
+
+import {
+  escapeHtml,
+  escapeJsAttr,
+  formatBaity,
+  normalizeLogin,
+  sanitizeImageUrl
+} from './math.js?v=20261215r4';
+
+let Core = null;
+let drawerOpen = false;
+let drawerAccountsExpanded = false;
+let moreSheetOpen = false;
+let dockSwipeBound = false;
+let dockMounted = false;
+let dockDragPosition = null; // { x, y } в px относительно viewport
+let suppressNextDockClickUntil = 0;
+
+// Состояние раскрытых групп в боковом меню
+const expandedDrawerGroups = new Set(['home']);
+
+const MOBILE_NAV_LAYOUT_STORAGE_KEY = 'mb_mobile_nav_layout_v1';
+const MOBILE_SIDEBAR_KEEP_DOCK_KEY = 'mb_mobile_sidebar_keep_dock_v1';
+const MOBILE_DOCK_DRAGGABLE_KEY = 'mb_mobile_dock_draggable_v1';
+const MOBILE_DOCK_POS_KEY = 'mb_mobile_dock_pos_v1';
+
+const PRIMARY_DOCK_ITEMS = [
+  { key: 'home',     label: 'Главная',  icon: 'fa-wallet' },
+  { key: 'earn',     label: 'Промыслы', icon: 'fa-industry' },
+  { key: 'torg',     label: 'Торгъ',    icon: 'fa-bag-shopping' },
+  { key: 'exchange', label: 'Биржа',    icon: 'fa-chart-line' },
+  { key: 'mail',     label: 'Телеграф', icon: 'fa-paper-plane' }
+];
+
+export function bindCoreToMobileDrawer(coreApi) {
+  Core = coreApi;
+  loadSavedDockPosition();
+  initDrawerAndDockListeners();
+  applyMobileNavLayoutToDOM();
+}
+
+// -------------------------------------------------------------------------
+// 1. НАСТРОЙКИ РЕЖИМА МОБИЛЬНОЙ НАВИГАЦИИ (3 РЕЖИМА + ОПЦИИ)
+// -------------------------------------------------------------------------
+export function getMobileNavLayout() {
+  try {
+    const saved = localStorage.getItem(MOBILE_NAV_LAYOUT_STORAGE_KEY);
+    if (saved === 'bottom' || saved === 'sidebar' || saved === 'floating') return saved;
+  } catch (e) {}
+  const u = Core?.state?.currentUser ? Core.findUser(Core.state.currentUser) : null;
+  const fromUser = u?.devicePrefs?.mobile?.navLayout;
+  if (fromUser === 'bottom' || fromUser === 'sidebar' || fromUser === 'floating') return fromUser;
+  // По умолчанию для НОВЫХ пользователей — новая плавающая панель (без сброса старых!)
+  return 'floating';
+}
+
+export function getSidebarKeepFloatingDock() {
+  try {
+    const saved = localStorage.getItem(MOBILE_SIDEBAR_KEEP_DOCK_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch (e) {}
+  const u = Core?.state?.currentUser ? Core.findUser(Core.state.currentUser) : null;
+  return Boolean(u?.devicePrefs?.mobile?.sidebarKeepDock);
+}
+
+export function setSidebarKeepFloatingDock(enabled) {
+  const val = Boolean(enabled);
+  try { localStorage.setItem(MOBILE_SIDEBAR_KEEP_DOCK_KEY, val ? '1' : '0'); } catch (e) {}
+  applyMobileNavLayoutToDOM();
+  if (Core && typeof Core.saveDevicePrefSetting === 'function' && !Core.state.isDemoMode && Core.state.currentUser) {
+    Core.saveDevicePrefSetting('mobile', 'sidebarKeepDock', val);
+  }
+}
+
+export function getMobileDockDraggable() {
+  try {
+    const saved = localStorage.getItem(MOBILE_DOCK_DRAGGABLE_KEY);
+    if (saved === '1') return true;
+    if (saved === '0') return false;
+  } catch (e) {}
+  const u = Core?.state?.currentUser ? Core.findUser(Core.state.currentUser) : null;
+  return Boolean(u?.devicePrefs?.mobile?.floatingDraggable);
+}
+
+export function setMobileDockDraggable(enabled) {
+  const val = Boolean(enabled);
+  try { localStorage.setItem(MOBILE_DOCK_DRAGGABLE_KEY, val ? '1' : '0'); } catch (e) {}
+  if (!val) {
+    resetMobileDockPosition(true);
+  }
+  applyMobileNavLayoutToDOM();
+  if (Core && typeof Core.saveDevicePrefSetting === 'function' && !Core.state.isDemoMode && Core.state.currentUser) {
+    Core.saveDevicePrefSetting('mobile', 'floatingDraggable', val);
+  }
+}
+
+function loadSavedDockPosition() {
+  try {
+    const raw = localStorage.getItem(MOBILE_DOCK_POS_KEY);
+    if (!raw) { dockDragPosition = null; return; }
+    const parsed = JSON.parse(raw);
+    if (parsed && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+      dockDragPosition = { x: parsed.x, y: parsed.y };
+    }
+  } catch (e) { dockDragPosition = null; }
+}
+
+function saveDockPosition(pos) {
+  dockDragPosition = pos;
+  try {
+    if (pos) localStorage.setItem(MOBILE_DOCK_POS_KEY, JSON.stringify(pos));
+    else localStorage.removeItem(MOBILE_DOCK_POS_KEY);
+  } catch (e) {}
+}
+
+function applySavedDockPosition() {
+  const wrap = document.getElementById('mobileFloatingDockWrap');
+  if (!wrap) return;
+  if (!getMobileDockDraggable() || !dockDragPosition) {
+    wrap.classList.remove('mb-dock-custom-pos');
+    wrap.style.left = '';
+    wrap.style.top = '';
+    wrap.style.bottom = '';
+    wrap.style.transform = '';
+    return;
+  }
+  const rect = wrap.getBoundingClientRect();
+  const w = rect.width || Math.min((window.innerWidth || 390) - 16, 430);
+  const h = rect.height || 64;
+  const maxX = Math.max(8, (window.innerWidth || 390) - w - 8);
+  const maxY = Math.max(64, (window.innerHeight || 844) - h - 8);
+  const clampedX = Math.min(maxX, Math.max(8, dockDragPosition.x));
+  const clampedY = Math.min(maxY, Math.max(64, dockDragPosition.y));
+  dockDragPosition = { x: clampedX, y: clampedY };
+  wrap.classList.add('mb-dock-custom-pos');
+  wrap.style.left = `${clampedX}px`;
+  wrap.style.top = `${clampedY}px`;
+  wrap.style.bottom = 'auto';
+  wrap.style.transform = 'none';
+}
+
+export function resetMobileDockPosition(silent = false) {
+  saveDockPosition(null);
+  applySavedDockPosition();
+  requestAnimationFrame(() => updateDockActiveIndicatorPosition(true));
+  if (!silent && Core?.showToast) Core.showToast('Позиция плавающей панели сброшена по центру', 'info');
+}
+
+export function setMobileNavLayout(layout) {
+  const normalized = (layout === 'bottom' || layout === 'sidebar' || layout === 'floating') ? layout : 'floating';
+  try { localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, normalized); } catch (e) {}
+  applyMobileNavLayoutToDOM();
+  if (normalized === 'bottom') {
+    closeMobileDrawer();
+    closeMobileDockMoreSheet();
+  }
+  if (Core && typeof Core.saveDevicePrefSetting === 'function' && !Core.state.isDemoMode && Core.state.currentUser) {
+    Core.saveDevicePrefSetting('mobile', 'navLayout', normalized);
+  }
+  if (Core && typeof Core.renderSettingsPage === 'function') {
+    Core.renderSettingsPage();
+  }
+}
+
+export function applyMobileNavLayoutToDOM() {
+  const layout = getMobileNavLayout();
+  const keepDockWithSidebar = getSidebarKeepFloatingDock();
+  const hasSession = !!(Core && (Core.state.currentUser || Core.state.isDemoMode));
+
+  const showFloating = hasSession && (layout === 'floating' || (layout === 'sidebar' && keepDockWithSidebar));
+  const showHamburger = hasSession && (layout === 'sidebar' || layout === 'floating');
+
+  document.body.classList.toggle('mb-mob-nav-floating', layout === 'floating');
+  document.body.classList.toggle('mb-mob-nav-bottom', layout === 'bottom');
+  document.body.classList.toggle('mb-mob-nav-sidebar', layout === 'sidebar');
+  document.body.classList.toggle('mb-mob-sidebar-keep-dock', layout === 'sidebar' && keepDockWithSidebar);
+  document.body.classList.toggle('mb-mob-dock-draggable', getMobileDockDraggable());
+
+  const hamburgerBtn = document.getElementById('mobileDrawerHamburgerBtn');
+  if (hamburgerBtn) {
+    hamburgerBtn.classList.toggle('mb-hamburger-visible', showHamburger);
+  }
+
+  const dockWrap = document.getElementById('mobileFloatingDockWrap');
+  if (dockWrap) {
+    dockWrap.classList.toggle('hidden', !showFloating);
+  }
+
+  if (showFloating) {
+    renderMobileFloatingDock();
+    renderMobileContextSubNav();
+    applySavedDockPosition();
+  } else {
+    closeMobileDockMoreSheet();
+  }
+}
+
+// -------------------------------------------------------------------------
+// 2. ПЛАВАЮЩАЯ ПАНЕЛЬ НАВИГАЦИИ (БЕЗ ПЕРЕСОЗДАНИЯ DOM И БЕЗ СКАЧКОВ!)
+// -------------------------------------------------------------------------
+function getActivePrimaryDockKey() {
+  if (!Core) return 'home';
+  const { currentRoute, activeTabName, currentMarketSubTab } = Core.state;
+  if (currentRoute === '/earn') return 'earn';
+  if (currentRoute === '/market') {
+    return currentMarketSubTab === 'exchange' ? 'exchange' : 'torg';
+  }
+  if (currentRoute === '/' && activeTabName === 'mail') return 'mail';
+  if (currentRoute === '/' && activeTabName === 'dashboard') return 'home';
+  return 'more';
+}
+
+export function getUnreadTelegraphCount(username) {
+  if (!Core || !username) return 0;
+  const low = String(username).toLowerCase();
+  const mails = Object.values(Core.appData.mailBox || {});
+  return mails.filter(m =>
+    m &&
+    m.to &&
+    String(m.to).toLowerCase() === low &&
+    !m.read &&
+    !m.deletedByRecipient
+  ).length;
+}
+
+function ensureFloatingDockMounted(bar) {
+  if (dockMounted && bar.querySelector('#mobileDockActivePill') && bar.querySelector('[data-dock-key="home"]')) {
+    return false;
+  }
+  bar.innerHTML = `
+    <div id="mobileDockActivePill" class="mb-dock-active-pill" aria-hidden="true" style="opacity:0;"></div>
+    ${PRIMARY_DOCK_ITEMS.map(item => `
+      <button type="button" data-dock-key="${item.key}" onclick="handleMobileDrawerAction('${item.key}')" class="mb-dock-btn" aria-current="false">
+        <span class="relative inline-flex items-center justify-center">
+          <i class="fa-solid ${item.icon} mb-dock-icon"></i>
+          <span data-dock-badge="${item.key}" class="mb-dock-badge hidden">0</span>
+        </span>
+        <span class="mb-dock-label">${escapeHtml(item.label)}</span>
+      </button>
+    `).join('')}
+    <button type="button" data-dock-key="more" onclick="toggleMobileDockMoreSheet()" class="mb-dock-btn" aria-expanded="false">
+      <span class="relative inline-flex items-center justify-center">
+        <i class="fa-solid fa-ellipsis mb-dock-icon"></i>
+        <span data-dock-badge="more" class="mb-dock-badge hidden">0</span>
+      </span>
+      <span class="mb-dock-label">Ещё</span>
+    </button>
+  `;
+  dockMounted = true;
+  return true;
+}
+
+function setDockBadgeCount(bar, key, count) {
+  const badgeEl = bar.querySelector(`[data-dock-badge="${key}"]`);
+  if (!badgeEl) return;
+  if (count > 0) {
+    badgeEl.textContent = count > 9 ? '9+' : String(count);
+    badgeEl.classList.remove('hidden');
+  } else {
+    badgeEl.textContent = '0';
+    badgeEl.classList.add('hidden');
+  }
+}
+
+export function renderMobileFloatingDock() {
+  const bar = document.getElementById('mobileFloatingDockBar');
+  if (!bar || !Core) return;
+  const isDemo = Core.state.isDemoMode;
+  const u = isDemo ? Core.createDemoGuestProfile() : Core.findUser(Core.state.currentUser);
+  if (!u) return;
+
+  const isFirstMount = ensureFloatingDockMounted(bar);
+  const activeKey = getActivePrimaryDockKey();
+  const unreadMail = getUnreadTelegraphCount(u.username);
+  const unreadMsgs = Core.getUnreadMessagesCount ? Core.getUnreadMessagesCount(u.username) : 0;
+
+  // Обновляем только классы и бейджи на месте — индикатор #mobileDockActivePill НЕ пересоздаётся!
+  const btns = bar.querySelectorAll('.mb-dock-btn');
+  btns.forEach(btn => {
+    const k = btn.dataset.dockKey;
+    const isActive = (k === 'more') ? (activeKey === 'more' || moreSheetOpen) : (k === activeKey && !moreSheetOpen);
+    btn.classList.toggle('is-active', isActive);
+    if (k === 'more') {
+      btn.setAttribute('aria-expanded', moreSheetOpen ? 'true' : 'false');
+    } else {
+      btn.setAttribute('aria-current', isActive ? 'page' : 'false');
+    }
+  });
+
+  setDockBadgeCount(bar, 'mail', unreadMail);
+  setDockBadgeCount(bar, 'more', unreadMsgs);
+
+  updateDockActiveIndicatorPosition(isFirstMount);
+}
+
+export function updateDockActiveIndicatorPosition(instant = false) {
+  const bar = document.getElementById('mobileFloatingDockBar');
+  const pill = document.getElementById('mobileDockActivePill');
+  if (!bar || !pill) return;
+
+  const activeBtn = bar.querySelector('.mb-dock-btn.is-active');
+  if (!activeBtn) {
+    pill.style.opacity = '0';
+    return;
+  }
+
+  const targetLeft = activeBtn.offsetLeft;
+  const targetWidth = activeBtn.offsetWidth;
+  if (!targetWidth) {
+    // Элемент ещё скрыт — попробуем на следующем кадре без анимации скачка
+    requestAnimationFrame(() => updateDockActiveIndicatorPosition(true));
+    return;
+  }
+
+  if (instant || pill.dataset.initialized !== '1') {
+    const prevTransition = pill.style.transition;
+    pill.style.transition = 'none';
+    pill.style.opacity = '1';
+    pill.style.width = `${targetWidth}px`;
+    pill.style.transform = `translate3d(${targetLeft}px, 0, 0)`;
+    pill.dataset.initialized = '1';
+    void pill.offsetWidth; // принудительный reflow, чтобы не было прыжка из 0
+    pill.style.transition = prevTransition || '';
+  } else {
+    pill.style.opacity = '1';
+    pill.style.width = `${targetWidth}px`;
+    pill.style.transform = `translate3d(${targetLeft}px, 0, 0)`;
+  }
+}
+
+// -------------------------------------------------------------------------
+// 3. КОНТЕКСТНАЯ НАВИГАЦИЯ ПОДРАЗДЕЛОВ (ЕДИНЫЙ СТИЛЬ ДЛЯ ВСЕХ РАЗДЕЛОВ)
+// -------------------------------------------------------------------------
+export function renderMobileContextSubNav() {
+  const subBar = document.getElementById('mobileContextSubNav');
+  if (!subBar || !Core) return;
+  const { currentRoute, activeTabName, currentMarketSubTab, currentCasinoGame, currentCustomizationSubTab } = Core.state;
+
+  let items = [];
+
+  if (currentRoute === '/market') {
+    const isJewelry = currentMarketSubTab === 'privileges' && currentCustomizationSubTab === 'jewelry';
+    const isPriv = currentMarketSubTab === 'privileges' && !isJewelry;
+    items = [
+      { label: 'Кастомизация', icon: 'fa-wand-magic-sparkles', active: isPriv,                              onclick: "switchMarketSubTab('privileges')" },
+      { label: 'Украшения',    icon: 'fa-gem',                 active: isJewelry,                           onclick: "switchMarketSubTab('jewelry')" },
+      { label: 'Искусство',    icon: 'fa-palette',             active: currentMarketSubTab === 'art',       onclick: "switchMarketSubTab('art')" },
+      { label: 'Автопарк',     icon: 'fa-car-side',            active: currentMarketSubTab === 'garage',    onclick: "switchMarketSubTab('garage')" },
+      { label: 'Биржа',        icon: 'fa-chart-line',          active: currentMarketSubTab === 'exchange',  onclick: "switchMarketSubTab('exchange')" },
+      { label: 'Недвижимость', icon: 'fa-building',            active: currentMarketSubTab === 'realestate',onclick: "switchMarketSubTab('realestate')" },
+      { label: 'Космос',       icon: 'fa-globe',               active: currentMarketSubTab === 'cosmos',    onclick: "switchMarketSubTab('cosmos')" },
+      { label: 'Аукцион 24ч',  icon: 'fa-gavel',               active: currentMarketSubTab === 'p2pauction',onclick: "switchMarketSubTab('p2pauction')" }
+    ];
+  } else if (currentRoute === '/club') {
+    items = [
+      { label: 'Кибер-Сапёр',  icon: 'fa-bomb',   active: currentCasinoGame !== 'mining', onclick: "switchCasinoGame('mines')" },
+      { label: 'Космо-добыча', icon: 'fa-meteor', active: currentCasinoGame === 'mining', onclick: "switchCasinoGame('mining')" }
+    ];
+  } else if (currentRoute === '/') {
+    items = [
+      { label: 'Кошелёк',  icon: 'fa-wallet',          active: activeTabName === 'dashboard',   onclick: "navigateTab('dashboard')" },
+      { label: 'Телеграф', icon: 'fa-paper-plane',     active: activeTabName === 'mail',        onclick: "navigateTab('mail')" },
+      { label: 'Рейтинг',  icon: 'fa-trophy',          active: activeTabName === 'leaderboard', onclick: "navigateTab('leaderboard')" },
+      { label: 'Купюры',   icon: 'fa-money-bill-wave', active: activeTabName === 'banknotes',   onclick: "navigateTab('banknotes')" },
+      { label: 'Законы',   icon: 'fa-scale-balanced',  active: activeTabName === 'rules',       onclick: "navigateTab('rules')" }
+    ];
+  } else if (currentRoute === '/settings' || currentRoute === '/seting') {
+    const isVis = (id) => {
+      const el = document.getElementById(id);
+      return el && !el.classList.contains('hidden');
+    };
+    items = [
+      { label: 'Профиль',      icon: 'fa-user',          active: isVis('settingsCatView-profile'),       onclick: "switchSettingsCategory('profile')" },
+      { label: 'Коллекция',    icon: 'fa-boxes-stacked', active: isVis('settingsCatView-collection'),    onclick: "switchSettingsCategory('collection')" },
+      { label: 'Кастомизация', icon: 'fa-gem',           active: isVis('settingsCatView-customization'), onclick: "switchSettingsCategory('customization')" },
+      { label: 'Вид',          icon: 'fa-palette',       active: isVis('settingsCatView-appearance'),    onclick: "switchSettingsCategory('appearance')" },
+      { label: 'Устройство',   icon: 'fa-desktop',       active: isVis('settingsCatView-device'),        onclick: "switchSettingsCategory('device')" },
+      { label: 'Безопасность', icon: 'fa-shield-halved', active: isVis('settingsCatView-security'),      onclick: "switchSettingsCategory('security')" }
+    ];
+  }
+
+  if (items.length === 0) {
+    subBar.classList.add('hidden');
+    subBar.innerHTML = '';
+    return;
+  }
+
+  subBar.classList.remove('hidden');
+  subBar.innerHTML = items.map(it => `
+    <button type="button" onclick="${it.onclick}" class="mb-subnav-chip ${it.active ? 'is-active' : ''}">
+      <i class="fa-solid ${it.icon}"></i>
+      <span>${escapeHtml(it.label)}</span>
+    </button>
+  `).join('');
+
+  // Плавно подкручиваем активный чип в центр видимой области
+  const activeChip = subBar.querySelector('.mb-subnav-chip.is-active');
+  if (activeChip && typeof activeChip.scrollIntoView === 'function') {
+    try { activeChip.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' }); } catch (e) {}
+  }
+}
+
+// -------------------------------------------------------------------------
+// 4. РАСКРЫВАЮЩЕЕСЯ МЕНЮ «ЕЩЁ» НАД ПЛАВАЮЩЕЙ ПАНЕЛЬЮ
+// -------------------------------------------------------------------------
+export function toggleMobileDockMoreSheet() {
+  if (Date.now() < suppressNextDockClickUntil) return;
+  if (moreSheetOpen) closeMobileDockMoreSheet();
+  else openMobileDockMoreSheet();
+}
+
+export function openMobileDockMoreSheet() {
+  if (!Core || (!Core.state.currentUser && !Core.state.isDemoMode)) return;
+  moreSheetOpen = true;
+  renderMobileDockMoreSheet();
+  const sheet = document.getElementById('mobileDockMoreSheet');
+  const backdrop = document.getElementById('mobileDockMoreBackdrop');
+  if (backdrop) {
+    backdrop.classList.remove('hidden');
+    requestAnimationFrame(() => backdrop.classList.add('opacity-100'));
+  }
+  if (sheet) {
+    sheet.classList.remove('hidden');
+    sheet.setAttribute('aria-hidden', 'false');
+    requestAnimationFrame(() => {
+      sheet.classList.remove('opacity-0', 'translate-y-4');
+      sheet.classList.add('opacity-100', 'translate-y-0');
+    });
+  }
+  renderMobileFloatingDock();
+}
+
+export function closeMobileDockMoreSheet() {
+  const wasOpen = moreSheetOpen;
+  moreSheetOpen = false;
+  const sheet = document.getElementById('mobileDockMoreSheet');
+  const backdrop = document.getElementById('mobileDockMoreBackdrop');
+  if (sheet) {
+    sheet.classList.remove('opacity-100', 'translate-y-0');
+    sheet.classList.add('opacity-0', 'translate-y-4');
+    sheet.setAttribute('aria-hidden', 'true');
+    setTimeout(() => { if (!moreSheetOpen) sheet.classList.add('hidden'); }, 200);
+  }
+  if (backdrop) {
+    backdrop.classList.remove('opacity-100');
+    setTimeout(() => { if (!moreSheetOpen) backdrop.classList.add('hidden'); }, 200);
+  }
+  if (wasOpen) renderMobileFloatingDock();
+}
+
+function renderMobileDockMoreSheet() {
+  const grid = document.getElementById('mobileDockMoreGrid');
+  if (!grid || !Core) return;
+  const u = Core.state.isDemoMode ? Core.createDemoGuestProfile() : Core.findUser(Core.state.currentUser);
+  const isAdmin = Core.isCurrentUserAdmin() || Core.isCurrentUserSuperAdmin() || Core.isCurrentUserOwner();
+  const unreadMsgs = u && Core.getUnreadMessagesCount ? Core.getUnreadMessagesCount(u.username) : 0;
+
+  // Только дополнительные разделы (без дублирования 5 основных кнопок дока)
+  const items = [
+    { icon: 'fa-qrcode',           label: 'QR-код',          action: 'qr' },
+    { icon: 'fa-gear',             label: 'Настройки',       action: 'settings' },
+    { icon: 'fa-money-bill-wave',  label: 'Каталог купюр',   action: 'banknotes' },
+    { icon: 'fa-scale-balanced',   label: 'Свод законов',    action: 'rules' },
+    { icon: 'fa-trophy',           label: 'Рейтинг и поиск', action: 'leaderboard' },
+    { icon: 'fa-bell',             label: 'Уведомления',     action: 'notifications', badge: unreadMsgs },
+    { icon: 'fa-shuttle-space',    label: 'Кибер-полигон',   action: 'club' },
+    { icon: 'fa-gavel',            label: 'Аукцион 24ч',     action: 'p2pauction' },
+    { icon: 'fa-users',            label: 'Мои аккаунты',    action: 'accounts' },
+    { icon: 'fa-shield-halved',    label: 'Безопасность',    action: 'security' },
+    { icon: 'fa-palette',          label: 'Кастомизация',    action: 'customization' },
+    { icon: 'fa-bars',             label: 'Боковое меню',    action: 'open_drawer' }
+  ];
+  if (isAdmin) {
+    items.push({ icon: 'fa-crown', label: 'Админ-панель', action: 'admin', highlight: true });
+  }
+
+  grid.innerHTML = items.map(it => `
+    <button type="button" onclick="handleMobileDrawerAction('${it.action}')" class="mb-more-item ${it.highlight ? 'is-highlight' : ''}">
+      <span class="relative inline-flex items-center justify-center w-9 h-9 rounded-xl mb-more-icon-wrap">
+        <i class="fa-solid ${it.icon}"></i>
+        ${it.badge > 0 ? `<span class="mb-dock-badge">${it.badge > 9 ? '9+' : it.badge}</span>` : ''}
+      </span>
+      <span class="mb-more-label">${escapeHtml(it.label)}</span>
+    </button>
+  `).join('');
+}
+
+// -------------------------------------------------------------------------
+// 5. СВАЙП ПО ПАНЕЛИ И УЛУЧШЕННОЕ ПЕРЕТАСКИВАНИЕ (БЕЗ КОНФЛИКТА С КЛИКАМИ)
+// -------------------------------------------------------------------------
+function switchPrimaryDockByDelta(delta) {
+  const curKey = getActivePrimaryDockKey();
+  const idx = PRIMARY_DOCK_ITEMS.findIndex(i => i.key === curKey);
+  const baseIdx = idx >= 0 ? idx : 0;
+  const nextIdx = (baseIdx + delta + PRIMARY_DOCK_ITEMS.length) % PRIMARY_DOCK_ITEMS.length;
+  handleMobileDrawerAction(PRIMARY_DOCK_ITEMS[nextIdx].key);
+}
+
+function bindDockInteractions() {
+  if (dockSwipeBound) return;
+  const bar = document.getElementById('mobileFloatingDockBar');
+  const wrap = document.getElementById('mobileFloatingDockWrap');
+  const dragHandle = document.getElementById('mobileDockDragHandle');
+  if (!bar || !wrap) return;
+  dockSwipeBound = true;
+
+  // А) Горизонтальный свайп по кнопкам дока (не перехватывает вертикальный скролл!)
+  let swipeStartX = 0;
+  let swipeStartY = 0;
+  let swipeActive = false;
+
+  bar.addEventListener('touchstart', (e) => {
+    if (!e.touches || e.touches.length !== 1) return;
+    swipeStartX = e.touches[0].clientX;
+    swipeStartY = e.touches[0].clientY;
+    swipeActive = true;
+  }, { passive: true });
+
+  bar.addEventListener('touchend', (e) => {
+    if (!swipeActive || !e.changedTouches?.[0]) return;
+    swipeActive = false;
+    const dx = e.changedTouches[0].clientX - swipeStartX;
+    const dy = e.changedTouches[0].clientY - swipeStartY;
+    // Переключаем только при явном горизонтальном свайпе
+    if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.6) {
+      suppressNextDockClickUntil = Date.now() + 350;
+      switchPrimaryDockByDelta(dx < 0 ? 1 : -1);
+    }
+  }, { passive: true });
+
+  // Б) Свободное перетаскивание дока — строго за ручку #mobileDockDragHandle (Touch + Pointer)
+  if (dragHandle) {
+    let dragging = false;
+    let startX = 0;
+    let startY = 0;
+    let origLeft = 0;
+    let origTop = 0;
+
+    const beginDrag = (clientX, clientY) => {
+      if (!getMobileDockDraggable()) return false;
+      const rect = wrap.getBoundingClientRect();
+      dragging = true;
+      startX = clientX;
+      startY = clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      wrap.classList.add('mb-dock-custom-pos', 'mb-dock-dragging');
+      wrap.style.left = `${origLeft}px`;
+      wrap.style.top = `${origTop}px`;
+      wrap.style.bottom = 'auto';
+      wrap.style.transform = 'none';
+      return true;
+    };
+
+    const moveDrag = (clientX, clientY) => {
+      if (!dragging) return;
+      const dx = clientX - startX;
+      const dy = clientY - startY;
+      const rect = wrap.getBoundingClientRect();
+      const maxX = Math.max(8, (window.innerWidth || 390) - rect.width - 8);
+      const maxY = Math.max(64, (window.innerHeight || 844) - rect.height - 8);
+      const nx = Math.min(maxX, Math.max(8, origLeft + dx));
+      const ny = Math.min(maxY, Math.max(64, origTop + dy));
+      wrap.style.left = `${nx}px`;
+      wrap.style.top = `${ny}px`;
+    };
+
+    const endDrag = () => {
+      if (!dragging) return;
+      dragging = false;
+      wrap.classList.remove('mb-dock-dragging');
+      suppressNextDockClickUntil = Date.now() + 350;
+      const rect = wrap.getBoundingClientRect();
+      saveDockPosition({ x: Math.round(rect.left), y: Math.round(rect.top) });
+    };
+
+    dragHandle.addEventListener('touchstart', (e) => {
+      if (!e.touches || e.touches.length !== 1) return;
+      if (beginDrag(e.touches[0].clientX, e.touches[0].clientY)) {
+        e.preventDefault();
+      }
+    }, { passive: false });
+
+    dragHandle.addEventListener('touchmove', (e) => {
+      if (!dragging || !e.touches?.[0]) return;
+      e.preventDefault();
+      moveDrag(e.touches[0].clientX, e.touches[0].clientY);
+    }, { passive: false });
+
+    dragHandle.addEventListener('touchend', endDrag, { passive: true });
+    dragHandle.addEventListener('touchcancel', endDrag, { passive: true });
+
+    // Поддержка мыши для тестирования в Phone Shell на ПК
+    dragHandle.addEventListener('mousedown', (e) => {
+      if (!beginDrag(e.clientX, e.clientY)) return;
+      e.preventDefault();
+      const onMove = (ev) => moveDrag(ev.clientX, ev.clientY);
+      const onUp = () => {
+        window.removeEventListener('mousemove', onMove);
+        window.removeEventListener('mouseup', onUp);
+        endDrag();
+      };
+      window.addEventListener('mousemove', onMove);
+      window.addEventListener('mouseup', onUp);
+    });
+  }
+}
+
+// -------------------------------------------------------------------------
+// 6. БОКОВОЕ МЕНЮ (SIDE DRAWER) — ИЕРАРХИЧЕСКИЕ РАСКРЫВАЮЩИЕСЯ ГРУППЫ
+// -------------------------------------------------------------------------
+export function toggleDrawerGroup(groupKey) {
+  if (expandedDrawerGroups.has(groupKey)) expandedDrawerGroups.delete(groupKey);
+  else expandedDrawerGroups.add(groupKey);
+  renderMobileDrawerContent();
+}
+
+export function openMobileDrawer() {
+  if (!Core || (!Core.state.currentUser && !Core.state.isDemoMode)) return;
+  closeMobileDockMoreSheet();
+  drawerOpen = true;
+  // Автоматически раскрываем группу текущего раздела
+  const { currentRoute } = Core.state;
+  if (currentRoute === '/market') expandedDrawerGroups.add('market');
+  else if (currentRoute === '/club') expandedDrawerGroups.add('club');
+  else if (currentRoute === '/settings' || currentRoute === '/seting') expandedDrawerGroups.add('services');
+  else expandedDrawerGroups.add('home');
+
+  renderMobileDrawerContent();
+  const backdrop = document.getElementById('mobileDrawerBackdrop');
+  const drawer = document.getElementById('mobileSideDrawer');
+  const btn = document.getElementById('mobileDrawerHamburgerBtn');
+  if (backdrop) {
+    backdrop.classList.remove('hidden');
+    requestAnimationFrame(() => backdrop.classList.add('opacity-100'));
+  }
+  if (drawer) {
+    drawer.classList.remove('-translate-x-full');
+    drawer.setAttribute('aria-hidden', 'false');
+  }
+  if (btn) btn.setAttribute('aria-expanded', 'true');
+  document.body.classList.add('overflow-hidden');
+}
+
+export function closeMobileDrawer() {
+  drawerOpen = false;
+  const backdrop = document.getElementById('mobileDrawerBackdrop');
+  const drawer = document.getElementById('mobileSideDrawer');
+  const btn = document.getElementById('mobileDrawerHamburgerBtn');
+  if (drawer) {
+    drawer.classList.add('-translate-x-full');
+    drawer.setAttribute('aria-hidden', 'true');
+  }
+  if (backdrop) {
+    backdrop.classList.remove('opacity-100');
+    setTimeout(() => { if (!drawerOpen) backdrop.classList.add('hidden'); }, 220);
+  }
+  if (btn) btn.setAttribute('aria-expanded', 'false');
+  document.body.classList.remove('overflow-hidden');
+}
+
+export function toggleMobileDrawer() {
+  if (drawerOpen) closeMobileDrawer();
+  else openMobileDrawer();
+}
+
+export function toggleDrawerAccountsAccordion() {
+  drawerAccountsExpanded = !drawerAccountsExpanded;
+  renderMobileDrawerContent();
+}
+
+export function handleMobileDrawerAction(action) {
+  if (Date.now() < suppressNextDockClickUntil) return;
+  if (!Core) return;
+  if (action === 'open_drawer') {
+    closeMobileDockMoreSheet();
+    openMobileDrawer();
+    return;
+  }
+
+  closeMobileDrawer();
+  closeMobileDockMoreSheet();
+
+  switch (action) {
+    case 'home':
+    case 'wallet':
+      Core.navigateRoute('/');
+      Core.navigateTab('dashboard');
+      break;
+    case 'earn':
+      Core.navigateRoute('/earn');
+      break;
+    case 'torg':
+    case 'torg_privileges':
+      Core.openMarketDirect('privileges');
+      break;
+    case 'torg_jewelry':
+      Core.openMarketDirect('jewelry');
+      break;
+    case 'torg_art':
+      Core.openMarketDirect('art');
+      break;
+    case 'torg_garage':
+      Core.openMarketDirect('garage');
+      break;
+    case 'torg_realestate':
+      Core.openMarketDirect('realestate');
+      break;
+    case 'torg_cosmos':
+      Core.openMarketDirect('cosmos');
+      break;
+    case 'p2pauction':
+      Core.openMarketDirect('p2pauction');
+      break;
+    case 'exchange':
+      Core.openMarketDirect('exchange');
+      break;
+    case 'club':
+    case 'club_mines':
+      Core.navigateRoute('/club');
+      if (typeof Core.switchCasinoGame === 'function') Core.switchCasinoGame('mines');
+      break;
+    case 'club_mining':
+      Core.navigateRoute('/club');
+      if (typeof Core.switchCasinoGame === 'function') Core.switchCasinoGame('mining');
+      break;
+    case 'mail':
+      Core.navigateRoute('/');
+      Core.navigateTab('mail');
+      break;
+    case 'leaderboard':
+      Core.navigateRoute('/');
+      Core.navigateTab('leaderboard');
+      break;
+    case 'banknotes':
+      Core.navigateRoute('/');
+      Core.navigateTab('banknotes');
+      break;
+    case 'rules':
+      Core.navigateRoute('/');
+      Core.navigateTab('rules');
+      break;
+    case 'qr':
+      if (typeof Core.openQrModal === 'function') Core.openQrModal('myqr');
+      break;
+    case 'notifications':
+      Core.openMessagesModal();
+      break;
+    case 'customization':
+      Core.navigateRoute('/settings');
+      Core.switchSettingsCategory('customization');
+      break;
+    case 'settings':
+      Core.navigateRoute('/settings');
+      Core.switchSettingsCategory('profile');
+      break;
+    case 'security':
+      Core.navigateRoute('/settings');
+      Core.switchSettingsCategory('security');
+      break;
+    case 'accounts':
+      Core.openAccountsModal();
+      break;
+    case 'admin':
+      if (Core.isCurrentUserAdmin() || Core.isCurrentUserSuperAdmin() || Core.isCurrentUserOwner()) {
+        Core.navigateRoute('/admin');
+      }
+      break;
+    case 'logout':
+      Core.handleLogout();
+      break;
+    default:
+      break;
+  }
+}
+
+export function renderMobileDrawerContent() {
+  const body = document.getElementById('mobileSideDrawerBody');
+  const footer = document.getElementById('mobileSideDrawerFooter');
+  if (!body || !Core) return;
+
+  const isDemo = Core.state.isDemoMode;
+  const u = isDemo ? Core.createDemoGuestProfile() : Core.findUser(Core.state.currentUser);
+  if (!u) {
+    body.innerHTML = '';
+    if (footer) footer.innerHTML = '';
+    return;
+  }
+
+  const uKey = normalizeLogin(u.username);
+  const safeAv = sanitizeImageUrl(u.avatar);
+  const roleLabel = Core.isCurrentUserOwner()
+    ? 'Главный администратор'
+    : (Core.isCurrentUserSuperAdmin() ? 'Супер-Администратор' : (Core.isCurrentUserAdmin() ? 'Администратор' : (u.customStatus || 'Гражданин Банка')));
+  const isAdmin = Core.isCurrentUserAdmin() || Core.isCurrentUserSuperAdmin() || Core.isCurrentUserOwner();
+
+  const unreadMail = getUnreadTelegraphCount(u.username);
+  const unreadMsgs = Core.getUnreadMessagesCount ? Core.getUnreadMessagesCount(u.username) : 0;
+
+  const savedAccounts = Core.getSavedAccounts ? Core.getSavedAccounts() : [];
+  const otherSaved = savedAccounts.filter(a => a.userKey !== uKey);
+
+  const { currentRoute, activeTabName, currentMarketSubTab, currentCasinoGame, currentCustomizationSubTab } = Core.state;
+  const isJewelry = currentRoute === '/market' && currentMarketSubTab === 'privileges' && currentCustomizationSubTab === 'jewelry';
+
+  const renderDirectItem = (icon, label, action, isActive, badge = 0, highlight = false) => `
+    <button type="button" onclick="handleMobileDrawerAction('${action}')" class="mb-drawer-nav-item ${isActive ? 'is-active' : ''} ${highlight ? 'is-admin-item' : ''}">
+      <span class="mb-drawer-item-icon"><i class="fa-solid ${icon}"></i></span>
+      <span class="mb-drawer-item-label">${escapeHtml(label)}</span>
+      ${badge > 0 ? `<span class="mb-drawer-badge">${badge > 99 ? '99+' : badge}</span>` : ''}
+    </button>
+  `;
+
+  const renderGroup = (groupKey, icon, title, isGroupActive, subItems, groupBadge = 0) => {
+    const isOpen = expandedDrawerGroups.has(groupKey);
+    return `
+      <div class="mb-drawer-group ${isOpen ? 'is-open' : ''} ${isGroupActive ? 'is-active-group' : ''}">
+        <button type="button" onclick="toggleDrawerGroup('${groupKey}')" class="mb-drawer-group-btn" aria-expanded="${isOpen ? 'true' : 'false'}">
+          <span class="mb-drawer-item-icon"><i class="fa-solid ${icon}"></i></span>
+          <span class="mb-drawer-item-label">${escapeHtml(title)}</span>
+          ${groupBadge > 0 && !isOpen ? `<span class="mb-drawer-badge">${groupBadge > 99 ? '99+' : groupBadge}</span>` : ''}
+          <i class="fa-solid fa-chevron-right mb-drawer-chevron ${isOpen ? 'rotate-90' : ''}"></i>
+        </button>
+        ${isOpen ? `
+          <div class="mb-drawer-group-children">
+            ${subItems.map(sub => `
+              <button type="button" onclick="handleMobileDrawerAction('${sub.action}')" class="mb-drawer-child-item ${sub.active ? 'is-active' : ''}">
+                <span class="mb-drawer-child-icon"><i class="fa-solid ${sub.icon}"></i></span>
+                <span class="mb-drawer-child-label">${escapeHtml(sub.label)}</span>
+                ${sub.badge > 0 ? `<span class="mb-drawer-badge">${sub.badge > 99 ? '99+' : sub.badge}</span>` : ''}
+              </button>
+            `).join('')}
+          </div>
+        ` : ''}
+      </div>
+    `;
+  };
+
+  body.innerHTML = `
+    <!-- Карточка активного аккаунта -->
+    <div class="mb-drawer-profile-card rounded-2xl p-3.5 mb-3 shadow-lg">
+      <div class="flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-3 min-w-0">
+          <div class="mb-drawer-avatar w-11 h-11 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0">
+            ${safeAv
+              ? `<img src="${escapeHtml(safeAv)}" class="w-full h-full object-cover" alt="">`
+              : `<i class="fa-solid ${Core.isCurrentUserOwner() ? 'fa-crown' : 'fa-user'} text-bank-gold text-base"></i>`}
+          </div>
+          <div class="min-w-0">
+            <div class="font-royal font-black text-sm text-white truncate">${escapeHtml(u.username)}</div>
+            <div class="text-[11px] text-bank-gold/90 truncate">${escapeHtml(roleLabel)}</div>
+          </div>
+        </div>
+        <button type="button" onclick="toggleDrawerAccountsAccordion()" aria-label="Переключить аккаунт" class="mb-drawer-subbtn w-8 h-8 rounded-xl flex items-center justify-center flex-shrink-0">
+          <i class="fa-solid fa-chevron-down text-xs transition-transform ${drawerAccountsExpanded ? 'rotate-180' : ''}"></i>
+        </button>
+      </div>
+
+      <div class="mt-3 pt-2.5 border-t border-bank-border/60">
+        <div class="text-[10px] uppercase tracking-wider text-emerald-300/75">Доступный баланс</div>
+        <div class="font-royal font-black text-xl text-bank-gold tracking-tight mt-0.5">${escapeHtml(formatBaity(u.balance || 0))}</div>
+      </div>
+
+      <div class="mt-2.5 flex items-center gap-2">
+        <button type="button" onclick="handleMobileDrawerAction('settings')" class="mb-drawer-subbtn flex-1 py-1.5 px-2.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-user-gear"></i> Профиль
+        </button>
+        <button type="button" onclick="handleMobileDrawerAction('accounts')" class="mb-drawer-subbtn flex-1 py-1.5 px-2.5 rounded-xl text-[10px] font-bold flex items-center justify-center gap-1.5">
+          <i class="fa-solid fa-users"></i> Аккаунты (${savedAccounts.length})
+        </button>
+      </div>
+
+      ${drawerAccountsExpanded ? `
+        <div class="mt-2.5 pt-2.5 border-t border-bank-border/60 space-y-1.5">
+          <div class="text-[10px] uppercase font-bold text-emerald-400/80">Быстрое переключение</div>
+          ${otherSaved.length === 0 ? `
+            <div class="text-[11px] text-emerald-300/70">Других сохранённых аккаунтов пока нет.</div>
+          ` : otherSaved.map(acc => `
+            <button type="button" onclick="closeMobileDrawer(); switchToSavedAccount('${escapeJsAttr(acc.userKey)}')" class="mb-drawer-acc-row w-full flex items-center justify-between gap-2 px-2.5 py-2 rounded-xl text-left">
+              <span class="text-xs font-bold text-white truncate">@${escapeHtml(acc.username)}</span>
+              <span class="text-[10px] font-bold text-bank-gold">${acc.needsReauth ? 'Войти' : 'Выбрать'}</span>
+            </button>
+          `).join('')}
+          ${savedAccounts.length < 5 ? `
+            <button type="button" onclick="closeMobileDrawer(); startAddAnotherAccount()" class="w-full py-1.5 rounded-xl bg-bank-gold/15 hover:bg-bank-gold/25 border border-bank-gold/40 text-bank-gold text-[10px] font-bold">
+              + Добавить аккаунт
+            </button>
+          ` : ''}
+        </div>
+      ` : ''}
+    </div>
+
+    <!-- Иерархическая навигация -->
+    <div class="mb-drawer-section-title">Навигация</div>
+    <div class="space-y-1.5">
+      ${renderGroup('home', 'fa-building-columns', 'Главная', currentRoute === '/', [
+        { icon: 'fa-wallet',          label: 'Мой кошелёк',     action: 'wallet',      active: currentRoute === '/' && activeTabName === 'dashboard' },
+        { icon: 'fa-paper-plane',     label: 'Телеграф',        action: 'mail',        active: currentRoute === '/' && activeTabName === 'mail', badge: unreadMail },
+        { icon: 'fa-trophy',          label: 'Рейтинг и поиск', action: 'leaderboard', active: currentRoute === '/' && activeTabName === 'leaderboard' },
+        { icon: 'fa-money-bill-wave', label: 'Каталог купюр',   action: 'banknotes',   active: currentRoute === '/' && activeTabName === 'banknotes' },
+        { icon: 'fa-scale-balanced',  label: 'Свод законов',    action: 'rules',       active: currentRoute === '/' && activeTabName === 'rules' }
+      ], unreadMail)}
+
+      ${renderDirectItem('fa-industry', 'Промыслы', 'earn', currentRoute === '/earn')}
+
+      ${renderGroup('market', 'fa-bag-shopping', 'Боярский торгъ', currentRoute === '/market' && currentMarketSubTab !== 'exchange', [
+        { icon: 'fa-wand-magic-sparkles', label: 'Кастомизация', action: 'torg_privileges', active: currentRoute === '/market' && currentMarketSubTab === 'privileges' && !isJewelry },
+        { icon: 'fa-gem',                 label: 'Украшения',    action: 'torg_jewelry',    active: isJewelry },
+        { icon: 'fa-palette',             label: 'Искусство',    action: 'torg_art',        active: currentRoute === '/market' && currentMarketSubTab === 'art' },
+        { icon: 'fa-car-side',            label: 'Автопарк',     action: 'torg_garage',     active: currentRoute === '/market' && currentMarketSubTab === 'garage' },
+        { icon: 'fa-building',            label: 'Недвижимость', action: 'torg_realestate', active: currentRoute === '/market' && currentMarketSubTab === 'realestate' },
+        { icon: 'fa-globe',               label: 'Космос',       action: 'torg_cosmos',     active: currentRoute === '/market' && currentMarketSubTab === 'cosmos' },
+        { icon: 'fa-gavel',               label: 'Аукцион 24ч',  action: 'p2pauction',      active: currentRoute === '/market' && currentMarketSubTab === 'p2pauction' }
+      ])}
+
+      ${renderDirectItem('fa-chart-line', 'Биржа акций', 'exchange', currentRoute === '/market' && currentMarketSubTab === 'exchange')}
+
+      ${renderGroup('club', 'fa-shuttle-space', 'Кибер-полигон', currentRoute === '/club', [
+        { icon: 'fa-bomb',   label: 'Кибер-Сапёр (5×5)', action: 'club_mines',  active: currentRoute === '/club' && currentCasinoGame !== 'mining' },
+        { icon: 'fa-meteor', label: 'Космо-добыча',      action: 'club_mining', active: currentRoute === '/club' && currentCasinoGame === 'mining' }
+      ])}
+    </div>
+
+    <div class="mb-drawer-divider"></div>
+    <div class="mb-drawer-section-title">Персональное</div>
+    <div class="space-y-1.5">
+      ${renderGroup('services', 'fa-sliders', 'Сервисы и настройки', currentRoute === '/settings' || currentRoute === '/seting', [
+        { icon: 'fa-qrcode',        label: 'QR-оплата',     action: 'qr',            active: false },
+        { icon: 'fa-bell',          label: 'Уведомления',   action: 'notifications', active: false, badge: unreadMsgs },
+        { icon: 'fa-gear',          label: 'Настройки',     action: 'settings',      active: currentRoute === '/settings' || currentRoute === '/seting' },
+        { icon: 'fa-palette',       label: 'Кастомизация',  action: 'customization', active: false },
+        { icon: 'fa-shield-halved', label: 'Безопасность',  action: 'security',      active: false },
+        { icon: 'fa-users',         label: 'Мои аккаунты',  action: 'accounts',      active: false }
+      ], unreadMsgs)}
+
+      ${isAdmin ? renderDirectItem('fa-crown', 'Админ-панель', 'admin', currentRoute === '/admin', 0, true) : ''}
+    </div>
+  `;
+
+  // Закреплённый нижний блок — кнопка выхода отдельно от обычных маршрутов
+  if (footer) {
+    footer.innerHTML = `
+      <button type="button" onclick="handleMobileDrawerAction('logout')" class="mb-drawer-logout-btn w-full flex items-center justify-center gap-2 px-3.5 py-2.5 rounded-xl text-xs font-bold">
+        <i class="fa-solid fa-right-from-bracket"></i>
+        <span>Выйти из аккаунта</span>
+      </button>
+    `;
+  }
+}
+
+// -------------------------------------------------------------------------
+// 7. ОБРАБОТЧИКИ КЛАВИАТУРЫ, RESIZE И СВАЙПОВ
+// -------------------------------------------------------------------------
+let listenersBound = false;
+
+function initDrawerAndDockListeners() {
+  if (listenersBound) return;
+  listenersBound = true;
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') {
+      if (drawerOpen) closeMobileDrawer();
+      if (moreSheetOpen) closeMobileDockMoreSheet();
+    }
+  });
+
+  window.addEventListener('resize', () => {
+    applySavedDockPosition();
+    updateDockActiveIndicatorPosition(true);
+  });
+
+  window.addEventListener('orientationchange', () => {
+    setTimeout(() => {
+      applySavedDockPosition();
+      updateDockActiveIndicatorPosition(true);
+    }, 120);
+  });
+
+  bindDockInteractions();
+}
