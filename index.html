@@ -38,28 +38,28 @@
   <link rel="preconnect" href="https://mirobyte-bank-default-rtdb.firebaseio.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="preload" href="./css/theme.css?v=6.1.0" as="style">
-  <link rel="stylesheet" href="./css/theme.css?v=6.1.0">
-  <link rel="modulepreload" href="./js/core.js?v=6.1.0">
+  <link rel="preload" href="./css/theme.css?v=6.3.0" as="style">
+  <link rel="stylesheet" href="./css/theme.css?v=6.3.0">
+  <link rel="modulepreload" href="./js/core.js?v=6.3.0">
 
-  <!-- Централизованное версионирование ES-модулей (BANK OF MIROBYTE v6.1.0) -->
+  <!-- Централизованное версионирование ES-модулей (BANK OF MIROBYTE v6.3.0) -->
   <script type="importmap">
   {
     "imports": {
-      "./js/core.js": "./js/core.js?v=6.1.0",
-      "./js/ui.js": "./js/ui.js?v=6.1.0",
-      "./js/enhancements.js": "./js/enhancements.js?v=6.1.0",
-      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=6.1.0",
-      "./js/honors.js": "./js/honors.js?v=6.1.0",
-      "./js/notifications.js": "./js/notifications.js?v=6.1.0",
-      "./js/profile.js": "./js/profile.js?v=6.1.0",
-      "./js/themes.js": "./js/themes.js?v=6.1.0",
-      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=6.1.0",
-      "./js/math.js": "./js/math.js?v=6.1.0",
-      "./js/math.js?v=20261215r4": "./js/math.js?v=6.1.0",
-      "./js/security-config.js": "./js/security-config.js?v=6.1.0",
-      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=6.1.0",
-      "./js/accounts-security.js": "./js/accounts-security.js?v=6.1.0"
+      "./js/core.js": "./js/core.js?v=6.3.0",
+      "./js/ui.js": "./js/ui.js?v=6.3.0",
+      "./js/enhancements.js": "./js/enhancements.js?v=6.3.0",
+      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=6.3.0",
+      "./js/honors.js": "./js/honors.js?v=6.3.0",
+      "./js/notifications.js": "./js/notifications.js?v=6.3.0",
+      "./js/profile.js": "./js/profile.js?v=6.3.0",
+      "./js/themes.js": "./js/themes.js?v=6.3.0",
+      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=6.3.0",
+      "./js/math.js": "./js/math.js?v=6.3.0",
+      "./js/math.js?v=20261215r4": "./js/math.js?v=6.3.0",
+      "./js/security-config.js": "./js/security-config.js?v=6.3.0",
+      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=6.3.0",
+      "./js/accounts-security.js": "./js/accounts-security.js?v=6.3.0"
     }
   }
   </script>
@@ -3035,7 +3035,7 @@
               </button>
             </div>
 
-            <!-- 3 ЕДИНЫЕ КАТЕГОРИИ НАСТРОЕК (v6.1.0) -->
+            <!-- 3 ЕДИНЫЕ КАТЕГОРИИ НАСТРОЕК (v6.3.0) -->
             <div id="settingsCategoriesNav" class="grid grid-cols-1 sm:flex sm:flex-wrap gap-2 sm:gap-1.5 pt-2.5 border-t border-bank-border/60">
               <button type="button" onclick="switchSettingsCategory('profile')" id="settingsCatBtn-profile" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-black uppercase bg-bank-gold text-black shadow-md flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-user-astronaut"></i> <span>1. Мой профиль</span></button>
               <button type="button" onclick="switchSettingsCategory('device')" id="settingsCatBtn-device" class="tap-btn w-full sm:w-auto sm:flex-shrink-0 px-3 py-2.5 sm:py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border hover:border-bank-gold/60 flex items-center justify-start sm:justify-center gap-1.5 text-left sm:whitespace-nowrap leading-tight"><i class="fa-solid fa-palette"></i> <span>2. Интерфейс и Темы</span></button>
@@ -3043,7 +3043,7 @@
             </div>
           </div>
 
-          <!-- КАТЕГОРИЯ 1: МОЙ ПРОФИЛЬ, УКРАШЕНИЯ ШАПКИ И КОЛЛЕКЦИЯ (v6.1.0) -->
+          <!-- КАТЕГОРИЯ 1: МОЙ ПРОФИЛЬ, УКРАШЕНИЯ ШАПКИ И КОЛЛЕКЦИЯ (v6.3.0) -->
           <div id="settingsCatView-profile" class="bg-bank-surface border border-bank-border rounded-3xl p-4 sm:p-6 guilloche-panel space-y-4">
             <div class="flex flex-wrap items-center justify-between gap-3 border-b border-bank-border pb-3">
               <div class="flex items-center gap-3 min-w-0">
@@ -3127,7 +3127,7 @@
               </div>
             </div>
 
-            <!-- ПОДРАЗДЕЛ 1B: УКРАШЕНИЯ ПРОФИЛЯ И ОФОРМЛЕНИЕ ШАПКИ (v6.1.0) -->
+            <!-- ПОДРАЗДЕЛ 1B: УКРАШЕНИЯ ПРОФИЛЯ И ОФОРМЛЕНИЕ ШАПКИ (v6.3.0) -->
             <div id="profileSubPanel-headers" class="hidden space-y-4">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border/60 pb-2.5">
                 <div>
