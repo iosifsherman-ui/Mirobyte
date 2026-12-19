@@ -443,7 +443,7 @@ export const appData = {
   decorationInstances: {}
 };
 
-export const APP_VERSION = '6.1.0';
+export const APP_VERSION = '6.3.0';
 export const CACHE_SCHEMA_VERSION = 5;
 
 export const MirobyteCache = (() => {
@@ -2997,9 +2997,15 @@ export function navigateRoute(route) {
       if (window.location.hash) window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
     } else if (normalized === '/profile') {
       const targetUser = state.activeProfileUsername || state.pendingDeepLinkProfileUser || state.currentUser || '';
-      window.location.hash = targetUser ? `/profile/${encodeURIComponent(targetUser)}` : '/profile';
+      const desiredHash = targetUser ? `#/profile/${encodeURIComponent(targetUser)}` : '#/profile';
+      if (window.location.hash !== desiredHash) {
+        window.history.replaceState(null, document.title, window.location.pathname + window.location.search + desiredHash);
+      }
     } else {
-      window.location.hash = normalized;
+      const desiredHash = `#${normalized}`;
+      if (window.location.hash !== desiredHash) {
+        window.location.hash = normalized;
+      }
     }
   } catch (e) {}
   const badge = document.getElementById('currentSlashRouteBadge');
@@ -7199,7 +7205,7 @@ window.addEventListener('hashchange', () => {
   if (h.startsWith('/profile/')) {
     let uname = raw.slice('/profile/'.length).split('?')[0];
     try { uname = decodeURIComponent(uname); } catch (e) {}
-    if (uname && (state.currentRoute !== '/profile' || state.activeProfileUsername !== uname)) {
+    if (uname && (state.currentRoute !== '/profile' || normalizeLogin(state.activeProfileUsername || '') !== normalizeLogin(uname))) {
       openProfilePage(uname);
     }
     return;

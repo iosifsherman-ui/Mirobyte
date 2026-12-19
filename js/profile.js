@@ -709,15 +709,13 @@ export function openProfilePage(username) {
     previousRouteBeforeProfile = Core.state.currentRoute;
   }
   activeProfileUsername = targetUser.username;
+  Core.state.activeProfileUsername = targetUser.username;
+  Core.state.pendingDeepLinkProfileUser = null;
   profileOwnerVisitorPreview = false;
   activeProfileCollectionsFilter = 'all';
   activeProfileAssetsFilter = 'all';
 
   Core.navigateRoute('/profile');
-  try {
-    window.location.hash = `/profile/${encodeURIComponent(targetUser.username)}`;
-  } catch (e) {}
-  renderActiveProfilePage();
 }
 
 export function renderActiveProfilePage() {
@@ -726,10 +724,14 @@ export function renderActiveProfilePage() {
   const ownerBar = document.getElementById('profilePageOwnerBar');
   if (!container) return;
 
-  const targetName = activeProfileUsername || Core.state.currentUser;
-  const targetUser = (Core.state.isDemoMode && (!activeProfileUsername || normalizeLogin(targetName) === normalizeLogin(Core.state.currentUser || '')))
+  const targetName = Core.state.activeProfileUsername || activeProfileUsername || Core.state.currentUser;
+  const targetUser = (Core.state.isDemoMode && (!targetName || normalizeLogin(targetName) === normalizeLogin(Core.state.currentUser || '')))
     ? Core.createDemoGuestProfile()
     : Core.findUser(targetName);
+  if (targetUser) {
+    activeProfileUsername = targetUser.username;
+    Core.state.activeProfileUsername = targetUser.username;
+  }
 
   if (!targetUser) {
     container.innerHTML = `<div class="p-8 rounded-3xl bg-bank-surface border border-bank-border text-center text-sm text-emerald-300">Профиль не найден.</div>`;
