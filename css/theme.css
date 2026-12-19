@@ -1,0 +1,1676 @@
+/* =====================================================================
+ * BANK OF MIROBYTE v5.2.1 — 12 ТЕМАТИЧЕСКИХ ЦВЕТОВЫХ ТЕМ ИНТЕРФЕЙСА
+ * ===================================================================== */
+:root,
+[data-site-theme="imperial_emerald"] {
+  --mb-void-rgb: 2 6 4;
+  --mb-darkest-rgb: 5 17 12;
+  --mb-dark-rgb: 8 28 21;
+  --mb-surface-rgb: 13 40 30;
+  --mb-card-rgb: 18 53 40;
+  --mb-border-rgb: 26 71 53;
+  --mb-gold-rgb: 230 200 117;
+  --mb-gold-bright-rgb: 255 215 0;
+  --mb-emerald-rgb: 16 185 129;
+  --mb-neon-rgb: 139 92 246;
+  --mb-glow-1: rgba(16, 185, 129, 0.09);
+  --mb-glow-2: rgba(139, 92, 246, 0.07);
+  --mb-glow-3: rgba(230, 200, 117, 0.07);
+  --mb-gold-grad: linear-gradient(135deg, #fff4d1 0%, #e6c875 50%, #b38827 100%);
+}
+[data-site-theme="royal_dynasty"] {
+  --mb-void-rgb: 10 8 4;
+  --mb-darkest-rgb: 18 13 6;
+  --mb-dark-rgb: 27 20 9;
+  --mb-surface-rgb: 36 27 12;
+  --mb-card-rgb: 50 37 16;
+  --mb-border-rgb: 92 68 28;
+  --mb-gold-rgb: 245 200 76;
+  --mb-gold-bright-rgb: 255 224 102;
+  --mb-emerald-rgb: 217 119 6;
+  --mb-neon-rgb: 245 158 11;
+  --mb-glow-1: rgba(245, 200, 76, 0.11);
+  --mb-glow-2: rgba(217, 119, 6, 0.08);
+  --mb-glow-3: rgba(255, 224, 102, 0.07);
+  --mb-gold-grad: linear-gradient(135deg, #fff7d6 0%, #f5c84c 50%, #b45309 100%);
+}
+[data-site-theme="night_city"] {
+  --mb-void-rgb: 8 5 16;
+  --mb-darkest-rgb: 14 9 28;
+  --mb-dark-rgb: 21 13 40;
+  --mb-surface-rgb: 29 18 54;
+  --mb-card-rgb: 40 25 74;
+  --mb-border-rgb: 88 52 148;
+  --mb-gold-rgb: 216 146 255;
+  --mb-gold-bright-rgb: 240 171 252;
+  --mb-emerald-rgb: 244 63 94;
+  --mb-neon-rgb: 168 85 247;
+  --mb-glow-1: rgba(168, 85, 247, 0.14);
+  --mb-glow-2: rgba(244, 63, 94, 0.09);
+  --mb-glow-3: rgba(56, 189, 248, 0.07);
+  --mb-gold-grad: linear-gradient(135deg, #fae8ff 0%, #d892ff 50%, #9333ea 100%);
+}
+[data-site-theme="capri"] {
+  --mb-void-rgb: 14 5 12;
+  --mb-darkest-rgb: 24 8 20;
+  --mb-dark-rgb: 34 12 29;
+  --mb-surface-rgb: 46 16 39;
+  --mb-card-rgb: 62 22 52;
+  --mb-border-rgb: 122 44 98;
+  --mb-gold-rgb: 244 114 182;
+  --mb-gold-bright-rgb: 251 207 232;
+  --mb-emerald-rgb: 251 113 133;
+  --mb-neon-rgb: 236 72 153;
+  --mb-glow-1: rgba(244, 114, 182, 0.14);
+  --mb-glow-2: rgba(251, 113, 133, 0.09);
+  --mb-glow-3: rgba(253, 224, 71, 0.06);
+  --mb-gold-grad: linear-gradient(135deg, #fce7f3 0%, #f472b6 50%, #be185d 100%);
+}
+[data-site-theme="arasaka_blue"] {
+  --mb-void-rgb: 3 8 15;
+  --mb-darkest-rgb: 6 14 26;
+  --mb-dark-rgb: 10 22 40;
+  --mb-surface-rgb: 13 30 54;
+  --mb-card-rgb: 18 41 72;
+  --mb-border-rgb: 34 74 122;
+  --mb-gold-rgb: 56 189 248;
+  --mb-gold-bright-rgb: 125 211 252;
+  --mb-emerald-rgb: 14 165 233;
+  --mb-neon-rgb: 99 102 241;
+  --mb-glow-1: rgba(56, 189, 248, 0.13);
+  --mb-glow-2: rgba(14, 165, 233, 0.08);
+  --mb-glow-3: rgba(99, 102, 241, 0.07);
+  --mb-gold-grad: linear-gradient(135deg, #e0f2fe 0%, #38bdf8 50%, #0284c7 100%);
+}
+[data-site-theme="cyber_jade"] {
+  --mb-void-rgb: 2 11 13;
+  --mb-darkest-rgb: 4 19 23;
+  --mb-dark-rgb: 7 29 35;
+  --mb-surface-rgb: 10 40 48;
+  --mb-card-rgb: 14 54 64;
+  --mb-border-rgb: 24 92 104;
+  --mb-gold-rgb: 45 212 191;
+  --mb-gold-bright-rgb: 153 246 228;
+  --mb-emerald-rgb: 52 211 153;
+  --mb-neon-rgb: 20 184 166;
+  --mb-glow-1: rgba(45, 212, 191, 0.12);
+  --mb-glow-2: rgba(52, 211, 153, 0.08);
+  --mb-glow-3: rgba(230, 200, 117, 0.06);
+  --mb-gold-grad: linear-gradient(135deg, #ccfbf1 0%, #2dd4bf 50%, #0d9488 100%);
+}
+[data-site-theme="imperial_obsidian"] {
+  --mb-void-rgb: 5 5 7;
+  --mb-darkest-rgb: 11 11 14;
+  --mb-dark-rgb: 17 17 21;
+  --mb-surface-rgb: 23 23 28;
+  --mb-card-rgb: 33 33 40;
+  --mb-border-rgb: 63 63 74;
+  --mb-gold-rgb: 230 200 117;
+  --mb-gold-bright-rgb: 253 230 138;
+  --mb-emerald-rgb: 161 161 170;
+  --mb-neon-rgb: 212 175 55;
+  --mb-glow-1: rgba(230, 200, 117, 0.09);
+  --mb-glow-2: rgba(255, 255, 255, 0.05);
+  --mb-glow-3: rgba(230, 200, 117, 0.06);
+  --mb-gold-grad: linear-gradient(135deg, #fef9c3 0%, #e6c875 50%, #a16207 100%);
+}
+[data-site-theme="crimson_citadel"] {
+  --mb-void-rgb: 14 4 7;
+  --mb-darkest-rgb: 24 7 12;
+  --mb-dark-rgb: 36 10 17;
+  --mb-surface-rgb: 48 14 23;
+  --mb-card-rgb: 66 19 31;
+  --mb-border-rgb: 116 36 54;
+  --mb-gold-rgb: 251 113 133;
+  --mb-gold-bright-rgb: 253 164 175;
+  --mb-emerald-rgb: 245 158 11;
+  --mb-neon-rgb: 225 29 72;
+  --mb-glow-1: rgba(225, 29, 72, 0.13);
+  --mb-glow-2: rgba(245, 158, 11, 0.07);
+  --mb-glow-3: rgba(251, 113, 133, 0.07);
+  --mb-gold-grad: linear-gradient(135deg, #ffe4e6 0%, #fb7185 50%, #be123c 100%);
+}
+[data-site-theme="sapphire_vault"] {
+  --mb-void-rgb: 4 7 18;
+  --mb-darkest-rgb: 8 13 31;
+  --mb-dark-rgb: 12 20 46;
+  --mb-surface-rgb: 17 28 64;
+  --mb-card-rgb: 24 39 86;
+  --mb-border-rgb: 46 72 138;
+  --mb-gold-rgb: 96 165 250;
+  --mb-gold-bright-rgb: 191 219 254;
+  --mb-emerald-rgb: 147 197 253;
+  --mb-neon-rgb: 59 130 246;
+  --mb-glow-1: rgba(59, 130, 246, 0.13);
+  --mb-glow-2: rgba(147, 197, 253, 0.07);
+  --mb-glow-3: rgba(230, 200, 117, 0.06);
+  --mb-gold-grad: linear-gradient(135deg, #eff6ff 0%, #60a5fa 50%, #2563eb 100%);
+}
+[data-site-theme="arctic_silver"] {
+  --mb-void-rgb: 7 10 14;
+  --mb-darkest-rgb: 13 18 24;
+  --mb-dark-rgb: 19 26 35;
+  --mb-surface-rgb: 26 36 48;
+  --mb-card-rgb: 36 49 64;
+  --mb-border-rgb: 72 92 114;
+  --mb-gold-rgb: 203 213 225;
+  --mb-gold-bright-rgb: 241 245 249;
+  --mb-emerald-rgb: 103 232 249;
+  --mb-neon-rgb: 148 163 184;
+  --mb-glow-1: rgba(148, 163, 184, 0.11);
+  --mb-glow-2: rgba(103, 232, 249, 0.08);
+  --mb-glow-3: rgba(226, 232, 240, 0.06);
+  --mb-gold-grad: linear-gradient(135deg, #ffffff 0%, #cbd5e1 50%, #64748b 100%);
+}
+[data-site-theme="arrakis_dune"] {
+  --mb-void-rgb: 13 8 4;
+  --mb-darkest-rgb: 22 14 7;
+  --mb-dark-rgb: 33 21 10;
+  --mb-surface-rgb: 44 29 14;
+  --mb-card-rgb: 60 39 19;
+  --mb-border-rgb: 112 72 34;
+  --mb-gold-rgb: 251 191 36;
+  --mb-gold-bright-rgb: 254 240 138;
+  --mb-emerald-rgb: 56 189 248;
+  --mb-neon-rgb: 245 158 11;
+  --mb-glow-1: rgba(251, 191, 36, 0.12);
+  --mb-glow-2: rgba(56, 189, 248, 0.08);
+  --mb-glow-3: rgba(217, 119, 6, 0.07);
+  --mb-gold-grad: linear-gradient(135deg, #fef3c7 0%, #fbbf24 50%, #b45309 100%);
+}
+[data-site-theme="matrix_terminal"] {
+  --mb-void-rgb: 2 8 3;
+  --mb-darkest-rgb: 4 15 6;
+  --mb-dark-rgb: 7 24 10;
+  --mb-surface-rgb: 10 33 14;
+  --mb-card-rgb: 15 47 20;
+  --mb-border-rgb: 28 84 38;
+  --mb-gold-rgb: 74 222 128;
+  --mb-gold-bright-rgb: 187 247 208;
+  --mb-emerald-rgb: 34 197 94;
+  --mb-neon-rgb: 234 179 8;
+  --mb-glow-1: rgba(74, 222, 128, 0.12);
+  --mb-glow-2: rgba(34, 197, 94, 0.08);
+  --mb-glow-3: rgba(234, 179, 8, 0.06);
+  --mb-gold-grad: linear-gradient(135deg, #dcfce7 0%, #4ade80 50%, #15803d 100%);
+}
+
+/* BANK OF MIROBYTE v5.2.1 — Extracted & Theme-Aware Stylesheet */
+    html, body {
+      font-family: 'Inter', sans-serif;
+      background-color: rgb(var(--mb-void-rgb));
+      background-image: 
+        radial-gradient(circle at 15% 12%, var(--mb-glow-1) 0%, transparent 42%),
+        radial-gradient(circle at 85% 20%, var(--mb-glow-2) 0%, transparent 45%),
+        radial-gradient(circle at 50% 88%, var(--mb-glow-3) 0%, transparent 50%),
+        repeating-linear-gradient(45deg, rgb(var(--mb-emerald-rgb) / 0.014) 0px, rgb(var(--mb-emerald-rgb) / 0.014) 1px, transparent 1px, transparent 14px);
+      min-height: 100vh;
+      overflow-x: hidden;
+    }
+    .font-royal { font-family: 'Cinzel', serif; }
+    .gold-gradient-text {
+      background: var(--mb-gold-grad);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+    .guilloche-panel {
+      border: 1px solid rgb(var(--mb-border-rgb));
+      box-shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.75), inset 0 0 20px rgb(var(--mb-emerald-rgb) / 0.04);
+      backdrop-filter: blur(12px);
+    }
+    .guilloche-gold {
+      border: 1px solid rgb(var(--mb-gold-rgb) / 0.48);
+      box-shadow: 0 0 25px rgb(var(--mb-gold-rgb) / 0.14), inset 0 0 15px rgb(var(--mb-gold-rgb) / 0.05);
+      backdrop-filter: blur(12px);
+    }
+    .guilloche-neon {
+      border: 1px solid rgba(139, 92, 246, 0.45);
+      box-shadow: 0 0 25px rgba(139, 92, 246, 0.15), inset 0 0 15px rgba(139, 92, 246, 0.06);
+      backdrop-filter: blur(12px);
+    }
+    .banknote-pattern {
+      background-image: 
+        radial-gradient(#1a4735 0.75px, transparent 0.75px),
+        repeating-linear-gradient(0deg, rgba(230, 200, 117, 0.02) 0px, rgba(230, 200, 117, 0.02) 1px, transparent 1px, transparent 6px);
+      background-size: 12px 12px, 100% 6px;
+    }
+    .no-scrollbar {
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+      width: 0;
+      height: 0;
+    }
+    .rounded-3xl {
+      overflow: clip;
+    }
+    .custom-scrollbar {
+      scrollbar-width: thin;
+      scrollbar-color: rgb(var(--mb-border-rgb)) transparent;
+    }
+    .custom-scrollbar::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-track { 
+      background: rgba(5, 17, 12, 0.65); 
+      border-radius: 9999px;
+      margin-block: 10px;
+      margin-inline: 8px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb {
+      background: rgb(var(--mb-border-rgb));
+      border-radius: 9999px;
+    }
+    .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+      background: rgb(var(--mb-gold-rgb));
+    }
+    details summary::-webkit-details-marker {
+      display: none;
+    }
+    body.phone-shell-mode #phoneShellWrapper {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      border-left: 1px solid rgba(230, 200, 117, 0.35);
+      border-right: 1px solid rgba(230, 200, 117, 0.35);
+      box-shadow: 0 0 65px rgba(0, 0, 0, 0.92), 0 0 35px rgba(16, 185, 129, 0.08);
+      background-color: rgba(5, 17, 12, 0.96);
+    }
+
+    body.phone-shell-mode #desktopSlashNavBar,
+    body.phone-shell-mode #desktopHomeTabsBar {
+      display: none !important;
+    }
+    @keyframes qrScanLaser {
+      0% { top: 8%; opacity: 0.4; }
+      50% { top: 88%; opacity: 1; }
+      100% { top: 8%; opacity: 0.4; }
+    }
+    .qr-laser-line {
+      position: absolute;
+      left: 8%;
+      right: 8%;
+      height: 2px;
+      background: linear-gradient(90deg, transparent, #ffd700, #10b981, #ffd700, transparent);
+      box-shadow: 0 0 12px #ffd700, 0 0 20px #10b981;
+      animation: qrScanLaser 2.4s ease-in-out infinite;
+      pointer-events: none;
+    }
+    @keyframes aiPulseGlow {
+      0%, 100% { box-shadow: 0 0 12px rgba(230, 200, 117, 0.25), 0 0 24px rgba(16, 185, 129, 0.15); }
+      50% { box-shadow: 0 0 22px rgba(230, 200, 117, 0.55), 0 0 36px rgba(16, 185, 129, 0.35); }
+    }
+/* VIP Avatar Frames */
+    .avatar-frame-default {
+      box-shadow: 0 0 0 2px rgba(230, 200, 117, 0.65);
+    }
+    .avatar-frame-imperial_gold {
+      box-shadow: 0 0 0 3px #ffd700, 0 0 16px rgba(255, 215, 0, 0.85), inset 0 0 8px rgba(255, 215, 0, 0.5);
+    }
+    .avatar-frame-emerald_crown {
+      box-shadow: 0 0 0 3px #10b981, 0 0 18px rgba(16, 185, 129, 0.9);
+    }
+    .avatar-frame-ruby_fire {
+      box-shadow: 0 0 0 3px #f43f5e, 0 0 18px rgba(244, 63, 94, 0.9);
+    }
+    .avatar-frame-diamond_boyar {
+      box-shadow: 0 0 0 3px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.95);
+    }
+    .avatar-frame-amethyst_tsar {
+      box-shadow: 0 0 0 3px #c084fc, 0 0 22px rgba(192, 132, 252, 0.95);
+    }
+    .avatar-frame-autumn_gold {
+      border: 2px solid #facc15;
+      box-shadow: 0 0 14px rgba(250, 204, 21, 0.7), inset 0 0 8px rgba(245, 158, 11, 0.4);
+    }
+    .avatar-frame-royal_crown_badge {
+      border: 2px solid #ffd700;
+      box-shadow: 0 0 16px rgba(255, 215, 0, 0.85), inset 0 0 8px rgba(255, 215, 0, 0.45);
+    }
+    .avatar-frame-emerald_gem_badge {
+      border: 2px solid #10b981;
+      box-shadow: 0 0 16px rgba(16, 185, 129, 0.85), inset 0 0 8px rgba(16, 185, 129, 0.45);
+    }
+    .avatar-frame-dragon_emerald {
+      border: 2px solid #34d399;
+      box-shadow: 0 0 20px rgba(16, 185, 129, 0.95), 0 0 30px rgba(250, 204, 21, 0.5), inset 0 0 10px rgba(16, 185, 129, 0.6);
+    }
+    .avatar-frame-planetary_lord {
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 22px rgba(56, 189, 248, 0.95), 0 0 34px rgba(139, 92, 246, 0.65), inset 0 0 10px rgba(56, 189, 248, 0.6);
+    }
+    .avatar-frame-galactic_emperor {
+      border: 2px solid #f472b6;
+      box-shadow: 0 0 24px rgba(244, 114, 182, 0.95), 0 0 38px rgba(255, 215, 0, 0.8), inset 0 0 12px rgba(192, 132, 252, 0.75);
+    }
+    .avatar-corner-badge {
+      position: absolute;
+      top: -5px;
+      left: -5px;
+      z-index: 25;
+      font-size: 12px;
+      line-height: 1;
+      padding: 2px;
+      border-radius: 9999px;
+      background: rgba(2, 6, 4, 0.92);
+      border: 1px solid rgba(250, 204, 21, 0.75);
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+      pointer-events: none;
+    }
+    .tap-btn {
+      min-height: 38px;
+    }
+    @media (min-width: 640px) {
+      .tap-btn {
+        min-height: 42px;
+      }
+    }
+    @media (max-width: 640px) {
+      input, select, textarea {
+        font-size: 15px !important;
+      }
+      .rounded-3xl {
+        border-radius: 1.15rem;
+      }
+    }
+
+    /* === ВИЗУАЛЬНАЯ СИСТЕМА СЕРЬЁЗНОСТИ НАРУШЕНИЙ (5 УРОВНЕЙ) === */
+    .law-sev-minor    { border-left: 4px solid #22c55e !important; background: linear-gradient(90deg, rgba(34,197,94,0.10), rgba(4,16,12,0.85)); }
+    .law-sev-moderate { border-left: 4px solid #eab308 !important; background: linear-gradient(90deg, rgba(234,179,8,0.12), rgba(4,16,12,0.85)); }
+    .law-sev-serious  { border-left: 4px solid #f97316 !important; background: linear-gradient(90deg, rgba(249,115,22,0.14), rgba(4,16,12,0.85)); }
+    .law-sev-heavy    { border-left: 4px solid #ef4444 !important; background: linear-gradient(90deg, rgba(239,68,68,0.16), rgba(4,16,12,0.85)); }
+    .law-sev-critical { border-left: 4px solid #991b1b !important; background: linear-gradient(90deg, rgba(153,27,27,0.26), rgba(15,4,8,0.92)); box-shadow: 0 0 18px rgba(153,27,27,0.25); }
+
+    /* === 4 ПОЛНОЦЕННЫЕ ЦВЕТОВЫЕ ТЕМЫ САЙТА === */
+    :root {
+      --mb-bg-darkest: #020a07;
+      --mb-bg-surface: #071913;
+      --mb-bg-card: #0c261d;
+      --mb-border: #1b4d3e;
+      --mb-gold: #e6c875;
+      --mb-accent: #10b981;
+    }
+    /* Устаревшие переопределения body[data-mb-theme] удалены в v5.2.2: все 12 тем управляются единым блоком [data-site-theme] выше */
+
+    /* === НЕЗАВИСИМЫЕ НАСТРОЙКИ ДИЗАЙНА ПК И ТЕЛЕФОНА === */
+    body.mb-dp-scale-90 { font-size: 13.5px; }
+    body.mb-dp-scale-100 { font-size: 15px; }
+    body.mb-dp-scale-110 { font-size: 16.5px; }
+    body.mb-dp-desk-width-compact main { max-width: 64rem !important; }
+    body.mb-dp-desk-width-wide main { max-width: 90rem !important; }
+    body.mb-dp-desk-density-compact .guilloche-panel,
+    body.mb-dp-desk-density-compact .guilloche-gold,
+    body.mb-dp-mob-density-compact .guilloche-panel,
+    body.mb-dp-mob-density-compact .guilloche-gold { padding: 0.75rem !important; }
+    body.mb-dp-desk-density-spacious .guilloche-panel,
+    body.mb-dp-desk-density-spacious .guilloche-gold,
+    body.mb-dp-mob-density-spacious .guilloche-panel,
+    body.mb-dp-mob-density-spacious .guilloche-gold { padding: 1.5rem !important; }
+    body.mb-dp-mob-cards-compact .guilloche-panel,
+    body.mb-dp-mob-cards-compact .guilloche-gold { border-radius: 1rem !important; padding: 0.7rem !important; }
+    body.mb-dp-mob-cards-minimal .guilloche-panel,
+    body.mb-dp-mob-cards-minimal .guilloche-gold { box-shadow: none !important; }
+    body.mb-dp-mob-cards-elevated .guilloche-panel,
+    body.mb-dp-mob-cards-elevated .guilloche-gold { box-shadow: 0 14px 36px rgba(0,0,0,0.65) !important; }
+    body.mb-dp-anim-off *, body.mb-dp-anim-off *::before, body.mb-dp-anim-off *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+
+    /* === НАВИГАЦИЯ ПК: КОМПАКТНЫЙ РЕЖИМ (НЕЗАВИСИМО ОТ ТЕЛЕФОНА) === */
+    @media (min-width: 768px) {
+      /* Главная шапка сайта (строго на ПК, не затрагивает Phone Shell) */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) header > div:first-child {
+        height: 3.25rem !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #bankEmblemContainer {
+        width: 2.1rem !important;
+        height: 2.1rem !important;
+        border-radius: 0.65rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) header .font-royal.gold-gradient-text {
+        font-size: 0.95rem !important;
+        line-height: 1.15 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #currentSlashRouteBadge {
+        font-size: 9px !important;
+        padding: 0.1rem 0.38rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #shellModeToggleBtn {
+        width: 2rem !important;
+        height: 2rem !important;
+        border-radius: 0.6rem !important;
+        font-size: 11px !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #navBarRight button {
+        padding: 0.3rem 0.55rem !important;
+        font-size: 11px !important;
+        border-radius: 0.6rem !important;
+      }
+
+      /* Главная верхняя панель разделов (#desktopSlashNavBar) в стиле аккуратного банковского дока */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopSlashNavBar {
+        padding: 0.32rem 0.5rem !important;
+        border-radius: 0.95rem !important;
+        gap: 0.4rem !important;
+        background: color-mix(in srgb, var(--mb-bg-darkest, #04120c) 86%, transparent) !important;
+        backdrop-filter: blur(14px) !important;
+        -webkit-backdrop-filter: blur(14px) !important;
+        border-color: color-mix(in srgb, var(--mb-gold, #e6c875) 38%, transparent) !important;
+        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05) !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopSlashNavBar > div:first-child {
+        gap: 0.28rem !important;
+        align-items: center !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="slashBtn-"] {
+        padding: 0.3rem 0.62rem !important;
+        height: 1.95rem !important;
+        font-size: 11px !important;
+        line-height: 1.15 !important;
+        letter-spacing: 0.02em !important;
+        border-radius: 0.65rem !important;
+        gap: 0.35rem !important;
+        flex-shrink: 0 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="slashBtn-"] i {
+        font-size: 11px !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopSlashNavBar > div:last-child {
+        font-size: 9.5px !important;
+        padding-right: 0.25rem !important;
+      }
+
+      /* Главная (/): верхняя полоса вкладок и быстрые кнопки */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar {
+        padding-bottom: 0.45rem !important;
+        gap: 0.35rem !important;
+        align-items: center !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar > div:first-child {
+        gap: 0.25rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar > div:first-child > * {
+        margin-left: 0 !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="tabBtn-"],
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar button {
+        padding: 0.3rem 0.62rem !important;
+        height: 1.85rem !important;
+        font-size: 10.5px !important;
+        line-height: 1.15 !important;
+        letter-spacing: 0.02em !important;
+        border-radius: 0.6rem !important;
+        display: inline-flex !important;
+        align-items: center !important;
+        gap: 0.3rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #desktopHomeTabsBar button i {
+        font-size: 10.5px !important;
+        margin-right: 0 !important;
+      }
+
+      /* Компактные шапки разделов (Торгъ/Биржа, Промыслы, Кибер-Полигон, Настройки, Админ) — без сжатия основного контента */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-market > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-earn > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-club > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-settings > div:first-child,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-admin > div:first-child {
+        padding: 0.85rem 1.15rem !important;
+        border-radius: 1.15rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #marketMainHeaderTitle,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-earn > div:first-child h2,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-club > div:first-child h2,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-settings > div:first-child h2,
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-admin > div:first-child h2 {
+        font-size: 1.25rem !important;
+        line-height: 1.2 !important;
+      }
+
+      /* Боярский Торгъ & Биржа (/market): единая ровная компактная линия подразделов */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #marketSubTabsBar {
+        display: flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        overflow-x: auto !important;
+        gap: 0.3rem !important;
+        padding-top: 0.5rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="mktSubBtn-"] {
+        flex: 1 0 auto !important;
+        padding: 0.32rem 0.62rem !important;
+        height: 1.9rem !important;
+        font-size: 10.5px !important;
+        line-height: 1.15 !important;
+        border-radius: 0.65rem !important;
+        gap: 0.3rem !important;
+        white-space: nowrap !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="mktSubBtn-"] i {
+        font-size: 10.5px !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #routeView-market button[class*="market-sort-btn-"] {
+        padding: 0.24rem 0.55rem !important;
+        font-size: 10px !important;
+        border-radius: 0.55rem !important;
+      }
+
+      /* Кибер-Полигон / Клуб (/club): компактные переключатели игр */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #clubSubTabsBar {
+        gap: 0.4rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="casinoTabBtn-"] {
+        padding: 0.42rem 0.85rem !important;
+        font-size: 11.5px !important;
+        line-height: 1.15 !important;
+        border-radius: 0.75rem !important;
+        gap: 0.4rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="casinoTabBtn-"] i {
+        font-size: 11.5px !important;
+      }
+
+      /* Настройки (/settings): компактная линия 6 категорий */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #settingsCategoriesNav {
+        padding-top: 0.5rem !important;
+        gap: 0.3rem !important;
+        flex-wrap: nowrap !important;
+        overflow-x: auto !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="settingsCatBtn-"] {
+        padding: 0.32rem 0.62rem !important;
+        height: 1.9rem !important;
+        font-size: 10.5px !important;
+        line-height: 1.15 !important;
+        border-radius: 0.65rem !important;
+        gap: 0.3rem !important;
+        white-space: nowrap !important;
+      }
+
+      /* Админ-панель (/admin): компактная полоса подвкладок кастомизации */
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) #adminCustomizationSubBar {
+        padding: 0.35rem 0.5rem !important;
+        gap: 0.28rem !important;
+        border-radius: 0.8rem !important;
+      }
+      body.mb-dp-desk-nav-compact:not(.phone-shell-mode) [id^="adminCustSubBtn-"] {
+        padding: 0.28rem 0.55rem !important;
+        font-size: 10.5px !important;
+        border-radius: 0.55rem !important;
+      }
+    }
+
+    /* === МОБИЛЬНАЯ НАВИГАЦИЯ (2 РЕЖИМА: FLOATING / SIDEBAR; #mobileBottomNav УДАЛЁН) === */
+    #mobileDrawerHamburgerBtn { display: none; }
+    #mobileFloatingDockWrap { display: none; }
+
+    /* Десктоп: скрываем мобильный док и лист «Ещё» (кроме Phone Shell) */
+    @media (min-width: 768px) {
+      body:not(.phone-shell-mode) #mobileFloatingDockWrap { display: none !important; }
+      body:not(.phone-shell-mode) #mobileDockMoreSheet,
+      body:not(.phone-shell-mode) #mobileDockMoreBackdrop { display: none !important; }
+    }
+
+    /* Мобильный экран (<= 767px) */
+    @media (max-width: 767px) {
+      body.mb-mob-nav-floating #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+      body.mb-mob-nav-floating #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+      body.mb-mob-nav-floating main { padding-bottom: 7.5rem !important; }
+      body.mb-mob-nav-floating footer { padding-bottom: 6.5rem !important; }
+
+      body.mb-mob-nav-sidebar #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+      body.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) #mobileFloatingDockWrap { display: none !important; }
+      body.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) footer { padding-bottom: 1.5rem !important; }
+      body.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+      body.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock main { padding-bottom: 7.5rem !important; }
+      body.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock footer { padding-bottom: 6.5rem !important; }
+    }
+
+    /* Режим Phone Shell на ПК */
+    body.phone-shell-mode.mb-mob-nav-floating #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+    body.phone-shell-mode.mb-mob-nav-floating #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+    body.phone-shell-mode.mb-mob-nav-floating main { padding-bottom: 7.5rem !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar #mobileDrawerHamburgerBtn.mb-hamburger-visible { display: inline-flex !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) #mobileFloatingDockWrap { display: none !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar:not(.mb-mob-sidebar-keep-dock) footer { padding-bottom: 1.5rem !important; }
+    body.phone-shell-mode.mb-mob-nav-sidebar.mb-mob-sidebar-keep-dock #mobileFloatingDockWrap:not(.hidden) { display: flex !important; }
+
+    /* === ПЛАВАЮЩАЯ МОБИЛЬНАЯ ПАНЕЛЬ (FLOATING NAVIGATION DOCK) === */
+    /* Всегда position: fixed + центрирование через left:0; right:0; margin:0 auto (без transform-сдвигов) */
+    #mobileFloatingDockWrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      margin: 0 auto;
+      bottom: max(10px, env(safe-area-inset-bottom, 10px));
+      transform: none;
+      z-index: 46;
+      width: min(calc(100vw - 16px), 430px);
+      max-width: calc(100vw - 16px);
+      flex-direction: column;
+      align-items: center;
+      gap: 7px;
+      pointer-events: none;
+    }
+    body.phone-shell-mode #mobileFloatingDockWrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      margin: 0 auto;
+      bottom: max(12px, env(safe-area-inset-bottom, 12px));
+      transform: none;
+      width: min(calc(100vw - 24px), 448px);
+      max-width: 448px;
+    }
+    /* Повышенная специфичность, чтобы кастомная позиция перетаскивания корректно работала и в phone-shell-mode */
+    body #mobileFloatingDockWrap.mb-dock-custom-pos,
+    body.phone-shell-mode #mobileFloatingDockWrap.mb-dock-custom-pos {
+      position: fixed !important;
+      right: auto !important;
+      bottom: auto !important;
+      margin: 0 !important;
+      transform: none !important;
+      transition: none !important;
+    }
+    #mobileFloatingDockWrap.mb-dock-dragging {
+      user-select: none;
+      opacity: 0.96;
+    }
+
+    /* Контекстная навигация подразделов над плавающим доком */
+    #mobileContextSubNav {
+      pointer-events: auto;
+      max-width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 6px;
+      border-radius: 9999px;
+      background: color-mix(in srgb, var(--mb-bg-darkest) 88%, transparent);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 36%, var(--mb-border));
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.52), 0 0 14px color-mix(in srgb, var(--mb-gold) 12%, transparent);
+      overflow-x: auto;
+      scrollbar-width: none;
+      -ms-overflow-style: none;
+    }
+    #mobileContextSubNav::-webkit-scrollbar { display: none; }
+    #mobileContextSubNav.hidden { display: none !important; }
+    .mb-subnav-chip {
+      flex-shrink: 0;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 5px 10px;
+      border-radius: 9999px;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      color: #d1fae5;
+      background: color-mix(in srgb, var(--mb-bg-surface) 75%, transparent);
+      border: 1px solid transparent;
+      transition: background-color 180ms ease, color 180ms ease, border-color 180ms ease, transform 160ms ease;
+      white-space: nowrap;
+    }
+    .mb-subnav-chip.is-active {
+      background: var(--mb-gold);
+      color: #060b09;
+      border-color: var(--mb-gold);
+      box-shadow: 0 2px 10px color-mix(in srgb, var(--mb-gold) 45%, transparent);
+    }
+    .mb-subnav-chip:active { transform: scale(0.96); }
+
+    /* Основной корпус плавающей панели */
+    #mobileFloatingDockShell {
+      pointer-events: auto;
+      width: 100%;
+      position: relative;
+      border-radius: 22px;
+      padding: 5px;
+      background: color-mix(in srgb, var(--mb-bg-darkest) 88%, transparent);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 44%, var(--mb-border));
+      box-shadow: 0 14px 36px rgba(0, 0, 0, 0.68), 0 0 22px color-mix(in srgb, var(--mb-gold) 16%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+    }
+    #mobileDockDragHandle {
+      display: none;
+      width: 40px;
+      height: 4px;
+      border-radius: 9999px;
+      margin: 0 auto 4px auto;
+      background: color-mix(in srgb, var(--mb-gold) 55%, transparent);
+      cursor: grab;
+      touch-action: none;
+    }
+    body.mb-mob-dock-draggable #mobileDockDragHandle { display: block; }
+    #mobileFloatingDockBar {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      align-items: center;
+      gap: 2px;
+      touch-action: pan-y;
+    }
+    .mb-dock-active-pill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      border-radius: 16px;
+      background: linear-gradient(135deg, color-mix(in srgb, var(--mb-gold) 26%, var(--mb-bg-card)), color-mix(in srgb, var(--mb-gold) 14%, var(--mb-bg-surface)));
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 70%, transparent);
+      box-shadow: 0 4px 14px color-mix(in srgb, var(--mb-gold) 22%, transparent), inset 0 1px 0 rgba(255,255,255,0.12);
+      pointer-events: none;
+      z-index: 0;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1), opacity 180ms ease;
+    }
+    .mb-dock-btn {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 7px 2px;
+      border-radius: 15px;
+      color: color-mix(in srgb, #e2e8f0 74%, var(--mb-accent));
+      transition: color 200ms ease, transform 200ms ease;
+      min-width: 0;
+    }
+    .mb-dock-btn i {
+      font-size: 14px;
+      line-height: 1;
+      transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1), color 200ms ease;
+    }
+    .mb-dock-btn .mb-dock-label {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      line-height: 1.05;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      transition: color 200ms ease;
+    }
+    .mb-dock-btn.is-active {
+      color: var(--mb-gold);
+    }
+    .mb-dock-btn.is-active i {
+      transform: scale(1.14) translateY(-1px);
+      color: var(--mb-gold);
+      filter: drop-shadow(0 0 6px color-mix(in srgb, var(--mb-gold) 55%, transparent));
+    }
+    .mb-dock-btn:active { transform: scale(0.94); }
+    .mb-dock-badge {
+      position: absolute;
+      top: 2px;
+      right: 5px;
+      min-width: 15px;
+      height: 15px;
+      padding: 0 4px;
+      border-radius: 9999px;
+      background: var(--mb-gold);
+      color: #050a08;
+      font-size: 9px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      box-shadow: 0 2px 6px rgba(0,0,0,0.5);
+    }
+    body.mb-dp-mob-nav-compact .mb-dock-label { display: none !important; }
+    @media (max-width: 345px) {
+      .mb-dock-btn .mb-dock-label { font-size: 8px; }
+    }
+
+    /* Всплывающая панель «Ещё» над плавающим доком */
+    #mobileDockMoreSheet {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 96%, transparent);
+      border-color: color-mix(in srgb, var(--mb-gold) 45%, var(--mb-border));
+      box-shadow: 0 -14px 44px rgba(0,0,0,0.75), 0 0 24px color-mix(in srgb, var(--mb-gold) 14%, transparent);
+    }
+    .mb-more-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      padding: 10px 6px;
+      border-radius: 16px;
+      background: color-mix(in srgb, var(--mb-bg-surface) 88%, transparent);
+      border: 1px solid var(--mb-border);
+      color: #e2e8f0;
+      text-align: center;
+      transition: transform 150ms ease, border-color 180ms ease, background-color 180ms ease;
+    }
+    .mb-more-item:hover, .mb-more-item:active {
+      border-color: var(--mb-gold);
+      background: color-mix(in srgb, var(--mb-bg-card) 92%, transparent);
+      transform: translateY(-1px);
+    }
+    .mb-more-item i { color: var(--mb-gold); font-size: 15px; }
+    .mb-more-item span { font-size: 10px; font-weight: 700; line-height: 1.15; }
+
+    /* Скрываем дублирующие верхние вкладки подразделов на телефоне, когда активна контекстная панель дока */
+    @media (max-width: 767px) {
+      body.mb-mob-nav-floating #marketSubTabsBar,
+      body.mb-mob-nav-floating #clubSubTabsBar,
+      body.mb-mob-sidebar-keep-dock #marketSubTabsBar,
+      body.mb-mob-sidebar-keep-dock #clubSubTabsBar {
+        display: none !important;
+      }
+    }
+    body.phone-shell-mode.mb-mob-nav-floating #marketSubTabsBar,
+    body.phone-shell-mode.mb-mob-nav-floating #clubSubTabsBar,
+    body.phone-shell-mode.mb-mob-sidebar-keep-dock #marketSubTabsBar,
+    body.phone-shell-mode.mb-mob-sidebar-keep-dock #clubSubTabsBar {
+      display: none !important;
+    }
+
+    /* Улучшенные элементы меню «Ещё» */
+    .mb-more-item.is-highlight {
+      border-color: color-mix(in srgb, var(--mb-gold) 70%, transparent);
+      background: linear-gradient(135deg, color-mix(in srgb, var(--mb-gold) 18%, var(--mb-bg-card)), color-mix(in srgb, var(--mb-gold) 8%, var(--mb-bg-surface)));
+    }
+    .mb-more-icon-wrap {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 75%, transparent);
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 28%, var(--mb-border));
+    }
+    .mb-more-label { font-size: 10px; font-weight: 700; line-height: 1.15; }
+
+    /* Иерархическая боковая панель: ровное выравнивание, отступы, аккордеон групп */
+    .mb-drawer-section-title {
+      font-size: 10px;
+      font-weight: 800;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: color-mix(in srgb, var(--mb-gold) 78%, #94a3b8);
+      padding: 6px 8px 4px 8px;
+    }
+    .mb-drawer-divider {
+      height: 1px;
+      margin: 12px 4px;
+      background: linear-gradient(90deg, transparent, var(--mb-border), transparent);
+    }
+    .mb-drawer-nav-item, .mb-drawer-group-btn {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 11px;
+      border-radius: 14px;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: #e2e8f0;
+      background: transparent;
+      border: 1px solid transparent;
+      text-align: left;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .mb-drawer-nav-item:hover, .mb-drawer-group-btn:hover {
+      background: color-mix(in srgb, var(--mb-bg-surface) 90%, transparent);
+      border-color: color-mix(in srgb, var(--mb-border) 85%, transparent);
+    }
+    .mb-drawer-nav-item.is-admin-item {
+      border-color: color-mix(in srgb, var(--mb-gold) 45%, transparent);
+      background: color-mix(in srgb, var(--mb-gold) 10%, var(--mb-bg-surface));
+      color: var(--mb-gold);
+    }
+    .mb-drawer-group {
+      border-radius: 15px;
+      border: 1px solid transparent;
+      transition: background-color 180ms ease, border-color 180ms ease;
+    }
+    .mb-drawer-group.is-open {
+      background: color-mix(in srgb, var(--mb-bg-surface) 78%, transparent);
+      border-color: color-mix(in srgb, var(--mb-border) 85%, transparent);
+      padding-bottom: 5px;
+    }
+    .mb-drawer-group.is-active-group > .mb-drawer-group-btn {
+      color: var(--mb-gold);
+    }
+    .mb-drawer-item-icon {
+      width: 22px;
+      height: 22px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 13px;
+      color: var(--mb-gold);
+    }
+    .mb-drawer-item-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mb-drawer-chevron {
+      font-size: 10px;
+      color: color-mix(in srgb, var(--mb-gold) 70%, #94a3b8);
+      transition: transform 200ms ease;
+      flex-shrink: 0;
+    }
+    .mb-drawer-group-children {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 2px 6px 4px 18px;
+      margin-left: 16px;
+      border-left: 1px solid color-mix(in srgb, var(--mb-gold) 30%, var(--mb-border));
+    }
+    .mb-drawer-child-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      padding: 8px 10px;
+      border-radius: 11px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      text-align: left;
+      transition: background-color 150ms ease, color 150ms ease;
+    }
+    .mb-drawer-child-item:hover {
+      background: color-mix(in srgb, var(--mb-bg-card) 85%, transparent);
+      color: #ffffff;
+    }
+    .mb-drawer-child-item.is-active {
+      background: color-mix(in srgb, var(--mb-gold) 18%, var(--mb-bg-card));
+      color: var(--mb-gold);
+      font-weight: 700;
+    }
+    .mb-drawer-child-icon {
+      width: 18px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      font-size: 11.5px;
+      opacity: 0.9;
+    }
+    .mb-drawer-child-label {
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .mb-drawer-badge {
+      min-width: 18px;
+      height: 18px;
+      padding: 0 5px;
+      border-radius: 9999px;
+      background: var(--mb-gold);
+      color: #060b09;
+      font-size: 10px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    #mobileSideDrawerFooter {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 84%, #000 16%);
+      border-top: 1px solid var(--mb-border);
+    }
+    .mb-drawer-logout-btn {
+      background: rgba(159, 18, 57, 0.16);
+      border: 1px solid rgba(244, 63, 94, 0.38);
+      color: #fda4af;
+      transition: background-color 160ms ease, border-color 160ms ease, color 160ms ease;
+    }
+    .mb-drawer-logout-btn:hover {
+      background: rgba(159, 18, 57, 0.30);
+      border-color: rgba(244, 63, 94, 0.70);
+      color: #fff1f2;
+    }
+
+    /* === БОКОВАЯ ПАНЕЛЬ НАВИГАЦИИ НА CSS-ПЕРЕМЕННЫХ ТЕКУЩЕЙ ТЕМЫ === */
+    #mobileSideDrawer {
+      background: var(--mb-bg-darkest) !important;
+      border-right: 1px solid color-mix(in srgb, var(--mb-gold) 36%, var(--mb-border)) !important;
+    }
+    #mobileSideDrawerHeader {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 78%, #000 22%) !important;
+      border-bottom: 1px solid var(--mb-border) !important;
+    }
+    .mb-drawer-profile-card {
+      background: linear-gradient(155deg, var(--mb-bg-surface), var(--mb-bg-card));
+      border: 1px solid color-mix(in srgb, var(--mb-gold) 32%, var(--mb-border));
+    }
+    .mb-drawer-avatar {
+      background: var(--mb-bg-darkest);
+      border: 2px solid color-mix(in srgb, var(--mb-gold) 65%, var(--mb-border));
+    }
+    .mb-drawer-nav-item {
+      color: #e2e8f0;
+      background: transparent;
+      border: 1px solid transparent;
+    }
+    .mb-drawer-nav-item:hover {
+      background: color-mix(in srgb, var(--mb-bg-surface) 85%, transparent);
+      border-color: color-mix(in srgb, var(--mb-border) 80%, transparent);
+    }
+    .mb-drawer-nav-item.is-active {
+      background: linear-gradient(135deg, color-mix(in srgb, var(--mb-gold) 22%, var(--mb-bg-card)), color-mix(in srgb, var(--mb-gold) 10%, var(--mb-bg-surface)));
+      border-color: color-mix(in srgb, var(--mb-gold) 65%, transparent);
+      color: var(--mb-gold);
+    }
+    .mb-drawer-subbtn {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 75%, transparent);
+      border: 1px solid var(--mb-border);
+      color: #d1fae5;
+    }
+    .mb-drawer-subbtn:hover { border-color: var(--mb-gold); color: var(--mb-gold); }
+    .mb-drawer-acc-row {
+      background: color-mix(in srgb, var(--mb-bg-darkest) 82%, transparent);
+      border: 1px solid var(--mb-border);
+    }
+    .mb-drawer-acc-row:hover { border-color: var(--mb-gold); }
+
+    /* Учёт системной настройки уменьшения анимаций */
+    /* ========================================================================= */
+    /* ПОЛНОЭКРАННЫЙ РЕЖИМ ТЕХНИЧЕСКИХ РАБОТ (BANK OF MIROBYTE)                  */
+    /* ========================================================================= */
+    #mbMaintenanceOverlay {
+      display: none;
+      position: fixed;
+      inset: 0;
+      z-index: 2147483647;
+      align-items: center;
+      justify-content: center;
+      padding: clamp(1rem, 4vw, 2rem);
+      background-color: #020604;
+      background-image:
+        radial-gradient(circle at 20% 18%, rgba(16, 185, 129, 0.16) 0%, transparent 46%),
+        radial-gradient(circle at 82% 80%, rgba(230, 200, 117, 0.14) 0%, transparent 48%),
+        repeating-linear-gradient(45deg, rgba(16, 185, 129, 0.018) 0px, rgba(16, 185, 129, 0.018) 1px, transparent 1px, transparent 14px);
+      overflow: hidden;
+      overscroll-behavior: none;
+    }
+    html.mb-maintenance-active,
+    html.mb-maintenance-active body {
+      overflow: hidden !important;
+      height: 100% !important;
+      touch-action: none !important;
+    }
+    html.mb-maintenance-active body > *:not(#mbMaintenanceOverlay) {
+      display: none !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+      user-select: none !important;
+    }
+    html.mb-maintenance-active #mbMaintenanceOverlay {
+      display: flex !important;
+    }
+    .mb-maint-card {
+      position: relative;
+      width: 100%;
+      max-width: 460px;
+      padding: clamp(1.5rem, 4vw, 2.5rem);
+      border-radius: 1.5rem;
+      background: linear-gradient(160deg, rgba(8, 28, 21, 0.94) 0%, rgba(5, 17, 12, 0.98) 100%);
+      border: 1px solid rgba(230, 200, 117, 0.45);
+      box-shadow:
+        0 24px 60px rgba(0, 0, 0, 0.85),
+        0 0 40px rgba(16, 185, 129, 0.12),
+        inset 0 0 24px rgba(230, 200, 117, 0.06);
+      backdrop-filter: blur(16px);
+      text-align: center;
+      color: #d1fae5;
+    }
+    .mb-maint-loader-wrap {
+      position: relative;
+      width: 84px;
+      height: 84px;
+      margin: 0 auto 1.25rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .mb-maint-ring-outer {
+      position: absolute;
+      inset: 0;
+      border-radius: 9999px;
+      border: 2.5px solid rgba(26, 71, 53, 0.75);
+      border-top-color: #e6c875;
+      border-right-color: #ffd700;
+      animation: mbMaintSpin 1.8s linear infinite;
+    }
+    .mb-maint-ring-inner {
+      position: absolute;
+      inset: 9px;
+      border-radius: 9999px;
+      border: 2px solid rgba(16, 185, 129, 0.18);
+      border-bottom-color: #10b981;
+      border-left-color: #34d399;
+      animation: mbMaintSpinReverse 2.4s linear infinite;
+    }
+    .mb-maint-emblem {
+      width: 46px;
+      height: 46px;
+      border-radius: 14px;
+      background: #04100b;
+      border: 1px solid rgba(230, 200, 117, 0.6);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      font-size: 1.5rem;
+      font-weight: 900;
+      color: #e6c875;
+      box-shadow: 0 0 18px rgba(230, 200, 117, 0.22);
+    }
+    .mb-maint-progress {
+      position: relative;
+      height: 4px;
+      width: 100%;
+      max-width: 240px;
+      margin: 1.25rem auto 0;
+      border-radius: 9999px;
+      background: rgba(26, 71, 53, 0.65);
+      overflow: hidden;
+    }
+    .mb-maint-progress-bar {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: -40%;
+      width: 42%;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #10b981, #e6c875, #ffd700);
+      animation: mbMaintSweep 1.7s ease-in-out infinite;
+    }
+    @keyframes mbMaintSpin {
+      to { transform: rotate(360deg); }
+    }
+    @keyframes mbMaintSpinReverse {
+      to { transform: rotate(-360deg); }
+    }
+    @keyframes mbMaintSweep {
+      0% { left: -42%; }
+      50% { left: 100%; }
+      100% { left: -42%; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .mb-dock-active-pill, .mb-dock-btn, .mb-dock-btn i, .mb-subnav-chip, #mobileSideDrawer, #mobileDockMoreSheet,
+      .mb-maint-ring-outer, .mb-maint-ring-inner, .mb-maint-progress-bar {
+        transition-duration: 0.01ms !important;
+        animation-duration: 0.01ms !important;
+      }
+    }
+
+/* ========================================================================= */
+/* BANK OF MIROBYTE v5.1 — LUXURY FINTECH POLISH, SLIDE-OVER & LAYOUT SYSTEM */
+/* ========================================================================= */
+:root {
+  --mb-radius-card: 1.5rem;
+  --mb-radius-ctrl: 0.875rem;
+  --mb-shadow-elevated: 0 18px 42px -12px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  --mb-shadow-gold-glow: 0 14px 36px -10px rgba(230, 200, 117, 0.18), 0 18px 42px -14px rgba(0, 0, 0, 0.78);
+  --mb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Табличные цифры для всех балансов, доходов, курсов и счетчиков */
+.font-mono,
+#userBalanceDisplay,
+#totalPendingBusinessProfit,
+#statBankReserve,
+#statMoneySupply,
+#analyticsTotalIncomeVal,
+#analyticsTotalExpenseVal,
+#analyticsTotalTurnoverText,
+#marketUserCashLabel,
+#marketPortfolioTotalLabel,
+#earnUserBalanceLabel,
+#earnOwnedSlotsBadge,
+#pubProfBalance,
+#pubProfNetWorth,
+#pubProfCardBigBalance {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Мягкая глубина и чёткая иерархия карточек без ломки 4 тем */
+.guilloche-panel {
+  box-shadow: var(--mb-shadow-elevated);
+  transition: border-color 0.22s var(--mb-ease-out), box-shadow 0.22s var(--mb-ease-out), transform 0.22s var(--mb-ease-out);
+}
+.guilloche-gold {
+  box-shadow: var(--mb-shadow-gold-glow);
+}
+
+/* Аккуратная интерактивная отдача для быстрых карточек на главной */
+.mb-quick-tile {
+  position: relative;
+  overflow: hidden;
+  transition: transform 0.2s var(--mb-ease-out), border-color 0.2s var(--mb-ease-out), box-shadow 0.2s var(--mb-ease-out);
+}
+.mb-quick-tile::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(230, 200, 117, 0.06) 0%, transparent 52%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.22s ease;
+}
+.mb-quick-tile:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 16px 32px -12px rgba(0, 0, 0, 0.75);
+}
+.mb-quick-tile:hover::after {
+  opacity: 1;
+}
+
+/* Защита от горизонтального переполнения на мобильных и в Phone Shell */
+main,
+section,
+.guilloche-panel,
+.guilloche-gold {
+  max-width: 100%;
+}
+
+/* Вкладки подразделов раздела «Доход» и единая панель «Админ» */
+.mb-subtabs-strip {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.mb-subtabs-strip::-webkit-scrollbar {
+  display: none;
+}
+@media (min-width: 768px) {
+  .mb-subtabs-strip {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+}
+
+.mb-admin-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  padding: 0.45rem 0.8rem;
+  border-radius: 0.85rem;
+  font-family: 'Cinzel', serif;
+  font-size: 11px;
+  font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
+  border: 1px solid rgba(26, 71, 53, 0.9);
+  background: rgba(5, 17, 12, 0.88);
+  color: #a7f3d0;
+  transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
+}
+.mb-admin-pill:hover {
+  border-color: rgba(230, 200, 117, 0.65);
+  background: rgba(18, 53, 40, 0.92);
+  color: #ffffff;
+}
+.mb-admin-pill.is-active {
+  background: linear-gradient(135deg, #f3dc97 0%, #e6c875 55%, #c9a13d 100%);
+  color: #05110c;
+  border-color: #ffd700;
+  font-weight: 900;
+  box-shadow: 0 6px 18px -6px rgba(230, 200, 117, 0.55);
+}
+
+/* ========================================================================= */
+/* ВЫДВИЖНАЯ ПАНЕЛЬ ИНСПЕКТОРА ПРЕДПРИЯТИЯ (MASTER-DETAIL SLIDE-OVER)        */
+/* ========================================================================= */
+#businessInspectorModal {
+  background: rgba(2, 6, 4, 0.68);
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  opacity: 0;
+  transition: opacity 0.24s var(--mb-ease-out);
+}
+#businessInspectorModal.is-open {
+  opacity: 1;
+}
+#businessInspectorDrawer {
+  width: 100%;
+  max-width: 470px;
+  max-height: 92vh;
+  transform: translateY(28px);
+  opacity: 0.96;
+  transition: transform 0.28s var(--mb-ease-out), opacity 0.24s ease;
+  box-shadow: -16px 0 48px rgba(0, 0, 0, 0.85), inset 1px 0 0 rgba(230, 200, 117, 0.2);
+}
+#businessInspectorModal.is-open #businessInspectorDrawer {
+  transform: translateY(0);
+  opacity: 1;
+}
+@media (min-width: 640px) {
+  #businessInspectorDrawer {
+    height: 100vh;
+    max-height: 100vh;
+    border-radius: 1.75rem 0 0 1.75rem;
+    transform: translateX(100%);
+  }
+  #businessInspectorModal.is-open #businessInspectorDrawer {
+    transform: translateX(0);
+  }
+}
+
+/* Подготовка модульных блоков профиля к Этапу 3 (Витрины и Редактор) */
+[data-profile-block] {
+  scroll-margin-top: 1rem;
+}
+
+/* Уважение системной настройки уменьшенного движения */
+@media (prefers-reduced-motion: reduce) {
+  #businessInspectorModal,
+  #businessInspectorDrawer,
+  .mb-quick-tile,
+  .guilloche-panel,
+  #mbBootSplash {
+    transition: none !important;
+    animation: none !important;
+  }
+}
+
+/* =====================================================================
+ * BANK OF MIROBYTE v5.2 — STAGE 3: PROFILE, HONORS RARITY & EDITOR DND
+ * ===================================================================== */
+
+/* Профиль: фоновые пресеты шапки */
+.mb-prof-banner-emerald_royal {
+  background: radial-gradient(120% 100% at 15% 0%, rgba(16, 185, 129, 0.28) 0%, rgba(10, 31, 24, 0.96) 58%, rgba(5, 16, 13, 0.98) 100%);
+  border-color: rgba(230, 200, 117, 0.34);
+}
+.mb-prof-banner-obsidian_gold {
+  background: radial-gradient(120% 100% at 85% 0%, rgba(230, 200, 117, 0.26) 0%, rgba(17, 19, 22, 0.97) 58%, rgba(8, 10, 12, 0.99) 100%);
+  border-color: rgba(230, 200, 117, 0.45);
+}
+.mb-prof-banner-jade_aurora {
+  background: radial-gradient(110% 110% at 20% 10%, rgba(45, 212, 191, 0.24) 0%, rgba(8, 37, 36, 0.95) 55%, rgba(5, 18, 22, 0.98) 100%);
+  border-color: rgba(45, 212, 191, 0.36);
+}
+.mb-prof-banner-imperial_vault {
+  background: radial-gradient(120% 100% at 50% 0%, rgba(245, 158, 11, 0.24) 0%, rgba(28, 24, 14, 0.96) 58%, rgba(11, 14, 11, 0.99) 100%);
+  border-color: rgba(245, 158, 11, 0.42);
+}
+
+/* Профиль: акцентные переменные */
+.mb-profile-doc.mb-accent-gold,
+.mb-profile-header-card.mb-accent-gold {
+  --mb-prof-accent: #e6c875;
+  --mb-prof-accent-soft: rgba(230, 200, 117, 0.22);
+}
+.mb-profile-doc.mb-accent-emerald,
+.mb-profile-header-card.mb-accent-emerald {
+  --mb-prof-accent: #10b981;
+  --mb-prof-accent-soft: rgba(16, 185, 129, 0.24);
+}
+.mb-profile-doc.mb-accent-sapphire,
+.mb-profile-header-card.mb-accent-sapphire {
+  --mb-prof-accent: #38bdf8;
+  --mb-prof-accent-soft: rgba(56, 189, 248, 0.24);
+}
+.mb-profile-doc.mb-accent-amethyst,
+.mb-profile-header-card.mb-accent-amethyst {
+  --mb-prof-accent: #a78bfa;
+  --mb-prof-accent-soft: rgba(167, 139, 250, 0.24);
+}
+.mb-profile-doc [data-profile-block]:not([data-profile-block="header"]) {
+  box-shadow: 0 12px 28px -18px var(--mb-prof-accent-soft, rgba(230, 200, 117, 0.16));
+}
+
+/* MIROBYTE HONORS — 5 уровней редкости (витринные бейджи и карточки каталога) */
+.mb-honor-badge {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 0.7rem;
+  border-radius: 0.9rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgba(7, 20, 16, 0.85);
+  transition: transform 0.18s ease, border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.mb-honor-badge:hover {
+  transform: translateY(-1px);
+}
+.mb-honor-badge-icon,
+.mb-honor-card-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 0.75rem;
+  flex-shrink: 0;
+}
+.mb-honor-badge-icon {
+  width: 2rem;
+  height: 2rem;
+  font-size: 0.85rem;
+}
+.mb-honor-card-icon {
+  width: 2.5rem;
+  height: 2.5rem;
+  font-size: 1rem;
+}
+.mb-honor-rarity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.12rem 0.45rem;
+  border-radius: 9999px;
+  font-size: 9px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  border: 1px solid transparent;
+}
+.mb-honor-rarity-sym {
+  font-size: 10px;
+  line-height: 1;
+}
+
+/* 1. Common — Базовое */
+.honor-rarity-common {
+  border-color: rgba(148, 163, 184, 0.3);
+  background: linear-gradient(145deg, rgba(26, 36, 34, 0.88), rgba(10, 21, 18, 0.95));
+}
+.honor-rarity-common .mb-honor-badge-icon,
+.honor-rarity-common .mb-honor-card-icon {
+  background: rgba(148, 163, 184, 0.14);
+  color: #cbd5e1;
+  border: 1px solid rgba(148, 163, 184, 0.3);
+}
+.honor-rarity-common .mb-honor-rarity-pill {
+  background: rgba(148, 163, 184, 0.15);
+  color: #cbd5e1;
+  border-color: rgba(148, 163, 184, 0.3);
+}
+
+/* 2. Uncommon — Необычное */
+.honor-rarity-uncommon {
+  border-color: rgba(16, 185, 129, 0.4);
+  background: linear-gradient(145deg, rgba(10, 46, 34, 0.88), rgba(7, 23, 18, 0.96));
+}
+.honor-rarity-uncommon .mb-honor-badge-icon,
+.honor-rarity-uncommon .mb-honor-card-icon {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border: 1px solid rgba(16, 185, 129, 0.42);
+}
+.honor-rarity-uncommon .mb-honor-rarity-pill {
+  background: rgba(16, 185, 129, 0.18);
+  color: #34d399;
+  border-color: rgba(16, 185, 129, 0.4);
+}
+
+/* 3. Rare — Редкое */
+.honor-rarity-rare {
+  border-color: rgba(56, 189, 248, 0.45);
+  background: linear-gradient(145deg, rgba(12, 42, 62, 0.88), rgba(7, 21, 31, 0.96));
+  box-shadow: 0 8px 20px -14px rgba(56, 189, 248, 0.45);
+}
+.honor-rarity-rare .mb-honor-badge-icon,
+.honor-rarity-rare .mb-honor-card-icon {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border: 1px solid rgba(56, 189, 248, 0.45);
+}
+.honor-rarity-rare .mb-honor-rarity-pill {
+  background: rgba(56, 189, 248, 0.18);
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.42);
+}
+
+/* 4. Epic — Эпическое */
+.honor-rarity-epic {
+  border-color: rgba(167, 139, 250, 0.5);
+  background: linear-gradient(145deg, rgba(44, 24, 68, 0.88), rgba(14, 15, 28, 0.97));
+  box-shadow: 0 10px 24px -14px rgba(167, 139, 250, 0.5);
+}
+.honor-rarity-epic .mb-honor-badge-icon,
+.honor-rarity-epic .mb-honor-card-icon {
+  background: rgba(167, 139, 250, 0.2);
+  color: #c4b5fd;
+  border: 1px solid rgba(167, 139, 250, 0.5);
+}
+.honor-rarity-epic .mb-honor-rarity-pill {
+  background: rgba(167, 139, 250, 0.2);
+  color: #d8b4fe;
+  border-color: rgba(167, 139, 250, 0.48);
+}
+
+/* 5. Legendary — Легендарное */
+.honor-rarity-legendary {
+  border-color: rgba(230, 200, 117, 0.72);
+  background: linear-gradient(135deg, rgba(58, 43, 14, 0.92), rgba(20, 27, 18, 0.97) 60%, rgba(44, 32, 10, 0.94));
+  box-shadow: 0 0 0 1px rgba(230, 200, 117, 0.22), 0 12px 28px -12px rgba(230, 200, 117, 0.55);
+}
+.honor-rarity-legendary .mb-honor-badge-icon,
+.honor-rarity-legendary .mb-honor-card-icon {
+  background: linear-gradient(135deg, rgba(230, 200, 117, 0.32), rgba(245, 158, 11, 0.22));
+  color: #fde68a;
+  border: 1px solid rgba(230, 200, 117, 0.72);
+}
+.honor-rarity-legendary .mb-honor-rarity-pill {
+  background: linear-gradient(90deg, rgba(230, 200, 117, 0.28), rgba(245, 158, 11, 0.24));
+  color: #fef08a;
+  border-color: rgba(230, 200, 117, 0.65);
+}
+
+/* Редактор профиля: Drag-and-Drop и мобильный Pointer drag */
+.mb-editor-block-row {
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease, opacity 0.14s ease;
+}
+.mb-editor-block-row.is-dragging {
+  opacity: 0.55;
+  border-color: #e6c875 !important;
+  background: rgba(230, 200, 117, 0.08) !important;
+}
+.mb-editor-block-row.is-drop-target {
+  border-color: #34d399 !important;
+  box-shadow: 0 0 0 2px rgba(52, 211, 153, 0.32);
+}
+.mb-drag-handle {
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+
+    /* === ГАРАНТИРОВАННОЕ ОТОБРАЖЕНИЕ НАВИГАЦИИ ПК (>= 768px) И МИНИМАЛИСТИЧНЫЙ РЕЖИМ ИКОНОК (v6.1.0) === */
+    @media (min-width: 768px) {
+      body:not(.phone-shell-mode) #desktopSlashNavBar {
+        display: flex !important;
+        overflow: visible !important;
+      }
+      body:not(.phone-shell-mode) #desktopHomeTabsBar {
+        display: flex !important;
+        overflow: visible !important;
+      }
+
+      /* Минималистичный режим ПК: только красивые иконки + аккуратные всплывающие подписи */
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopSlashNavBar {
+        padding: 0.35rem 0.55rem !important;
+        border-radius: 1.1rem !important;
+        background: color-mix(in srgb, var(--mb-bg-darkest, #04120c) 88%, transparent) !important;
+        backdrop-filter: blur(16px) !important;
+        -webkit-backdrop-filter: blur(16px) !important;
+        border-color: color-mix(in srgb, var(--mb-gold, #e6c875) 35%, transparent) !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopSlashNavBar .mb-desk-nav-label,
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopHomeTabsBar .mb-desk-nav-label {
+        display: none !important;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopSlashNavBar .mb-desk-icon-btn {
+        width: 2.55rem !important;
+        height: 2.35rem !important;
+        padding: 0 !important;
+        border-radius: 0.85rem !important;
+        position: relative !important;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopSlashNavBar .mb-desk-icon-btn i {
+        font-size: 0.98rem !important;
+        margin: 0 !important;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopHomeTabsBar {
+        padding-bottom: 0.5rem !important;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopHomeTabsBar .mb-desk-icon-btn {
+        width: 2.3rem !important;
+        height: 2.15rem !important;
+        padding: 0 !important;
+        border-radius: 0.78rem !important;
+        position: relative !important;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) #desktopHomeTabsBar .mb-desk-icon-btn i {
+        font-size: 0.9rem !important;
+        margin: 0 !important;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) .mb-desk-icon-btn:hover {
+        transform: translateY(-1px);
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) .mb-desk-icon-btn[data-tooltip]::after {
+        content: attr(data-tooltip);
+        position: absolute;
+        left: 50%;
+        top: calc(100% + 7px);
+        transform: translateX(-50%) translateY(-3px);
+        padding: 0.25rem 0.55rem;
+        border-radius: 0.55rem;
+        background: rgba(3, 14, 10, 0.96);
+        border: 1px solid rgba(230, 200, 117, 0.5);
+        color: #f8fafc;
+        font-family: 'Inter', sans-serif;
+        font-size: 10px;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: none;
+        white-space: nowrap;
+        pointer-events: none;
+        opacity: 0;
+        z-index: 60;
+        box-shadow: 0 8px 18px rgba(0, 0, 0, 0.55);
+        transition: opacity 0.16s ease, transform 0.16s ease;
+      }
+      body.mb-dp-desk-nav-icons:not(.phone-shell-mode) .mb-desk-icon-btn[data-tooltip]:hover::after {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+    }
