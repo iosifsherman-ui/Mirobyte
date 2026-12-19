@@ -14,6 +14,8 @@ import {
   EXCHANGE_DIVIDEND_MAX_HOURS,
   MAX_USER_LIMIT_ORDERS,
   MAX_USER_TREASURY_DEPOSITS,
+  MAX_COSMIC_COPIES_PER_LOCATION,
+  MAX_REAL_ESTATE_UPGRADE_LEVEL,
   TREASURY_DEPOSIT_PLANS,
   DAILY_QUESTS_CATALOG,
   LUXURY_RESALE_TAX_RATE,
@@ -70,7 +72,7 @@ import {
   normalizeUserDailyQuests,
   calculateTreasuryDepositStatus,
   calculateUserPortfolioValue
-} from './math.js?v=20261215r4';
+} from './math.js';
 
 // Ссылка на ядро (устанавливается из core.js при инициализации)
 let Core = null;
@@ -228,46 +230,28 @@ export function requestRender() {
 export function updateDesktopAndMobileNavHighlights() {
   if (!Core) return;
   const { currentRoute, currentMarketSubTab, activeTabName } = Core.state;
-  const isTorgActive = currentRoute === '/market' && ['privileges', 'art', 'garage', 'realestate', 'cosmos'].includes(currentMarketSubTab);
-  const isP2PAucActive = currentRoute === '/market' && currentMarketSubTab === 'p2pauction';
   const isExchangeActive = currentRoute === '/market' && currentMarketSubTab === 'exchange';
+  const isAuctionActive = currentRoute === '/market' && currentMarketSubTab === 'p2pauction';
+  const isTorgActive = currentRoute === '/market' && !isExchangeActive && !isAuctionActive;
+  const isMailActive = currentRoute === '/' && activeTabName === 'mail';
+  const isHomeActive = currentRoute === '/' && !isMailActive;
 
   const setSlashBtnStyle = (id, active, defaultBorder) => {
     const btn = document.getElementById(id);
     if (!btn || btn.classList.contains('hidden')) return;
     btn.className = active
-      ? 'tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-gold text-black shadow-md whitespace-nowrap flex items-center gap-1.5'
-      : `tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-surface ${defaultBorder} hover:bg-bank-card whitespace-nowrap flex items-center gap-1.5`;
+      ? 'mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-gold text-black shadow-md whitespace-nowrap flex items-center justify-center gap-1.5'
+      : `mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider transition-all bg-bank-surface ${defaultBorder} hover:bg-bank-card whitespace-nowrap flex items-center justify-center gap-1.5`;
   };
 
-  setSlashBtnStyle('slashBtn-home', currentRoute === '/', 'text-emerald-300 border border-bank-border');
+  setSlashBtnStyle('slashBtn-home', isHomeActive, 'text-emerald-300 border border-bank-border');
   setSlashBtnStyle('slashBtn-earn', currentRoute === '/earn', 'text-emerald-300 border border-emerald-500/30');
   setSlashBtnStyle('slashBtn-torg', isTorgActive, 'text-amber-300 border border-amber-500/40');
-  setSlashBtnStyle('slashBtn-p2pauction', isP2PAucActive, 'text-rose-300 border border-rose-500/40');
+  setSlashBtnStyle('slashBtn-p2pauction', isAuctionActive, 'text-rose-300 border border-rose-500/40');
   setSlashBtnStyle('slashBtn-exchange', isExchangeActive, 'text-bank-gold border border-bank-gold/40');
+  setSlashBtnStyle('slashBtn-mail', isMailActive, 'text-emerald-300 border border-bank-border');
   setSlashBtnStyle('slashBtn-club', currentRoute === '/club', 'text-purple-300 border border-purple-500/40');
-
-  const mobileMap = {
-    dashboard: currentRoute === '/' && activeTabName === 'dashboard',
-    earn: currentRoute === '/earn',
-    torg: isTorgActive,
-    p2pauction: isP2PAucActive,
-    market: isExchangeActive,
-    club: currentRoute === '/club',
-    mail: currentRoute === '/' && activeTabName === 'mail',
-    leaderboard: currentRoute === '/' && activeTabName === 'leaderboard',
-    banknotes: currentRoute === '/' && activeTabName === 'banknotes',
-    rules: currentRoute === '/' && activeTabName === 'rules',
-    admin: currentRoute === '/admin'
-  };
-
-  Object.entries(mobileMap).forEach(([key, isActive]) => {
-    const btn = document.getElementById(`bNavBtn-${key}`);
-    if (!btn || btn.classList.contains('hidden')) return;
-    btn.className = isActive
-      ? 'flex-shrink-0 min-w-[54px] flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-black bg-bank-gold border border-bank-gold shadow-md transition-all'
-      : 'flex-shrink-0 min-w-[54px] flex flex-col items-center justify-center py-1 px-1.5 rounded-xl text-emerald-300/85 hover:text-white transition-all';
-  });
+  setSlashBtnStyle('slashBtn-admin', currentRoute === '/admin', 'text-bank-gold border border-bank-gold/40');
 
   if (typeof window !== 'undefined') {
     if (typeof window.renderMobileFloatingDock === 'function') window.renderMobileFloatingDock();
@@ -323,7 +307,6 @@ export function renderCurrentView() {
   const authSec = document.getElementById('authSection');
   const appSec = document.getElementById('appContainer');
   const deniedSec = document.getElementById('adminAccessDeniedScreen');
-  const mobileBottomNav = document.getElementById('mobileBottomNav');
 
   const currentUser = Core.state.currentUser;
   const isDemoMode = Core.state.isDemoMode;
@@ -334,7 +317,6 @@ export function renderCurrentView() {
     authSec?.classList.remove('hidden');
     appSec?.classList.add('hidden');
     deniedSec?.classList.add('hidden');
-    mobileBottomNav?.classList.add('hidden');
     document.getElementById('demoModeActiveBanner')?.classList.add('hidden');
     document.getElementById('taxDebtAlertBanner')?.classList.add('hidden');
     if (typeof window !== 'undefined' && typeof window.applyMobileNavLayoutToDOM === 'function') window.applyMobileNavLayoutToDOM();
@@ -355,7 +337,6 @@ export function renderCurrentView() {
     return;
   }
 
-  mobileBottomNav?.classList.remove('hidden');
   document.getElementById('demoModeActiveBanner')?.classList.toggle('hidden', !isDemoMode);
 
   const taxDecl = calculateUserTaxDeclaration(u, Core.appData.loans, Core.appData.settings, Core.getServerTime(), isDemoMode);
@@ -394,7 +375,7 @@ export function renderCurrentView() {
   }
 
   authSec?.classList.add('hidden');
-  ['slashBtn-admin', 'bNavBtn-admin'].forEach(id => document.getElementById(id)?.classList.toggle('hidden', !hasAnyAdminRight));
+  document.getElementById('slashBtn-admin')?.classList.toggle('hidden', !hasAnyAdminRight);
 
   if (currentRoute === '/admin' && !hasAnyAdminRight) {
     appSec?.classList.add('hidden');
@@ -413,7 +394,8 @@ export function renderCurrentView() {
     '/club': 'routeView-club',
     '/market': 'routeView-market',
     '/admin': 'routeView-admin',
-    '/settings': 'routeView-settings'
+    '/settings': 'routeView-settings',
+    '/profile': 'routeView-profile'
   };
   Object.entries(routeMap).forEach(([rKey, domId]) => {
     const active = rKey === '/settings' ? isSettingsRoute : (rKey === currentRoute);
@@ -442,6 +424,14 @@ export function renderCurrentView() {
     renderMarketView();
   } else if (isSettingsRoute) {
     if (Core.renderSettingsPage) Core.renderSettingsPage();
+  } else if (currentRoute === '/profile') {
+    if (Core.state.pendingDeepLinkProfileUser) {
+      Core.state.activeProfileUsername = Core.state.pendingDeepLinkProfileUser;
+      Core.state.pendingDeepLinkProfileUser = null;
+    } else if (!Core.state.activeProfileUsername && u) {
+      Core.state.activeProfileUsername = u.username;
+    }
+    if (Core.renderActiveProfilePage) Core.renderActiveProfilePage();
   } else if (currentRoute === '/admin' && hasAnyAdminRight) {
     renderAdminView();
   }
@@ -466,7 +456,7 @@ export function renderNavBarRight() {
 
   box.innerHTML = `
     <div class="flex items-center space-x-1 sm:space-x-2 flex-shrink-0">
-      <div class="flex items-center gap-1.5 cursor-pointer p-1 rounded-xl hover:bg-bank-card/50 transition-colors" onclick="openSettingsModal()" title="Настройки профиля">
+      <div class="flex items-center gap-1.5 cursor-pointer p-1 rounded-xl hover:bg-bank-card/50 transition-colors" onclick="openPlayerPublicProfileModal('${escapeJsAttr(u.username)}')" title="Мой профиль">
         <div class="relative flex-shrink-0">
           <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl ${frameClass} overflow-hidden bg-black flex items-center justify-center">${avatarHtml}</div>
           ${cornerEmoji ? `<span class="avatar-corner-badge">${cornerEmoji}</span>` : ''}
@@ -536,8 +526,11 @@ export function renderDashboard(u) {
 
   updatePortfolioBadgeOnCard(u);
   applyCardThemeToDOM(u.cardTheme || 'emerald', u.cardBgImage);
+  if (Core.syncSiteThemeFromUser) Core.syncSiteThemeFromUser(u);
   renderP2PAndCourtStatusOnDashboard(u);
   renderPlayerAnalyticsDashboard(u);
+  if (Core.renderDashboardMyPurchases) Core.renderDashboardMyPurchases(u);
+  if (Core.syncHonorsUnlockNotifications) Core.syncHonorsUnlockNotifications(u);
   renderUserInventoryVault(u);
   if (Core.applyEquippedDecorationsToDashboard) Core.applyEquippedDecorationsToDashboard(u);
   updateRealtimeBusinessAndHackCounters();
@@ -847,8 +840,8 @@ export function collectUserAuctionableAssets(u) {
       items.push({
         val: `decoration|${instId}`,
         categoryGroup: 'vault',
-        badge: `💎 Украшение (навсегда) • ${snap.sticker || '💎'}`,
-        title: snap.title || 'Украшение',
+        badge: `💎 Драгоценность (коллекция) • ${snap.sticker || '💎'}`,
+        title: snap.title || 'Драгоценность',
         sub: `Покупка: ${formatBaity(val)} • Постоянное владение`,
         icon: 'fa-gem',
         image: snap.imageUrl || generateDecorationSvgDataUrl(snap),
@@ -2363,17 +2356,25 @@ export function renderRealEstateShop() {
     const rData = u.realEstate?.[item.id] || { count: 0, status: 'idle' };
     const count = Number(rData.count || 0);
     const dynPrice = getDynamicShopPrice(item.id, item.price, 'realestate');
-    const unitHourly = Math.round(dynPrice * ((item.hourlyRatePct || 5) / 100));
-    const info = reCalc.perItem[item.id] || { state: 'idle', leftMs: 0, earned: 0, hourly: unitHourly * Math.max(1, count), fillPct: 0 };
+    const baseRatePct = Number(item.hourlyRatePct || 0.70);
+    const unitHourlyBase = Math.round(dynPrice * (baseRatePct / 100));
+    const info = reCalc.perItem[item.id] || {
+      state: 'idle', leftMs: 0, earned: 0, hourly: unitHourlyBase * Math.max(1, count), fillPct: 0,
+      upgradeLevel: 0, yieldMultiplier: 1, unitValuation: dynPrice, isUpgrading: false, upgLeftMs: 0,
+      nextUpgradeCost: 0, nextUpgradeDurationMs: 0, nextUpgradeMeta: null
+    };
+    const effLvl = Number(info.upgradeLevel || 0);
+    const effUnitHourly = Math.round(unitHourlyBase * Number(info.yieldMultiplier || 1));
 
     let statusSectionHtml = '';
     if (count > 0) {
+      let rentHtml = '';
       if (info.state === 'idle') {
-        statusSectionHtml = `<button onclick="activateRealEstateRental('${item.id}', this)" class="tap-btn w-full py-1.5 rounded-xl bg-emerald-600 text-emerald-950 font-royal font-black text-[10px] uppercase">🔑 Сдать (⏱ ${item.prepMinutes}м)</button>`;
+        rentHtml = `<button onclick="activateRealEstateRental('${item.id}', this)" class="tap-btn w-full py-1.5 rounded-xl bg-emerald-600 text-emerald-950 font-royal font-black text-[10px] uppercase">🔑 Сдать (⏱ ${item.prepMinutes}м)</button>`;
       } else if (info.state === 'preparing') {
-        statusSectionHtml = `<div class="p-2 rounded-xl bg-amber-950/60 border border-amber-400/50 flex items-center justify-between text-[10px] font-mono"><span class="text-amber-300">Подготовка...</span><span id="rePrepTimer-${item.id}" class="text-white font-bold">${formatCountdownHMS(info.leftMs)}</span></div>`;
+        rentHtml = `<div class="p-2 rounded-xl bg-amber-950/60 border border-amber-400/50 flex items-center justify-between text-[10px] font-mono"><span class="text-amber-300">Подготовка...</span><span id="rePrepTimer-${item.id}" class="text-white font-bold">${formatCountdownHMS(info.leftMs)}</span></div>`;
       } else {
-        statusSectionHtml = `
+        rentHtml = `
           <div class="p-2 rounded-xl bg-bank-surface border border-emerald-500/40 space-y-1">
             <div class="flex justify-between text-[10px] font-mono">
               <span class="text-emerald-300">+${formatBaity(info.hourly)}/ч:</span>
@@ -2383,6 +2384,23 @@ export function renderRealEstateShop() {
           </div>
         `;
       }
+
+      let upgHtml = '';
+      if (info.isUpgrading) {
+        upgHtml = `<div class="p-1.5 rounded-xl bg-indigo-950/70 border border-indigo-400/50 flex items-center justify-between text-[9px] font-mono"><span class="text-indigo-200">🏗️ Улучшение → Ур. ${effLvl + 1}/5</span><span class="text-white font-bold">${formatCountdownHMS(info.upgLeftMs)}</span></div>`;
+      } else if (effLvl < MAX_REAL_ESTATE_UPGRADE_LEVEL && info.nextUpgradeMeta) {
+        const bonusPct = Math.round(Number(info.nextUpgradeMeta.yieldBonus || 0) * 100);
+        upgHtml = `
+          <button type="button" onclick="upgradeRealEstateObject('${item.id}', this)" class="tap-btn w-full py-1.5 px-2 rounded-xl bg-bank-surface hover:bg-bank-card border border-bank-gold/55 text-bank-gold font-bold text-[10px] flex items-center justify-between gap-1">
+            <span class="truncate">⬆️ Ур. ${effLvl + 1}/5 (+${bonusPct}% • ${info.nextUpgradeMeta.durationMin}м)</span>
+            <span class="font-mono whitespace-nowrap">${formatBaity(info.nextUpgradeCost)}</span>
+          </button>
+        `;
+      } else {
+        upgHtml = `<div class="px-2 py-1 rounded-xl bg-emerald-950/60 border border-emerald-400/40 text-center text-[9px] font-mono text-emerald-300">★ Макс. уровень 5/5 (×${info.yieldMultiplier})</div>`;
+      }
+
+      statusSectionHtml = `<div class="space-y-1.5">${rentHtml}${upgHtml}</div>`;
     }
 
     return `
@@ -2390,9 +2408,9 @@ export function renderRealEstateShop() {
         <div>
           <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-32 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
             <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
-            ${item.propertyType ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-bank-gold/40 text-amber-200 text-[8px] font-mono uppercase max-w-[58%] truncate">${escapeHtml(item.propertyType)}</span>` : ''}
-            <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-emerald-400/60 text-emerald-300 text-[9px] font-mono font-bold">+${formatBaity(unitHourly)}/ч</span>
-            ${count > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏢 ×${count}</span>` : ''}
+            ${item.propertyType ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-bank-gold/40 text-amber-200 text-[8px] font-mono uppercase max-w-[54%] truncate">${escapeHtml(item.propertyType)}</span>` : ''}
+            <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-emerald-400/60 text-emerald-300 text-[9px] font-mono font-bold">+${formatBaity(effUnitHourly)}/ч (${baseRatePct}%)</span>
+            ${count > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏢 ×${count} • Ур.${effLvl}/5</span>` : ''}
           </div>
           <h4 class="font-royal font-black text-xs sm:text-base text-white truncate">${escapeHtml(item.title)}</h4>
           <p class="text-[10px] text-emerald-300/80 mt-0.5 hidden sm:block">${escapeHtml(item.info)}</p>
@@ -2477,7 +2495,7 @@ export function renderCosmicEmpireShop() {
             <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
             ${item.tierLabel ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-purple-400/50 text-purple-200 text-[8px] font-mono uppercase">${escapeHtml(item.tierLabel)}</span>` : ''}
             <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-purple-400/60 text-purple-200 text-[9px] font-mono font-bold">Макс. баз: ${item.maxHourlyRatePct}%/ч</span>
-            ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-purple-950/95 border border-purple-400 text-purple-200 text-[9px] font-mono font-black">🌌 ×${ownedCount}</span>` : ''}
+            ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-purple-950/95 border border-purple-400 text-purple-200 text-[9px] font-mono font-black">🌌 ${ownedCount} / ${MAX_COSMIC_COPIES_PER_LOCATION}</span>` : ''}
           </div>
           <div class="text-[9px] font-mono text-purple-300 uppercase truncate">${escapeHtml(item.subtitle)}</div>
           <h4 class="font-royal font-black text-xs sm:text-base text-white truncate">${escapeHtml(item.title)}</h4>
@@ -2487,8 +2505,8 @@ export function renderCosmicEmpireShop() {
         <div class="pt-2 border-t border-bank-border/60 space-y-1.5">
           <div class="font-royal font-black text-xs sm:text-base text-bank-gold">${formatBaity(dynPrice)}</div>
           <div class="flex items-center gap-1">
-            <button onclick="buyLuxuryCatalogAsset('${item.id}', 'cosmos', this)" class="tap-btn flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-500 text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-lg">
-              ${ownedCount > 0 ? '+1 Локация' : 'Купить локацию'}
+            <button onclick="buyLuxuryCatalogAsset('${item.id}', 'cosmos', this)" ${ownedCount >= MAX_COSMIC_COPIES_PER_LOCATION ? 'disabled' : ''} class="tap-btn flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-purple-500 via-fuchsia-500 to-amber-500 text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-lg disabled:opacity-45">
+              ${ownedCount >= MAX_COSMIC_COPIES_PER_LOCATION ? `Лимит ${MAX_COSMIC_COPIES_PER_LOCATION}/${MAX_COSMIC_COPIES_PER_LOCATION}` : (ownedCount > 0 ? '+1 Локация' : 'Купить локацию')}
             </button>
             ${ownedCount > 0 ? `
               <button onclick="openCreateP2PAuctionModal('cosmos|${item.id}')" class="tap-btn py-1.5 px-2 rounded-xl bg-bank-surface border border-bank-gold/50 text-bank-gold font-bold text-[10px]" title="Выставить на 24ч Аукцион">🔨</button>
@@ -2592,7 +2610,7 @@ export function renderUserInventoryVault(u) {
         id: dec.decorationId || instId,
         instanceId: instId,
         category: 'jewelry',
-        title: `${snap.sticker || '💎'} ${snap.title || 'Украшение'}`,
+        title: `${snap.sticker || '💎'} ${snap.title || 'Драгоценность'}`,
         desc: `${snap.description || ''} (Владение навсегда)`,
         artwork: snap.imageUrl || generateDecorationSvgDataUrl(snap),
         price: Number(dec.purchasePrice || 0),
@@ -3161,4 +3179,41 @@ export function renderAdminView() {
   Core.renderAdminAllMailsView();
   if (Core.renderAdminOverviewDashboard) Core.renderAdminOverviewDashboard();
   if (Core.renderAdminDecorationsList) Core.renderAdminDecorationsList();
+}
+
+export function renderDashboardRecentTransactions(u) {
+  const box = document.getElementById('dashboardRecentTxList');
+  if (!box || !Core || !u) return;
+  const myKey = normalizeLogin(u.username);
+  const txs = (Core.appData.transactions || [])
+    .filter(tx => tx && (normalizeLogin(tx.from) === myKey || normalizeLogin(tx.to) === myKey))
+    .slice(0, 6);
+
+  if (txs.length === 0) {
+    box.innerHTML = `<div class="text-[11px] text-emerald-400/70 py-2 text-center">Пока нет недавних операций.</div>`;
+    return;
+  }
+
+  box.innerHTML = txs.map(tx => {
+    const isIncoming = normalizeLogin(tx.to) === myKey;
+    const peer = isIncoming ? (tx.from || 'Банк') : (tx.to || 'Банк');
+    const sign = isIncoming ? '+' : '−';
+    const amtClass = isIncoming ? 'text-emerald-300' : 'text-rose-300';
+    const icon = isIncoming ? 'fa-arrow-down-left text-emerald-400' : 'fa-arrow-up-right text-rose-400';
+    const comment = tx.comment ? escapeHtml(String(tx.comment).slice(0, 60)) : (isIncoming ? 'Входящий перевод' : 'Исходящий перевод');
+    return `
+      <div class="flex items-center justify-between gap-2 px-3 py-2 rounded-2xl bg-bank-darkest/80 border border-bank-border/70 text-xs">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-7 h-7 rounded-xl bg-bank-surface border border-bank-border flex items-center justify-center flex-shrink-0">
+            <i class="fa-solid ${icon} text-[11px]"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="font-semibold text-white truncate">${isIncoming ? 'От' : 'Кому'} @${escapeHtml(peer)}</div>
+            <div class="text-[10px] text-emerald-400/70 truncate">${comment}</div>
+          </div>
+        </div>
+        <div class="font-mono font-bold ${amtClass} whitespace-nowrap">${sign}${formatBaity(Number(tx.amount || 0))}</div>
+      </div>
+    `;
+  }).join('');
 }

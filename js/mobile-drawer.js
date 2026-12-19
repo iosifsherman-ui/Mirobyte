@@ -13,7 +13,7 @@ import {
   formatBaity,
   normalizeLogin,
   sanitizeImageUrl
-} from './math.js?v=20261215r4';
+} from './math.js';
 
 let Core = null;
 let drawerOpen = false;
@@ -34,8 +34,8 @@ const MOBILE_DOCK_POS_KEY = 'mb_mobile_dock_pos_v1';
 
 const PRIMARY_DOCK_ITEMS = [
   { key: 'home',     label: 'Главная',  icon: 'fa-wallet' },
-  { key: 'earn',     label: 'Промыслы', icon: 'fa-industry' },
-  { key: 'torg',     label: 'Торгъ',    icon: 'fa-bag-shopping' },
+  { key: 'earn',     label: 'Доход',    icon: 'fa-industry' },
+  { key: 'torg',     label: 'Рынок',    icon: 'fa-bag-shopping' },
   { key: 'exchange', label: 'Биржа',    icon: 'fa-chart-line' },
   { key: 'mail',     label: 'Телеграф', icon: 'fa-paper-plane' }
 ];
@@ -53,12 +53,16 @@ export function bindCoreToMobileDrawer(coreApi) {
 export function getMobileNavLayout() {
   try {
     const saved = localStorage.getItem(MOBILE_NAV_LAYOUT_STORAGE_KEY);
-    if (saved === 'bottom' || saved === 'sidebar' || saved === 'floating') return saved;
+    if (saved === 'sidebar' || saved === 'floating') return saved;
+    if (saved === 'bottom') {
+      // Мягкая миграция после удаления закреплённой нижней панели (#mobileBottomNav)
+      localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, 'floating');
+      return 'floating';
+    }
   } catch (e) {}
   const u = Core?.state?.currentUser ? Core.findUser(Core.state.currentUser) : null;
   const fromUser = u?.devicePrefs?.mobile?.navLayout;
-  if (fromUser === 'bottom' || fromUser === 'sidebar' || fromUser === 'floating') return fromUser;
-  // По умолчанию для НОВЫХ пользователей — новая плавающая панель (без сброса старых!)
+  if (fromUser === 'sidebar' || fromUser === 'floating') return fromUser;
   return 'floating';
 }
 
@@ -103,15 +107,51 @@ export function setMobileDockDraggable(enabled) {
   }
 }
 
+function getDockViewportBounds(dockW, dockH) {
+  const vv = typeof window !== 'undefined' ? window.visualViewport : null;
+  const vpW = Math.round(vv?.width || document.documentElement.clientWidth || window.innerWidth || 390);
+  const vpH = Math.round(vv?.height || document.documentElement.clientHeight || window.innerHeight || 844);
+  const padX = 8;
+  const minY = 60;
+  const padBottom = 10;
+
+  let minX = padX;
+  let maxX = Math.max(padX, vpW - dockW - padX);
+
+  // В режиме Phone Shell ограничиваем координаты пределами контейнера #phoneShellWrapper
+  if (document.body.classList.contains('phone-shell-mode')) {
+    const shell = document.getElementById('phoneShellWrapper');
+    if (shell) {
+      const sRect = shell.getBoundingClientRect();
+      if (sRect.width > 120) {
+        minX = Math.max(padX, Math.round(sRect.left) + padX);
+        maxX = Math.max(minX, Math.min(vpW - dockW - padX, Math.round(sRect.right) - dockW - padX));
+      }
+    }
+  }
+
+  const maxY = Math.max(minY, vpH - dockH - padBottom);
+  return { minX, maxX, minY, maxY, vpW, vpH };
+}
+
 function loadSavedDockPosition() {
   try {
     const raw = localStorage.getItem(MOBILE_DOCK_POS_KEY);
-    if (!raw) { dockDragPosition = null; return; }
-    const parsed = JSON.parse(raw);
-    if (parsed && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
-      dockDragPosition = { x: parsed.x, y: parsed.y };
+    if (raw) {
+      const parsed = JSON.parse(raw);
+      if (parsed && Number.isFinite(parsed.x) && Number.isFinite(parsed.y)) {
+        dockDragPosition = { x: parsed.x, y: parsed.y };
+        return;
+      }
     }
-  } catch (e) { dockDragPosition = null; }
+  } catch (e) {}
+  const u = Core?.state?.currentUser ? Core.findUser(Core.state.currentUser) : null;
+  const fromPrefs = u?.devicePrefs?.mobile?.floatingDockPos;
+  if (fromPrefs && Number.isFinite(fromPrefs.x) && Number.isFinite(fromPrefs.y)) {
+    dockDragPosition = { x: fromPrefs.x, y: fromPrefs.y };
+    return;
+  }
+  dockDragPosition = null;
 }
 
 function saveDockPosition(pos) {
@@ -122,30 +162,46 @@ function saveDockPosition(pos) {
   } catch (e) {}
 }
 
+function clearDockInlinePosition(wrap) {
+  if (!wrap) return;
+  wrap.classList.remove('mb-dock-custom-pos', 'mb-dock-dragging');
+  wrap.style.left = '';
+  wrap.style.right = '';
+  wrap.style.top = '';
+  wrap.style.bottom = '';
+  wrap.style.transform = '';
+  wrap.style.margin = '';
+}
+
 function applySavedDockPosition() {
   const wrap = document.getElementById('mobileFloatingDockWrap');
   if (!wrap) return;
   if (!getMobileDockDraggable() || !dockDragPosition) {
-    wrap.classList.remove('mb-dock-custom-pos');
-    wrap.style.left = '';
-    wrap.style.top = '';
-    wrap.style.bottom = '';
-    wrap.style.transform = '';
+    clearDockInlinePosition(wrap);
     return;
   }
+  if (wrap.classList.contains('hidden')) return;
+
   const rect = wrap.getBoundingClientRect();
-  const w = rect.width || Math.min((window.innerWidth || 390) - 16, 430);
-  const h = rect.height || 64;
-  const maxX = Math.max(8, (window.innerWidth || 390) - w - 8);
-  const maxY = Math.max(64, (window.innerHeight || 844) - h - 8);
-  const clampedX = Math.min(maxX, Math.max(8, dockDragPosition.x));
-  const clampedY = Math.min(maxY, Math.max(64, dockDragPosition.y));
+  const vpW = document.documentElement.clientWidth || window.innerWidth || 390;
+  const fallbackW = document.body.classList.contains('phone-shell-mode')
+    ? Math.min(vpW - 24, 448)
+    : Math.min(vpW - 16, 430);
+  const w = (rect.width && rect.width > 40) ? rect.width : fallbackW;
+  const h = (rect.height && rect.height > 20) ? rect.height : 68;
+
+  const { minX, maxX, minY, maxY } = getDockViewportBounds(w, h);
+  const clampedX = Math.round(Math.min(maxX, Math.max(minX, dockDragPosition.x)));
+  const clampedY = Math.round(Math.min(maxY, Math.max(minY, dockDragPosition.y)));
+
   dockDragPosition = { x: clampedX, y: clampedY };
   wrap.classList.add('mb-dock-custom-pos');
   wrap.style.left = `${clampedX}px`;
   wrap.style.top = `${clampedY}px`;
+  wrap.style.right = 'auto';
   wrap.style.bottom = 'auto';
   wrap.style.transform = 'none';
+  wrap.style.margin = '0';
 }
 
 export function resetMobileDockPosition(silent = false) {
@@ -156,13 +212,9 @@ export function resetMobileDockPosition(silent = false) {
 }
 
 export function setMobileNavLayout(layout) {
-  const normalized = (layout === 'bottom' || layout === 'sidebar' || layout === 'floating') ? layout : 'floating';
+  const normalized = layout === 'sidebar' ? 'sidebar' : 'floating';
   try { localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, normalized); } catch (e) {}
   applyMobileNavLayoutToDOM();
-  if (normalized === 'bottom') {
-    closeMobileDrawer();
-    closeMobileDockMoreSheet();
-  }
   if (Core && typeof Core.saveDevicePrefSetting === 'function' && !Core.state.isDemoMode && Core.state.currentUser) {
     Core.saveDevicePrefSetting('mobile', 'navLayout', normalized);
   }
@@ -180,7 +232,7 @@ export function applyMobileNavLayoutToDOM() {
   const showHamburger = hasSession && (layout === 'sidebar' || layout === 'floating');
 
   document.body.classList.toggle('mb-mob-nav-floating', layout === 'floating');
-  document.body.classList.toggle('mb-mob-nav-bottom', layout === 'bottom');
+  document.body.classList.remove('mb-mob-nav-bottom');
   document.body.classList.toggle('mb-mob-nav-sidebar', layout === 'sidebar');
   document.body.classList.toggle('mb-mob-sidebar-keep-dock', layout === 'sidebar' && keepDockWithSidebar);
   document.body.classList.toggle('mb-mob-dock-draggable', getMobileDockDraggable());
@@ -198,8 +250,13 @@ export function applyMobileNavLayoutToDOM() {
   if (showFloating) {
     renderMobileFloatingDock();
     renderMobileContextSubNav();
-    applySavedDockPosition();
+    // Применяем позицию после кадра рендера, чтобы getBoundingClientRect() вернул реальные размеры
+    requestAnimationFrame(() => {
+      applySavedDockPosition();
+      updateDockActiveIndicatorPosition(true);
+    });
   } else {
+    clearDockInlinePosition(dockWrap);
     closeMobileDockMoreSheet();
   }
 }
@@ -348,27 +405,34 @@ export function renderMobileContextSubNav() {
   let items = [];
 
   if (currentRoute === '/market') {
-    const isJewelry = currentMarketSubTab === 'privileges' && currentCustomizationSubTab === 'jewelry';
-    const isPriv = currentMarketSubTab === 'privileges' && !isJewelry;
+    if (currentMarketSubTab !== 'exchange') {
+      const isJewelry = currentMarketSubTab === 'jewelry' || (currentMarketSubTab === 'privileges' && currentCustomizationSubTab === 'jewelry');
+      const isPriv = currentMarketSubTab === 'privileges' && !isJewelry;
+      items = [
+        { label: 'Украшения',    icon: 'fa-gem',                 active: isJewelry,                           onclick: "switchMarketSubTab('jewelry')" },
+        { label: 'Картины',      icon: 'fa-palette',             active: currentMarketSubTab === 'art',       onclick: "switchMarketSubTab('art')" },
+        { label: 'Коллекция',    icon: 'fa-wand-magic-sparkles', active: isPriv,                              onclick: "switchMarketSubTab('privileges')" },
+        { label: 'Автопарк',     icon: 'fa-car-side',            active: currentMarketSubTab === 'garage',    onclick: "switchMarketSubTab('garage')" },
+        { label: 'Аукцион',      icon: 'fa-gavel',               active: currentMarketSubTab === 'p2pauction',onclick: "switchMarketSubTab('p2pauction')" },
+        { label: 'Мои покупки',  icon: 'fa-box-open',            active: currentMarketSubTab === 'purchases', onclick: "switchMarketSubTab('purchases')" }
+      ];
+    }
+  } else if (currentRoute === '/earn') {
+    const curEarn = Core.state.currentEarnSubTab || 'overview';
     items = [
-      { label: 'Кастомизация', icon: 'fa-wand-magic-sparkles', active: isPriv,                              onclick: "switchMarketSubTab('privileges')" },
-      { label: 'Украшения',    icon: 'fa-gem',                 active: isJewelry,                           onclick: "switchMarketSubTab('jewelry')" },
-      { label: 'Искусство',    icon: 'fa-palette',             active: currentMarketSubTab === 'art',       onclick: "switchMarketSubTab('art')" },
-      { label: 'Автопарк',     icon: 'fa-car-side',            active: currentMarketSubTab === 'garage',    onclick: "switchMarketSubTab('garage')" },
-      { label: 'Биржа',        icon: 'fa-chart-line',          active: currentMarketSubTab === 'exchange',  onclick: "switchMarketSubTab('exchange')" },
-      { label: 'Недвижимость', icon: 'fa-building',            active: currentMarketSubTab === 'realestate',onclick: "switchMarketSubTab('realestate')" },
-      { label: 'Космос',       icon: 'fa-globe',               active: currentMarketSubTab === 'cosmos',    onclick: "switchMarketSubTab('cosmos')" },
-      { label: 'Аукцион 24ч',  icon: 'fa-gavel',               active: currentMarketSubTab === 'p2pauction',onclick: "switchMarketSubTab('p2pauction')" }
+      { label: 'Промыслы',     icon: 'fa-industry',    active: curEarn === 'overview',   onclick: "switchEarnSubTab('overview')" },
+      { label: 'Открыть',      icon: 'fa-plus-circle', active: curEarn === 'businesses', onclick: "switchEarnSubTab('businesses')" },
+      { label: 'Недвижимость', icon: 'fa-building',    active: curEarn === 'realestate', onclick: "switchEarnSubTab('realestate')" },
+      { label: 'Космос',       icon: 'fa-globe',       active: curEarn === 'cosmos',     onclick: "switchEarnSubTab('cosmos')" }
     ];
   } else if (currentRoute === '/club') {
     items = [
       { label: 'Кибер-Сапёр',  icon: 'fa-bomb',   active: currentCasinoGame !== 'mining', onclick: "switchCasinoGame('mines')" },
       { label: 'Космо-добыча', icon: 'fa-meteor', active: currentCasinoGame === 'mining', onclick: "switchCasinoGame('mining')" }
     ];
-  } else if (currentRoute === '/') {
+  } else if (currentRoute === '/' && activeTabName !== 'mail') {
     items = [
       { label: 'Кошелёк',  icon: 'fa-wallet',          active: activeTabName === 'dashboard',   onclick: "navigateTab('dashboard')" },
-      { label: 'Телеграф', icon: 'fa-paper-plane',     active: activeTabName === 'mail',        onclick: "navigateTab('mail')" },
       { label: 'Рейтинг',  icon: 'fa-trophy',          active: activeTabName === 'leaderboard', onclick: "navigateTab('leaderboard')" },
       { label: 'Купюры',   icon: 'fa-money-bill-wave', active: activeTabName === 'banknotes',   onclick: "navigateTab('banknotes')" },
       { label: 'Законы',   icon: 'fa-scale-balanced',  active: activeTabName === 'rules',       onclick: "navigateTab('rules')" }
@@ -379,12 +443,9 @@ export function renderMobileContextSubNav() {
       return el && !el.classList.contains('hidden');
     };
     items = [
-      { label: 'Профиль',      icon: 'fa-user',          active: isVis('settingsCatView-profile'),       onclick: "switchSettingsCategory('profile')" },
-      { label: 'Коллекция',    icon: 'fa-boxes-stacked', active: isVis('settingsCatView-collection'),    onclick: "switchSettingsCategory('collection')" },
-      { label: 'Кастомизация', icon: 'fa-gem',           active: isVis('settingsCatView-customization'), onclick: "switchSettingsCategory('customization')" },
-      { label: 'Вид',          icon: 'fa-palette',       active: isVis('settingsCatView-appearance'),    onclick: "switchSettingsCategory('appearance')" },
-      { label: 'Устройство',   icon: 'fa-desktop',       active: isVis('settingsCatView-device'),        onclick: "switchSettingsCategory('device')" },
-      { label: 'Безопасность', icon: 'fa-shield-halved', active: isVis('settingsCatView-security'),      onclick: "switchSettingsCategory('security')" }
+      { label: 'Мой профиль',      icon: 'fa-user-astronaut', active: isVis('settingsCatView-profile'),  onclick: "switchSettingsCategory('profile')" },
+      { label: 'Интерфейс и Темы', icon: 'fa-palette',        active: isVis('settingsCatView-device'),   onclick: "switchSettingsCategory('device')" },
+      { label: 'Безопасность',     icon: 'fa-shield-halved',  active: isVis('settingsCatView-security'), onclick: "switchSettingsCategory('security')" }
     ];
   }
 
@@ -466,6 +527,9 @@ function renderMobileDockMoreSheet() {
 
   // Только дополнительные разделы (без дублирования 5 основных кнопок дока)
   const items = [
+    { icon: 'fa-user-astronaut',   label: 'Мой профиль',     action: 'my_profile' },
+    { icon: 'fa-medal',            label: 'MIROBYTE HONORS', action: 'honors' },
+    { icon: 'fa-box-open',         label: 'Мои покупки',     action: 'torg_purchases' },
     { icon: 'fa-qrcode',           label: 'QR-код',          action: 'qr' },
     { icon: 'fa-gear',             label: 'Настройки',       action: 'settings' },
     { icon: 'fa-money-bill-wave',  label: 'Каталог купюр',   action: 'banknotes' },
@@ -548,16 +612,19 @@ function bindDockInteractions() {
     const beginDrag = (clientX, clientY) => {
       if (!getMobileDockDraggable()) return false;
       const rect = wrap.getBoundingClientRect();
+      const bounds = getDockViewportBounds(rect.width || 360, rect.height || 68);
       dragging = true;
       startX = clientX;
       startY = clientY;
-      origLeft = rect.left;
-      origTop = rect.top;
+      origLeft = Math.min(bounds.maxX, Math.max(bounds.minX, rect.left));
+      origTop = Math.min(bounds.maxY, Math.max(bounds.minY, rect.top));
       wrap.classList.add('mb-dock-custom-pos', 'mb-dock-dragging');
-      wrap.style.left = `${origLeft}px`;
-      wrap.style.top = `${origTop}px`;
+      wrap.style.left = `${Math.round(origLeft)}px`;
+      wrap.style.top = `${Math.round(origTop)}px`;
+      wrap.style.right = 'auto';
       wrap.style.bottom = 'auto';
       wrap.style.transform = 'none';
+      wrap.style.margin = '0';
       return true;
     };
 
@@ -566,10 +633,9 @@ function bindDockInteractions() {
       const dx = clientX - startX;
       const dy = clientY - startY;
       const rect = wrap.getBoundingClientRect();
-      const maxX = Math.max(8, (window.innerWidth || 390) - rect.width - 8);
-      const maxY = Math.max(64, (window.innerHeight || 844) - rect.height - 8);
-      const nx = Math.min(maxX, Math.max(8, origLeft + dx));
-      const ny = Math.min(maxY, Math.max(64, origTop + dy));
+      const bounds = getDockViewportBounds(rect.width || 360, rect.height || 68);
+      const nx = Math.round(Math.min(bounds.maxX, Math.max(bounds.minX, origLeft + dx)));
+      const ny = Math.round(Math.min(bounds.maxY, Math.max(bounds.minY, origTop + dy)));
       wrap.style.left = `${nx}px`;
       wrap.style.top = `${ny}px`;
     };
@@ -580,8 +646,19 @@ function bindDockInteractions() {
       wrap.classList.remove('mb-dock-dragging');
       suppressNextDockClickUntil = Date.now() + 350;
       const rect = wrap.getBoundingClientRect();
-      saveDockPosition({ x: Math.round(rect.left), y: Math.round(rect.top) });
+      const bounds = getDockViewportBounds(rect.width || 360, rect.height || 68);
+      const clampedX = Math.round(Math.min(bounds.maxX, Math.max(bounds.minX, rect.left)));
+      const clampedY = Math.round(Math.min(bounds.maxY, Math.max(bounds.minY, rect.top)));
+      wrap.style.left = `${clampedX}px`;
+      wrap.style.top = `${clampedY}px`;
+      saveDockPosition({ x: clampedX, y: clampedY });
     };
+
+    dragHandle.addEventListener('dblclick', (e) => {
+      if (!getMobileDockDraggable()) return;
+      e.preventDefault();
+      resetMobileDockPosition(false);
+    });
 
     dragHandle.addEventListener('touchstart', (e) => {
       if (!e.touches || e.touches.length !== 1) return;
@@ -631,6 +708,7 @@ export function openMobileDrawer() {
   // Автоматически раскрываем группу текущего раздела
   const { currentRoute } = Core.state;
   if (currentRoute === '/market') expandedDrawerGroups.add('market');
+  else if (currentRoute === '/earn') expandedDrawerGroups.add('earn');
   else if (currentRoute === '/club') expandedDrawerGroups.add('club');
   else if (currentRoute === '/settings' || currentRoute === '/seting') expandedDrawerGroups.add('services');
   else expandedDrawerGroups.add('home');
@@ -698,10 +776,31 @@ export function handleMobileDrawerAction(action) {
       break;
     case 'earn':
       Core.navigateRoute('/earn');
+      if (typeof Core.switchEarnSubTab === 'function') Core.switchEarnSubTab('overview');
       break;
     case 'torg':
+      Core.openMarketDirect('jewelry');
+      break;
     case 'torg_privileges':
       Core.openMarketDirect('privileges');
+      break;
+    case 'torg_businesses':
+      Core.openMarketDirect('businesses');
+      break;
+    case 'torg_purchases':
+      Core.openMarketDirect('purchases');
+      break;
+    case 'my_profile':
+      if (Core.state.currentUser && typeof Core.openPlayerPublicProfileModal === 'function') {
+        Core.openPlayerPublicProfileModal(Core.state.currentUser);
+      } else {
+        Core.navigateRoute('/settings');
+      }
+      break;
+    case 'honors':
+      if (typeof window !== 'undefined' && typeof window.openHonorsCatalogModal === 'function') {
+        window.openHonorsCatalogModal();
+      }
       break;
     case 'torg_jewelry':
       Core.openMarketDirect('jewelry');
@@ -910,16 +1009,20 @@ export function renderMobileDrawerContent() {
         { icon: 'fa-scale-balanced',  label: 'Свод законов',    action: 'rules',       active: currentRoute === '/' && activeTabName === 'rules' }
       ], unreadMail)}
 
-      ${renderDirectItem('fa-industry', 'Промыслы', 'earn', currentRoute === '/earn')}
+      ${renderGroup('earn', 'fa-industry', 'Доход', currentRoute === '/earn', [
+        { icon: 'fa-industry',    label: 'Промыслы и Касса', action: 'earn',            active: currentRoute === '/earn' && (Core.state.currentEarnSubTab || 'overview') === 'overview' },
+        { icon: 'fa-plus-circle', label: 'Открыть бизнес',   action: 'torg_businesses', active: currentRoute === '/earn' && Core.state.currentEarnSubTab === 'businesses' },
+        { icon: 'fa-building',    label: 'Недвижимость',     action: 'torg_realestate', active: currentRoute === '/earn' && Core.state.currentEarnSubTab === 'realestate' },
+        { icon: 'fa-globe',       label: 'Космос',           action: 'torg_cosmos',     active: currentRoute === '/earn' && Core.state.currentEarnSubTab === 'cosmos' }
+      ])}
 
-      ${renderGroup('market', 'fa-bag-shopping', 'Боярский торгъ', currentRoute === '/market' && currentMarketSubTab !== 'exchange', [
-        { icon: 'fa-wand-magic-sparkles', label: 'Кастомизация', action: 'torg_privileges', active: currentRoute === '/market' && currentMarketSubTab === 'privileges' && !isJewelry },
-        { icon: 'fa-gem',                 label: 'Украшения',    action: 'torg_jewelry',    active: isJewelry },
-        { icon: 'fa-palette',             label: 'Искусство',    action: 'torg_art',        active: currentRoute === '/market' && currentMarketSubTab === 'art' },
-        { icon: 'fa-car-side',            label: 'Автопарк',     action: 'torg_garage',     active: currentRoute === '/market' && currentMarketSubTab === 'garage' },
-        { icon: 'fa-building',            label: 'Недвижимость', action: 'torg_realestate', active: currentRoute === '/market' && currentMarketSubTab === 'realestate' },
-        { icon: 'fa-globe',               label: 'Космос',       action: 'torg_cosmos',     active: currentRoute === '/market' && currentMarketSubTab === 'cosmos' },
-        { icon: 'fa-gavel',               label: 'Аукцион 24ч',  action: 'p2pauction',      active: currentRoute === '/market' && currentMarketSubTab === 'p2pauction' }
+      ${renderGroup('market', 'fa-bag-shopping', 'Рынок', currentRoute === '/market' && currentMarketSubTab !== 'exchange', [
+        { icon: 'fa-gem',                 label: 'Украшения',               action: 'torg_jewelry',    active: isJewelry },
+        { icon: 'fa-palette',             label: 'Картины',                 action: 'torg_art',        active: currentRoute === '/market' && currentMarketSubTab === 'art' },
+        { icon: 'fa-wand-magic-sparkles', label: 'Коллекционные предметы',  action: 'torg_privileges', active: currentRoute === '/market' && currentMarketSubTab === 'privileges' && !isJewelry },
+        { icon: 'fa-car-side',            label: 'Автопарк',                action: 'torg_garage',     active: currentRoute === '/market' && currentMarketSubTab === 'garage' },
+        { icon: 'fa-gavel',               label: 'Аукцион',                 action: 'p2pauction',      active: currentRoute === '/market' && currentMarketSubTab === 'p2pauction' },
+        { icon: 'fa-box-open',            label: 'Мои покупки',             action: 'torg_purchases',  active: currentRoute === '/market' && currentMarketSubTab === 'purchases' }
       ])}
 
       ${renderDirectItem('fa-chart-line', 'Биржа акций', 'exchange', currentRoute === '/market' && currentMarketSubTab === 'exchange')}
@@ -934,6 +1037,7 @@ export function renderMobileDrawerContent() {
     <div class="mb-drawer-section-title">Персональное</div>
     <div class="space-y-1.5">
       ${renderGroup('services', 'fa-sliders', 'Сервисы и настройки', currentRoute === '/settings' || currentRoute === '/seting', [
+        { icon: 'fa-user-astronaut',label: 'Мой профиль',   action: 'my_profile',    active: false },
         { icon: 'fa-qrcode',        label: 'QR-оплата',     action: 'qr',            active: false },
         { icon: 'fa-bell',          label: 'Уведомления',   action: 'notifications', active: false, badge: unreadMsgs },
         { icon: 'fa-gear',          label: 'Настройки',     action: 'settings',      active: currentRoute === '/settings' || currentRoute === '/seting' },
@@ -977,6 +1081,13 @@ function initDrawerAndDockListeners() {
     applySavedDockPosition();
     updateDockActiveIndicatorPosition(true);
   });
+
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', () => {
+      applySavedDockPosition();
+      updateDockActiveIndicatorPosition(true);
+    });
+  }
 
   window.addEventListener('orientationchange', () => {
     setTimeout(() => {

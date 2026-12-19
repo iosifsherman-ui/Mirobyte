@@ -22,11 +22,24 @@ export const EXCHANGE_PROFIT_TAX_RATE = 0.10; // 10% налог только с 
 export const EXCHANGE_DIVIDEND_MAX_HOURS = 24;
 export const MAX_USER_LIMIT_ORDERS = 5;
 export const MAX_USER_TREASURY_DEPOSITS = 3;
+export const MAX_TREASURY_DEPOSIT_PRINCIPAL = 50000000; // 50M ฿ макс. на 1 вклад
+export const MAX_TOTAL_TREASURY_DEPOSITS_PRINCIPAL = 150000000; // 150M ฿ суммарный лимит всех активных вкладов
+export const MAX_COSMIC_COPIES_PER_LOCATION = 5; // Макс. 5 копий одной космической локации
+
+export const MAX_REAL_ESTATE_UPGRADE_LEVEL = 5;
+export const REAL_ESTATE_DAILY_TAX_RATE = 0.012; // 1.2%/день от полной оценки недвижимости (включая улучшения)
+export const REAL_ESTATE_UPGRADE_LEVELS = [
+  { level: 1, name: 'Косметический ремонт', costShare: 0.18, yieldBonus: 0.25, durationMin: 15 },
+  { level: 2, name: 'Премиум-мебель и техника', costShare: 0.26, yieldBonus: 0.30, durationMin: 45 },
+  { level: 3, name: 'Умный дом и охрана', costShare: 0.38, yieldBonus: 0.35, durationMin: 120 },
+  { level: 4, name: 'Коммерческая инфраструктура', costShare: 0.55, yieldBonus: 0.45, durationMin: 300 },
+  { level: 5, name: 'Имперская реконструкция', costShare: 0.80, yieldBonus: 0.60, durationMin: 720 }
+];
 
 export const TREASURY_DEPOSIT_PLANS = [
-  { id: '1h', hours: 1, ratePct: 1.5, label: '1 час (+1.5%)' },
-  { id: '6h', hours: 6, ratePct: 6, label: '6 часов (+6%)' },
-  { id: '24h', hours: 24, ratePct: 18, label: '24 часа (+18%)' }
+  { id: '1h', hours: 1, ratePct: 0.25, label: '1 час (+0.25%)' },
+  { id: '6h', hours: 6, ratePct: 1.2, label: '6 часов (+1.2%)' },
+  { id: '24h', hours: 24, ratePct: 3.5, label: '24 часа (+3.5%)' }
 ];
 
 export const DAILY_QUESTS_CATALOG = [
@@ -146,23 +159,29 @@ export const LUXURY_GARAGE_CATALOG = [
 ];
 
 export const REAL_ESTATE_CATALOG = [
-  { id: 're_sherman_penthouse', category: 'realestate', title: 'Пентхаус в «Башне Шерманстрой»', subtitle: 'Панорамный 85-й этаж в деловом центре', info: 'Собственный лифт, зимний сад и вертолётная площадка на крыше', price: 15000000, prepMinutes: 10, hourlyRatePct: 5, prestige: 300, image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_imperial_mansion', category: 'realestate', title: 'Особняк на Императорской Рублёвке', subtitle: 'Резиденция с парком, колоннами и бункером', info: 'Закрытое боярское поместье с мраморными залами', price: 75000000, prepMinutes: 20, hourlyRatePct: 5, prestige: 1200, image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_mirobyte_plaza', category: 'realestate', title: 'ТРК «Миробайт Плаза»', subtitle: 'Крупнейший торгово-развлекательный молл', info: 'Сотни бутиков, атриум из золотого стекла и поток арендаторов', price: 400000000, prepMinutes: 30, hourlyRatePct: 5, prestige: 5500, image: 'https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_emerald_palace_hotel', category: 'realestate', title: 'Гранд-Отель «Изумрудный Дворец» 5★', subtitle: 'Курортный комплекс для бояр и дипломатов', info: 'Президентские люксы и королевские приёмы на берегу залива', price: 2000000000, prepMinutes: 45, hourlyRatePct: 5, prestige: 25000, image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_golden_lagoon_island', category: 'realestate', title: 'Частный Архипелаг «Золотая Лагуна»', subtitle: 'Тропические острова с мариной для суперъяхт', info: 'Суверенная курортная зона с частным аэродромом', price: 12000000000, prepMinutes: 60, hourlyRatePct: 5, prestige: 140000, image: 'https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_country_residence_birch', category: 'realestate', propertyType: 'Загородная резиденция', title: 'Загородная Резиденция «Берёзовый Бор»', subtitle: 'Эко-резиденция у озера с конюшней', info: 'Уютная загородная усадьба с частным пирсом и термальным комплексом', price: 2500000, prepMinutes: 5, hourlyRatePct: 5, prestige: 80, image: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_modern_villa_azure', category: 'realestate', propertyType: 'Современная вилла', title: 'Современная Вилла «Лазурный Горизонт»', subtitle: 'Панорамное стекло и инфинити-бассейн', info: 'Архитектурный хай-тек на утёсе с умным домом и винным погребом', price: 6500000, prepMinutes: 8, hourlyRatePct: 5, prestige: 180, image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_historic_estate_knyaz', category: 'realestate', propertyType: 'Историческая усадьба', title: 'Историческая Усадьба «Княжеские Пруды»', subtitle: 'Дворянское поместье XVIII века с парком', info: 'Отреставрированный ансамбль с каскадом прудов, оранжереей и библиотекой', price: 38000000, prepMinutes: 15, hourlyRatePct: 5, prestige: 680, image: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_emerald_land_domain', category: 'realestate', propertyType: 'Земельное владение', title: 'Крупное Земельное Владение «Изумрудная Долина»', subtitle: '1 200 гектаров лесов, виноградников и угодий', info: 'Природный заповедник с агрохозяйством и частным вертодромом', price: 185000000, prepMinutes: 25, hourlyRatePct: 5, prestige: 2900, image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_grand_imperial_palace', category: 'realestate', propertyType: 'Дворец', title: 'Зимний Дворец «Золотой Собор»', subtitle: 'Мраморная колоннада, бальные залы и сад', info: 'Величественный дворец с позолоченными куполами для приёмов высшего света', price: 950000000, prepMinutes: 40, hourlyRatePct: 5, prestige: 13500, image: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_alpine_chateau_crown', category: 'realestate', propertyType: 'Особняк', title: 'Альпийский Особняк «Корона Вершин»', subtitle: 'Горная крепость-шале с частным подъёмником', info: 'Эксклюзивное поместье на высоте 2 400 м с панорамным куполом', price: 4500000000, prepMinutes: 55, hourlyRatePct: 5, prestige: 58000, image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_futuristic_arcology', category: 'realestate', propertyType: 'Эксклюзивный объект', title: 'Архитектурный Купол «Нео-Эдем Аркология»', subtitle: 'Автономный вертикальный город-сад будущего', info: 'Уникальный архитектурный шедевр с замкнутой экосистемой и небоскрёбными садами', price: 28000000000, prepMinutes: 75, hourlyRatePct: 5, prestige: 340000, image: 'https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?auto=format&fit=crop&w=800&q=80' },
-  { id: 're_imperial_tower_hq', category: 'realestate', propertyType: 'Эксклюзивный объект', title: 'Небоскрёб-Штаб «Империал Тауэр» (120 эт.)', subtitle: 'Главная финансовая цитадель столицы', info: 'Штаб-квартира крупнейших корпораций и синдикатов Империи', price: 60000000000, prepMinutes: 90, hourlyRatePct: 5, prestige: 700000, image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80' }
+  // 4 стартовых объекта недвижимости (v6.0.0)
+  { id: 're_starter_studio', category: 'realestate', propertyType: 'Стартовое жильё', title: 'Студия в Старом Квартале', subtitle: 'Компактная студия для первой аренды', info: 'Доступный вход в рынок недвижимости с быстрым запуском аренды и 5 уровнями улучшений', price: 25000, prepMinutes: 2, hourlyRatePct: 0.50, prestige: 5, image: 'https://images.unsplash.com/photo-1522708323590-d24dbb6b0267?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_starter_flat', category: 'realestate', propertyType: 'Городская квартира', title: 'Квартира у Монетного Двора', subtitle: 'Светлая двухкомнатная квартира в центре', info: 'Стабильный спрос арендаторов рядом с деловыми кварталами Империи', price: 120000, prepMinutes: 3, hourlyRatePct: 0.55, prestige: 15, image: 'https://images.unsplash.com/photo-1502672260266-1c1ef2d93688?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_starter_townhouse', category: 'realestate', propertyType: 'Таунхаус', title: 'Таунхаус «Зелёный Бульвар»', subtitle: 'Двухэтажный дом с патио и парковкой', info: 'Престижное семейное жильё в тихом парковом районе столицы', price: 450000, prepMinutes: 4, hourlyRatePct: 0.60, prestige: 35, image: 'https://images.unsplash.com/photo-1570129477492-45c003edd2be?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_starter_office', category: 'realestate', propertyType: 'Коммерческий лофт', title: 'Деловой Лофт «Казначейский»', subtitle: 'Офисное пространство для гильдий и студий', info: 'Коммерческая недвижимость с высокой ликвидностью и потенциалом реконструкции', price: 1200000, prepMinutes: 5, hourlyRatePct: 0.65, prestige: 55, image: 'https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=800&q=80' },
+  // 13 существующих объектов (ID сохранены на 100%, шкала доходности обновлена к v6.0.0)
+  { id: 're_sherman_penthouse', category: 'realestate', title: 'Пентхаус в «Башне Шерманстрой»', subtitle: 'Панорамный 85-й этаж в деловом центре', info: 'Собственный лифт, зимний сад и вертолётная площадка на крыше', price: 15000000, prepMinutes: 10, hourlyRatePct: 0.80, prestige: 300, image: 'https://images.unsplash.com/photo-1512917774080-9991f1c4c750?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_imperial_mansion', category: 'realestate', title: 'Особняк на Императорской Рублёвке', subtitle: 'Резиденция с парком, колоннами и бункером', info: 'Закрытое боярское поместье с мраморными залами', price: 75000000, prepMinutes: 20, hourlyRatePct: 0.90, prestige: 1200, image: 'https://images.unsplash.com/photo-1600596542815-ffad4c1539a9?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_mirobyte_plaza', category: 'realestate', title: 'ТРК «Миробайт Плаза»', subtitle: 'Крупнейший торгово-развлекательный молл', info: 'Сотни бутиков, атриум из золотого стекла и поток арендаторов', price: 400000000, prepMinutes: 30, hourlyRatePct: 1.00, prestige: 5500, image: 'https://images.unsplash.com/photo-1519567241046-7f570eee3ce6?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_emerald_palace_hotel', category: 'realestate', title: 'Гранд-Отель «Изумрудный Дворец» 5★', subtitle: 'Курортный комплекс для бояр и дипломатов', info: 'Президентские люксы и королевские приёмы на берегу залива', price: 2000000000, prepMinutes: 45, hourlyRatePct: 1.10, prestige: 25000, image: 'https://images.unsplash.com/photo-1566073771259-6a8506099945?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_golden_lagoon_island', category: 'realestate', title: 'Частный Архипелаг «Золотая Лагуна»', subtitle: 'Тропические острова с мариной для суперъяхт', info: 'Суверенная курортная зона с частным аэродромом', price: 12000000000, prepMinutes: 60, hourlyRatePct: 1.20, prestige: 140000, image: 'https://images.unsplash.com/photo-1559128010-7c1ad6e1b6a5?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_country_residence_birch', category: 'realestate', propertyType: 'Загородная резиденция', title: 'Загородная Резиденция «Берёзовый Бор»', subtitle: 'Эко-резиденция у озера с конюшней', info: 'Уютная загородная усадьба с частным пирсом и термальным комплексом', price: 2500000, prepMinutes: 5, hourlyRatePct: 0.70, prestige: 80, image: 'https://images.unsplash.com/photo-1518780664697-55e3ad937233?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_modern_villa_azure', category: 'realestate', propertyType: 'Современная вилла', title: 'Современная Вилла «Лазурный Горизонт»', subtitle: 'Панорамное стекло и инфинити-бассейн', info: 'Архитектурный хай-тек на утёсе с умным домом и винным погребом', price: 6500000, prepMinutes: 8, hourlyRatePct: 0.75, prestige: 180, image: 'https://images.unsplash.com/photo-1613490493576-7fde63acd811?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_historic_estate_knyaz', category: 'realestate', propertyType: 'Историческая усадьба', title: 'Историческая Усадьба «Княжеские Пруды»', subtitle: 'Дворянское поместье XVIII века с парком', info: 'Отреставрированный ансамль с каскадом прудов, оранжереей и библиотекой', price: 38000000, prepMinutes: 15, hourlyRatePct: 0.85, prestige: 680, image: 'https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_emerald_land_domain', category: 'realestate', propertyType: 'Земельное владение', title: 'Крупное Земельное Владение «Изумрудная Долина»', subtitle: '1 200 гектаров лесов, виноградников и угодий', info: 'Природный заповедник с агрохозяйством и частным вертодромом', price: 185000000, prepMinutes: 25, hourlyRatePct: 0.95, prestige: 2900, image: 'https://images.unsplash.com/photo-1500382017468-9049fed747ef?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_grand_imperial_palace', category: 'realestate', propertyType: 'Дворец', title: 'Зимний Дворец «Золотой Собор»', subtitle: 'Мраморная колоннада, бальные залы и сад', info: 'Величественный дворец с позолоченными куполами для приёмов высшего света', price: 950000000, prepMinutes: 40, hourlyRatePct: 1.05, prestige: 13500, image: 'https://images.unsplash.com/photo-1580587771525-78b9dba3b914?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_alpine_chateau_crown', category: 'realestate', propertyType: 'Особняк', title: 'Альпийский Особняк «Корона Вершин»', subtitle: 'Горная крепость-шале с частным подъёмником', info: 'Эксклюзивное поместье на высоте 2 400 м с панорамным куполом', price: 4500000000, prepMinutes: 55, hourlyRatePct: 1.15, prestige: 58000, image: 'https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_futuristic_arcology', category: 'realestate', propertyType: 'Эксклюзивный объект', title: 'Архитектурный Купол «Нео-Эдем Аркология»', subtitle: 'Автономный вертикальный город-сад будущего', info: 'Уникальный архитектурный шедевр с замкнутой экосистемой и небоскрёбными садами', price: 28000000000, prepMinutes: 75, hourlyRatePct: 1.30, prestige: 340000, image: 'https://images.unsplash.com/photo-1479839672679-a46483c0e7c8?auto=format&fit=crop&w=800&q=80' },
+  { id: 're_imperial_tower_hq', category: 'realestate', propertyType: 'Эксклюзивный объект', title: 'Небоскрёб-Штаб «Империал Тауэр» (120 эт.)', subtitle: 'Главная финансовая цитадель столицы', info: 'Штаб-квартира крупнейших корпораций и синдикатов Империи', price: 60000000000, prepMinutes: 90, hourlyRatePct: 1.45, prestige: 700000, image: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?auto=format&fit=crop&w=800&q=80' }
 ];
 
 export const COSMIC_EMPIRE_CATALOG = [
-  { id: 'cos_leo_relay_sat', category: 'cosmos', tier: 1, tierLabel: 'Начальный объект', title: 'Орбитальный Спутник-Реле «Миробайт-1»', subtitle: 'Низкая орбита • Макс. отдача баз: 3.6%/ч', info: 'Доступный старт в космосе! Постройте внутри модули Добычи, Науки и Энергии (1–5 ур.) с поэтапным строительством.', price: 1500000, maxHourlyRatePct: 3.6, prestige: 60, image: 'https://images.unsplash.com/photo-1446776858070-70c3d5ed6758?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_leo_relay_sat', category: 'cosmos', tier: 1, tierLabel: 'Начальный объект', title: 'Орбитальный Спутник-Реле «Миробайт-1»', subtitle: 'Низкая орбита • Макс. отдача баз: 2.2%/ч', info: 'Доступный старт в космосе! Постройте внутри модули Добычи, Науки и Энергии (1–5 ур.) с поэтапным строительством.', price: 1500000, maxHourlyRatePct: 2.2, prestige: 60, image: 'https://images.unsplash.com/photo-1446776858070-70c3d5ed6758?auto=format&fit=crop&w=800&q=80' },
   { id: 'cos_orbital_lab', category: 'cosmos', tier: 2, tierLabel: 'Развитая станция', title: 'Орбитальная Станция «Заря-Орбита»', subtitle: 'Научно-промышленный модуль • Макс. отдача баз: 3.2%/ч', info: 'Орбитальная платформа с солнечными батареями и исследовательскими отсеками (1–5 ур.).', price: 18000000, maxHourlyRatePct: 3.2, prestige: 420, image: 'https://images.unsplash.com/photo-1454789548928-9efd52dc4031?auto=format&fit=crop&w=800&q=80' },
   { id: 'cos_lunar_outpost', category: 'cosmos', tier: 3, tierLabel: 'Лунный форпост', title: 'Лунный Форпост «Тихо-Альфа»', subtitle: 'Купольная станция на Луне • Макс. отдача баз: 2.9%/ч', info: 'Первая постоянная колония на спутнике с добычей гелия-3 и поэтапной модернизацией.', price: 180000000, maxHourlyRatePct: 2.9, prestige: 3200, image: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?auto=format&fit=crop&w=800&q=80' },
   { id: 'cos_mars_colony', category: 'cosmos', tier: 4, tierLabel: 'Межпланетный комплекс', title: 'Марсианский Комплекс «Арес-Прайм»', subtitle: 'Купольный город на Марсе • Макс. отдача баз: 2.7%/ч', info: 'Крупный межпланетный промышленный узел с переработкой руды и автономной энергетикой.', price: 2500000000, maxHourlyRatePct: 2.7, prestige: 28000, image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=800&q=80' },
@@ -199,14 +218,14 @@ export const BANKNOTES_CONFIG = [
 ];
 
 export const DEFAULT_MARKET_ASSETS = {
-  SHRM: { id: 'SHRM', name: 'Акции «Шерманстрой»', desc: 'Имперский строительный синдикат Миробайта', icon: 'fa-hammer', price: 120, prevPrice: 116, minMeanPrice: 120, meanPrice: 120, totalSharesBought: 0, liquidityDepth: 30000, dividendHourlyPct: 0.50, dailyPct: 5, weeklyPct: 15, history: [112, 114, 117, 115, 118, 121, 119, 122, 120, 117, 116, 120] },
-  TLGR: { id: 'TLGR', name: 'Телеграфъ Миробайт', desc: 'Государственная сеть депеш и дальней связи', icon: 'fa-paper-plane', price: 85, prevPrice: 82, minMeanPrice: 85, meanPrice: 85, totalSharesBought: 0, liquidityDepth: 35000, dividendHourlyPct: 0.55, dailyPct: 5, weeklyPct: 18, history: [78, 80, 81, 83, 82, 85, 87, 84, 86, 83, 82, 85] },
-  MGLD: { id: 'MGLD', name: 'Золотой Резерв Mirobyte', desc: 'Золотой эталон Королевского Казначейства', icon: 'fa-coins', price: 250, prevPrice: 246, minMeanPrice: 250, meanPrice: 250, totalSharesBought: 0, liquidityDepth: 25000, dividendHourlyPct: 0.45, dailyPct: 5, weeklyPct: 12, history: [238, 240, 244, 242, 247, 251, 249, 253, 248, 245, 246, 250] },
-  MINT: { id: 'MINT', name: 'Императорский Монетный Двор', desc: 'Чеканка монеты и выпуск ассигнаций Байти', icon: 'fa-stamp', price: 180, prevPrice: 175, minMeanPrice: 180, meanPrice: 180, totalSharesBought: 0, liquidityDepth: 28000, dividendHourlyPct: 0.50, dailyPct: 5, weeklyPct: 14, history: [168, 170, 174, 172, 177, 181, 179, 183, 178, 176, 175, 180] },
-  FLOT: { id: 'FLOT', name: 'Боярский Торговый Флот', desc: 'Караваны, морские фактории и оптовые поставки', icon: 'fa-anchor', price: 95, prevPrice: 97, minMeanPrice: 95, meanPrice: 95, totalSharesBought: 0, liquidityDepth: 32000, dividendHourlyPct: 0.60, dailyPct: 5, weeklyPct: 20, history: [88, 91, 93, 90, 94, 98, 96, 99, 95, 96, 97, 95] },
-  MRSV: { id: 'MRSV', name: 'Корпорация «МироСвязь»', desc: 'Голубая фишка • Спутниковая 6G-связь и квантовые магистрали', icon: 'fa-satellite-dish', price: 5000, prevPrice: 4920, minMeanPrice: 5000, meanPrice: 5000, totalSharesBought: 0, liquidityDepth: 22000, dividendHourlyPct: 0.40, dailyPct: 6, weeklyPct: 18, history: [4780, 4850, 4910, 4880, 4950, 5040, 4990, 5080, 5020, 4960, 4920, 5000] },
-  CHZL: { id: 'CHZL', name: '«Чёрное Золото» Империи', desc: 'Голубая фишка • Глубоководная нефтедобыча и сырьевой экспорт', icon: 'fa-oil-well', price: 25000, prevPrice: 24650, minMeanPrice: 25000, meanPrice: 25000, totalSharesBought: 0, liquidityDepth: 18000, dividendHourlyPct: 0.35, dailyPct: 6, weeklyPct: 16, history: [23900, 24200, 24600, 24400, 24800, 25300, 25050, 25400, 24950, 24700, 24650, 25000] },
-  HELI: { id: 'HELI', name: 'Комплекс «Гелиос»', desc: 'Высшая голубая фишка • Орбитальная термоядерная энергетика', icon: 'fa-sun', price: 100000, prevPrice: 98500, minMeanPrice: 100000, meanPrice: 100000, totalSharesBought: 0, liquidityDepth: 15000, dividendHourlyPct: 0.30, dailyPct: 7, weeklyPct: 22, history: [95000, 96500, 98000, 97200, 99100, 101500, 100200, 102000, 99800, 99000, 98500, 100000] }
+  SHRM: { id: 'SHRM', name: 'Акции «Шерманстрой»', desc: 'Имперский строительный синдикат Миробайта', icon: 'fa-hammer', price: 120, prevPrice: 116, minMeanPrice: 120, meanPrice: 120, totalSharesBought: 0, liquidityDepth: 30000, dividendHourlyPct: 0.10, dailyPct: 5, weeklyPct: 15, history: [112, 114, 117, 115, 118, 121, 119, 122, 120, 117, 116, 120] },
+  TLGR: { id: 'TLGR', name: 'Телеграфъ Миробайт', desc: 'Государственная сеть депеш и дальней связи', icon: 'fa-paper-plane', price: 85, prevPrice: 82, minMeanPrice: 85, meanPrice: 85, totalSharesBought: 0, liquidityDepth: 35000, dividendHourlyPct: 0.11, dailyPct: 5, weeklyPct: 18, history: [78, 80, 81, 83, 82, 85, 87, 84, 86, 83, 82, 85] },
+  MGLD: { id: 'MGLD', name: 'Золотой Резерв Mirobyte', desc: 'Золотой эталон Королевского Казначейства', icon: 'fa-coins', price: 250, prevPrice: 246, minMeanPrice: 250, meanPrice: 250, totalSharesBought: 0, liquidityDepth: 25000, dividendHourlyPct: 0.08, dailyPct: 5, weeklyPct: 12, history: [238, 240, 244, 242, 247, 251, 249, 253, 248, 245, 246, 250] },
+  MINT: { id: 'MINT', name: 'Императорский Монетный Двор', desc: 'Чеканка монеты и выпуск ассигнаций Байти', icon: 'fa-stamp', price: 180, prevPrice: 175, minMeanPrice: 180, meanPrice: 180, totalSharesBought: 0, liquidityDepth: 28000, dividendHourlyPct: 0.09, dailyPct: 5, weeklyPct: 14, history: [168, 170, 174, 172, 177, 181, 179, 183, 178, 176, 175, 180] },
+  FLOT: { id: 'FLOT', name: 'Боярский Торговый Флот', desc: 'Караваны, морские фактории и оптовые поставки', icon: 'fa-anchor', price: 95, prevPrice: 97, minMeanPrice: 95, meanPrice: 95, totalSharesBought: 0, liquidityDepth: 32000, dividendHourlyPct: 0.12, dailyPct: 5, weeklyPct: 20, history: [88, 91, 93, 90, 94, 98, 96, 99, 95, 96, 97, 95] },
+  MRSV: { id: 'MRSV', name: 'Корпорация «МироСвязь»', desc: 'Голубая фишка • Спутниковая 6G-связь и квантовые магистрали', icon: 'fa-satellite-dish', price: 5000, prevPrice: 4920, minMeanPrice: 5000, meanPrice: 5000, totalSharesBought: 0, liquidityDepth: 22000, dividendHourlyPct: 0.07, dailyPct: 6, weeklyPct: 18, history: [4780, 4850, 4910, 4880, 4950, 5040, 4990, 5080, 5020, 4960, 4920, 5000] },
+  CHZL: { id: 'CHZL', name: '«Чёрное Золото» Империи', desc: 'Голубая фишка • Глубоководная нефтедобыча и сырьевой экспорт', icon: 'fa-oil-well', price: 25000, prevPrice: 24650, minMeanPrice: 25000, meanPrice: 25000, totalSharesBought: 0, liquidityDepth: 18000, dividendHourlyPct: 0.06, dailyPct: 6, weeklyPct: 16, history: [23900, 24200, 24600, 24400, 24800, 25300, 25050, 25400, 24950, 24700, 24650, 25000] },
+  HELI: { id: 'HELI', name: 'Комплекс «Гелиос»', desc: 'Высшая голубая фишка • Орбитальная термоядерная энергетика', icon: 'fa-sun', price: 100000, prevPrice: 98500, minMeanPrice: 100000, meanPrice: 100000, totalSharesBought: 0, liquidityDepth: 15000, dividendHourlyPct: 0.05, dailyPct: 7, weeklyPct: 22, history: [95000, 96500, 98000, 97200, 99100, 101500, 100200, 102000, 99800, 99000, 98500, 100000] }
 };
 
 export const PRIVILEGE_FRAMES_CATALOG = [
@@ -565,11 +584,14 @@ export function calculateUserDailyTaxBill(userObj, settingsObj = null) {
 
   let reTax = 0;
   if (userObj.realEstate && typeof userObj.realEstate === 'object') {
+    const nowTaxMs = Date.now();
     REAL_ESTATE_CATALOG.forEach(cfg => {
-      const cnt = Number(userObj.realEstate[cfg.id]?.count || 0);
+      const rData = userObj.realEstate[cfg.id];
+      const cnt = Number(rData?.count || 0);
       if (cnt > 0) {
-        const p = getDynamicShopPrice(settingsObj, cfg.id, cfg.price, 'realestate');
-        reTax += Math.round(p * cnt * 0.008);
+        const effLvl = getRealEstateEffectiveLevel(rData, nowTaxMs);
+        const unitVal = getRealEstateUnitValuation(cfg, effLvl, settingsObj);
+        reTax += Math.round(unitVal * cnt * REAL_ESTATE_DAILY_TAX_RATE);
       }
     });
   }
@@ -704,6 +726,56 @@ export function calculateUserPendingBusinessRevenue(userObj, loansMap = {}, sett
   return { totalRaw, totalHourly, perSlot, ownedCount: slots.length, isFrozenByDebt, taxDecl };
 }
 
+export function getRealEstateEffectiveLevel(rData, nowMs = Date.now()) {
+  if (!rData || typeof rData !== 'object') return 0;
+  const baseLvl = Math.max(0, Math.min(MAX_REAL_ESTATE_UPGRADE_LEVEL, Math.floor(Number(rData.upgradeLevel || 0))));
+  const targetLvl = Math.max(baseLvl, Math.min(MAX_REAL_ESTATE_UPGRADE_LEVEL, Math.floor(Number(rData.upgradeTargetLevel || baseLvl))));
+  const endsAt = Number(rData.upgradeEndsAt || 0);
+  if (targetLvl > baseLvl && endsAt > 0 && nowMs >= endsAt) return targetLvl;
+  return baseLvl;
+}
+
+export function getRealEstateYieldMultiplier(level = 0) {
+  const lvl = Math.max(0, Math.min(MAX_REAL_ESTATE_UPGRADE_LEVEL, Math.floor(Number(level || 0))));
+  let mult = 1;
+  for (let i = 0; i < lvl; i++) {
+    mult += Number(REAL_ESTATE_UPGRADE_LEVELS[i]?.yieldBonus || 0);
+  }
+  return Math.round(mult * 10000) / 10000;
+}
+
+export function getRealEstateCumulativeCostShare(level = 0) {
+  const lvl = Math.max(0, Math.min(MAX_REAL_ESTATE_UPGRADE_LEVEL, Math.floor(Number(level || 0))));
+  let share = 0;
+  for (let i = 0; i < lvl; i++) {
+    share += Number(REAL_ESTATE_UPGRADE_LEVELS[i]?.costShare || 0);
+  }
+  return Math.round(share * 10000) / 10000;
+}
+
+export function getRealEstateUpgradeCost(cfg, currentLevel = 0, count = 1, settingsObj = null) {
+  const nextLvl = Math.floor(Number(currentLevel || 0)) + 1;
+  if (!cfg || nextLvl < 1 || nextLvl > MAX_REAL_ESTATE_UPGRADE_LEVEL) return 0;
+  const upgCfg = REAL_ESTATE_UPGRADE_LEVELS[nextLvl - 1];
+  const dynPrice = getDynamicShopPrice(settingsObj, cfg.id, cfg.price, 'realestate');
+  const units = Math.max(1, Math.floor(Number(count || 1)));
+  return Math.max(1000, Math.round(dynPrice * units * Number(upgCfg.costShare || 0.18)));
+}
+
+export function getRealEstateUpgradeDurationMs(currentLevel = 0) {
+  const nextLvl = Math.floor(Number(currentLevel || 0)) + 1;
+  if (nextLvl < 1 || nextLvl > MAX_REAL_ESTATE_UPGRADE_LEVEL) return 0;
+  const upgCfg = REAL_ESTATE_UPGRADE_LEVELS[nextLvl - 1];
+  return Math.max(1, Number(upgCfg?.durationMin || 15)) * 60 * 1000;
+}
+
+export function getRealEstateUnitValuation(cfg, level = 0, settingsObj = null) {
+  if (!cfg) return 0;
+  const dynPrice = getDynamicShopPrice(settingsObj, cfg.id, cfg.price, 'realestate');
+  const investedShare = getRealEstateCumulativeCostShare(level);
+  return Math.round(dynPrice * (1 + investedShare));
+}
+
 export function calculateUserRealEstateRent(userObj, settingsObj = null, nowMs = Date.now(), isFrozenByTax = false) {
   if (!userObj || !userObj.realEstate || typeof userObj.realEstate !== 'object') {
     return { totalPending: 0, totalHourly: 0, perItem: {}, totalValuation: 0 };
@@ -717,26 +789,72 @@ export function calculateUserRealEstateRent(userObj, settingsObj = null, nowMs =
     const count = Number(rData?.count || 0);
     if (count <= 0) return;
     const dynPrice = getDynamicShopPrice(settingsObj, cfg.id, cfg.price, 'realestate');
-    totalValuation += dynPrice * count;
+    const baseLevel = Math.max(0, Math.min(MAX_REAL_ESTATE_UPGRADE_LEVEL, Math.floor(Number(rData.upgradeLevel || 0))));
+    const effectiveLevel = getRealEstateEffectiveLevel(rData, nowMs);
+    const upgEndsAt = Number(rData.upgradeEndsAt || 0);
+    const isUpgrading = upgEndsAt > nowMs && Number(rData.upgradeTargetLevel || baseLevel) > baseLevel;
+    const upgLeftMs = isUpgrading ? Math.max(0, upgEndsAt - nowMs) : 0;
+
+    const unitValuation = getRealEstateUnitValuation(cfg, effectiveLevel, settingsObj);
+    totalValuation += unitValuation * count;
+
     const prepEndsAt = Number(rData.prepEndsAt || 0);
     const status = rData.status || 'idle';
-    const rawHourly = Math.round(dynPrice * count * ((cfg.hourlyRatePct || 5) / 100));
+    const baseRatePct = Number(cfg.hourlyRatePct || 0.70);
+    const effMult = getRealEstateYieldMultiplier(effectiveLevel);
+    const baseMult = getRealEstateYieldMultiplier(baseLevel);
+    const rawHourly = Math.round(dynPrice * count * (baseRatePct / 100) * effMult);
+    const baseRawHourly = Math.round(dynPrice * count * (baseRatePct / 100) * baseMult);
     const hourly = isFrozenByTax ? 0 : rawHourly;
+
+    const nextUpgradeCost = effectiveLevel < MAX_REAL_ESTATE_UPGRADE_LEVEL
+      ? getRealEstateUpgradeCost(cfg, effectiveLevel, count, settingsObj)
+      : 0;
+    const nextUpgradeDurationMs = effectiveLevel < MAX_REAL_ESTATE_UPGRADE_LEVEL
+      ? getRealEstateUpgradeDurationMs(effectiveLevel)
+      : 0;
+    const nextUpgradeMeta = effectiveLevel < MAX_REAL_ESTATE_UPGRADE_LEVEL
+      ? REAL_ESTATE_UPGRADE_LEVELS[effectiveLevel]
+      : null;
 
     if (status === 'active') {
       if (nowMs < prepEndsAt) {
-        perItem[cfg.id] = { count, state: 'preparing', leftMs: Math.max(0, prepEndsAt - nowMs), earned: 0, hourly, fillPct: 0 };
+        perItem[cfg.id] = {
+          count, state: 'preparing', leftMs: Math.max(0, prepEndsAt - nowMs),
+          earned: 0, hourly, fillPct: 0,
+          upgradeLevel: effectiveLevel, yieldMultiplier: effMult, unitValuation,
+          isUpgrading, upgLeftMs, nextUpgradeCost, nextUpgradeDurationMs, nextUpgradeMeta
+        };
       } else {
         totalHourly += hourly;
         const startPoint = Math.max(Number(rData.lastCollected || 0), prepEndsAt);
-        const elapsedMs = Math.max(0, Math.min(maxMs, nowMs - startPoint));
-        const earned = isFrozenByTax ? 0 : (hourly / 3600000) * elapsedMs;
-        const fillPct = isFrozenByTax ? 0 : Math.min(100, (elapsedMs / maxMs) * 100);
+        const totalElapsedMs = Math.max(0, Math.min(maxMs, nowMs - startPoint));
+        let earned = 0;
+        if (!isFrozenByTax && totalElapsedMs > 0) {
+          // Если улучшение завершилось во время офлайна, честно считаем оба отрезка в пределах 24ч капа
+          if (effectiveLevel > baseLevel && upgEndsAt > startPoint && upgEndsAt <= nowMs) {
+            const capEndMs = startPoint + totalElapsedMs;
+            const beforeMs = Math.max(0, Math.min(upgEndsAt, capEndMs) - startPoint);
+            const afterMs = Math.max(0, capEndMs - Math.min(upgEndsAt, capEndMs));
+            earned = (baseRawHourly / 3600000) * beforeMs + (rawHourly / 3600000) * afterMs;
+          } else {
+            earned = (rawHourly / 3600000) * totalElapsedMs;
+          }
+        }
+        const fillPct = isFrozenByTax ? 0 : Math.min(100, (totalElapsedMs / maxMs) * 100);
         totalPending += earned;
-        perItem[cfg.id] = { count, state: 'renting', leftMs: 0, earned, hourly, fillPct, isFull: elapsedMs >= maxMs };
+        perItem[cfg.id] = {
+          count, state: 'renting', leftMs: 0, earned, hourly, fillPct, isFull: totalElapsedMs >= maxMs,
+          upgradeLevel: effectiveLevel, yieldMultiplier: effMult, unitValuation,
+          isUpgrading, upgLeftMs, nextUpgradeCost, nextUpgradeDurationMs, nextUpgradeMeta
+        };
       }
     } else {
-      perItem[cfg.id] = { count, state: 'idle', leftMs: 0, earned: 0, hourly, fillPct: 0 };
+      perItem[cfg.id] = {
+        count, state: 'idle', leftMs: 0, earned: 0, hourly, fillPct: 0,
+        upgradeLevel: effectiveLevel, yieldMultiplier: effMult, unitValuation,
+        isUpgrading, upgLeftMs, nextUpgradeCost, nextUpgradeDurationMs, nextUpgradeMeta
+      };
     }
   });
   return { totalPending, totalHourly, perItem, totalValuation };
@@ -1346,7 +1464,7 @@ export function normalizeDevicePrefs(raw) {
       containerWidth: ['compact', 'normal', 'wide'].includes(d.containerWidth) ? d.containerWidth : 'normal',
       cardDensity: ['compact', 'normal', 'spacious'].includes(d.cardDensity) ? d.cardDensity : 'normal',
       uiScale: [90, 100, 110].includes(Number(d.uiScale)) ? Number(d.uiScale) : 100,
-      navStyle: (d.navStyle === 'compact') ? 'compact' : 'standard',
+      navStyle: ['icons', 'standard', 'compact'].includes(d.navStyle) ? d.navStyle : 'icons',
       accentTheme: normalizeSiteThemeKey(d.accentTheme)
     },
     mobile: {

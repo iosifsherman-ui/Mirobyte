@@ -42,7 +42,16 @@ import {
   generateDecorationSvgDataUrl,
   normalizeProfileSettings,
   normalizeDevicePrefs
-} from './math.js?v=20261215r4';
+} from './math.js';
+
+import {
+  normalizeSiteThemeId,
+  getSiteThemeMeta,
+  getSavedDeviceTheme,
+  applyActiveDeviceTheme,
+  renderDualDeviceThemeSelectors
+} from './themes.js';
+import { renderProfileHeadersShop, renderSettingsProfileHeadersBlock } from './profile-headers-catalog.js';
 
 let Core = null;
 
@@ -64,7 +73,7 @@ export function getAllDecorationsCatalog() {
   const builtin = LUXURY_JEWELRY_CATALOG.map(item => ({
     ...item,
     description: item.info || item.subtitle || '',
-    category: item.jewelryType || 'Украшения',
+    category: item.jewelryType || 'Драгоценности',
     imageUrl: item.image || '',
     useGradient: true,
     gradientAngle: 135,
@@ -101,7 +110,7 @@ export function getDecorationById(decId) {
     return {
       ...built,
       description: built.info || built.subtitle || '',
-      category: built.jewelryType || 'Украшения',
+      category: built.jewelryType || 'Драгоценности',
       imageUrl: built.image || '',
       useGradient: true,
       gradientAngle: 135,
@@ -207,9 +216,9 @@ export function setMarketSortOrder(order) {
 
 export function switchCustomizationSubTab(subKey) {
   if (!Core) return;
-  const valid = ['frames', 'titles', 'cards', 'jewelry'].includes(subKey) ? subKey : 'frames';
+  const valid = ['frames', 'headers', 'titles', 'cards', 'jewelry'].includes(subKey) ? subKey : 'frames';
   Core.state.currentCustomizationSubTab = valid;
-  ['frames', 'titles', 'cards', 'jewelry'].forEach(k => {
+  ['frames', 'headers', 'titles', 'cards', 'jewelry'].forEach(k => {
     const panel = document.getElementById(`custSubPanel-${k}`);
     const btn = document.getElementById(`custSubBtn-${k}`);
     if (panel) panel.classList.toggle('hidden', k !== valid);
@@ -220,6 +229,7 @@ export function switchCustomizationSubTab(subKey) {
     }
   });
   if (valid === 'jewelry') renderJewelryShop();
+  else if (valid === 'headers') renderProfileHeadersShop();
   else Core.renderPrivilegeShop();
 }
 
@@ -322,7 +332,7 @@ export function renderJewelryShop() {
             ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">💎 ×${ownedCount} • Навсегда</span>` : ''}
           </div>
           <div class="flex items-center justify-between gap-1 text-[9px] font-mono uppercase">
-            <span class="text-bank-gold truncate">${escapeHtml(item.category || item.jewelryType || 'Украшение')}</span>
+            <span class="text-bank-gold truncate">${escapeHtml(item.category || item.jewelryType || 'Драгоценность')}</span>
             <span class="text-emerald-400/80 whitespace-nowrap">${escapeHtml(slotInfo.label)}</span>
           </div>
           <h4 class="font-royal font-black text-xs sm:text-sm text-white truncate mt-0.5">${escapeHtml(item.title)}</h4>
@@ -380,7 +390,7 @@ export async function buyDecorationOrJewelry(decId, btnEl = null) {
     const snapshot = cleanFirebaseObject({
       title: item.title || 'Украшение',
       description: item.description || item.info || '',
-      category: item.category || item.jewelryType || 'Украшения',
+      category: item.category || item.jewelryType || 'Драгоценности',
       slot: DECORATION_SLOTS[item.slot] ? item.slot : 'avatar_badge',
       rarity: DECORATION_RARITIES[item.rarity] ? item.rarity : 'rare',
       primaryColor: item.primaryColor || '#e6c875',
@@ -645,7 +655,7 @@ function renderAvatarDecorOverlays(wrapperEl, userObj, opts = {}) {
 
     const node = document.createElement('span');
     node.className = `${layerClass} absolute pointer-events-none flex items-center justify-center transition-all`;
-    node.title = snap.title || 'Украшение';
+    node.title = snap.title || 'Драгоценность';
 
     if (isBg) {
       const bgSize = compact ? 74 : 96;
@@ -1264,12 +1274,10 @@ export function switchAdminCategory(catKey) {
 
   ADMIN_CATEGORIES.forEach(cat => {
     const active = cat.key === resolved;
-    [document.getElementById(`adminNavBtn-${cat.key}`), document.getElementById(`adminMobNavBtn-${cat.key}`)].forEach(btn => {
-      if (!btn) return;
-      btn.className = active
-        ? 'w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-black bg-bank-gold text-black shadow-md flex items-center gap-2 transition-all'
-        : 'w-full text-left px-3 py-2 rounded-xl text-xs font-royal font-bold bg-bank-darkest/80 text-emerald-200 border border-bank-border/70 hover:border-bank-gold/60 hover:bg-bank-card flex items-center gap-2 transition-all';
-    });
+    const btn = document.getElementById(`adminNavBtn-${cat.key}`);
+    if (!btn) return;
+    btn.classList.toggle('is-active', active);
+    btn.setAttribute('aria-selected', active ? 'true' : 'false');
   });
 
   if (resolved === 'overview') renderAdminOverviewDashboard();
@@ -1284,24 +1292,27 @@ export function switchAdminCategory(catKey) {
   if (resolved === 'security') { Core.renderAdminSecurityLogs(); Core.renderAdminTransactionsTable(); }
   if (resolved === 'bank_settings') Core.populateAdminCasinoForm();
 
-  document.getElementById('adminMobileDrawer')?.classList.add('hidden');
 }
 
 export function filterAdminFeatures(query) {
   const q = String(query || '').trim().toLowerCase();
+  let visibleCount = 0;
   ADMIN_CATEGORIES.forEach(cat => {
     const match = !q || cat.label.toLowerCase().includes(q) || cat.keywords.includes(q);
-    document.getElementById(`adminNavBtn-${cat.key}`)?.classList.toggle('hidden', !match);
-    document.getElementById(`adminMobNavBtn-${cat.key}`)?.classList.toggle('hidden', !match);
+    const btn = document.getElementById(`adminNavBtn-${cat.key}`);
+    if (btn) btn.classList.toggle('hidden', !match);
+    if (match) visibleCount++;
   });
+  const lbl = document.getElementById('adminMobileSectionsCountLabel');
+  if (lbl) lbl.textContent = `Разделы (${visibleCount})`;
 }
 
 export function renderAdminOverviewDashboard() {
   // Динамически вычисляем реальное число доступных разделов админки
   try {
-    const drawerEl = document.getElementById('adminMobileDrawer');
-    if (drawerEl) {
-      const visibleBtns = Array.from(drawerEl.querySelectorAll('button[id^="adminMobNavBtn-"]')).filter(b => !b.classList.contains('hidden'));
+    const navListEl = document.getElementById('adminUnifiedNavList');
+    if (navListEl) {
+      const visibleBtns = Array.from(navListEl.querySelectorAll('button[id^="adminNavBtn-"]')).filter(b => !b.classList.contains('hidden'));
       const cnt = visibleBtns.length;
       const lbl = document.getElementById('adminMobileSectionsCountLabel');
       const badge = document.getElementById('adminOverviewSectionsCountBadge');
@@ -1372,11 +1383,50 @@ export function renderAdminOverviewDashboard() {
 // 7. ОТДЕЛЬНАЯ СТРАНИЦА НАСТРОЕК (/#/seting И /#/settings) — 6 КАТЕГОРИЙ
 // -------------------------------------------------------------------------
 let currentSettingsTab = 'profile';
+let currentProfileSubTab = 'editor';
 let activeDeviceEditorMode = 'desktop';
 
+export function switchProfileSettingsSubTab(subKey) {
+  const validSub = ['editor', 'headers', 'collection'];
+  currentProfileSubTab = validSub.includes(subKey) ? subKey : 'editor';
+  if (Core && Core.state) Core.state.currentProfileSubTab = currentProfileSubTab;
+
+  validSub.forEach(k => {
+    const panel = document.getElementById(`profileSubPanel-${k}`);
+    const btn = document.getElementById(`profileSubBtn-${k}`);
+    if (panel) panel.classList.toggle('hidden', k !== currentProfileSubTab);
+    if (btn) {
+      btn.className = k === currentProfileSubTab
+        ? 'tap-btn px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-black uppercase bg-bank-gold text-black shadow-md flex items-center gap-1.5 whitespace-nowrap'
+        : 'tap-btn px-3 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/60 flex items-center gap-1.5 whitespace-nowrap';
+    }
+  });
+
+  if (currentProfileSubTab === 'headers') {
+    renderSettingsProfileHeadersBlock();
+  } else if (currentProfileSubTab === 'collection') {
+    const u = getActiveUser();
+    if (u) renderSettingsCollectionTab(u, normalizeProfileSettings(u.profileSettings));
+  } else if (typeof window !== 'undefined' && typeof window.initProfileVisualEditor === 'function') {
+    window.initProfileVisualEditor();
+  }
+}
+
 export function switchSettingsCategory(catKey) {
-  const valid = ['profile', 'collection', 'customization', 'appearance', 'device', 'security'];
-  currentSettingsTab = valid.includes(catKey) ? catKey : 'profile';
+  // Единая 3-вкладочная структура Settings (v5.2.3) с полной обратной совместимостью старых ключей
+  let targetKey = catKey;
+  let targetSub = null;
+  if (catKey === 'customization' || catKey === 'headers') {
+    targetKey = 'profile';
+    targetSub = 'headers';
+  } else if (catKey === 'collection') {
+    targetKey = 'profile';
+    targetSub = 'collection';
+  } else if (catKey === 'appearance') {
+    targetKey = 'device';
+  }
+  const valid = ['profile', 'device', 'security'];
+  currentSettingsTab = valid.includes(targetKey) ? targetKey : 'profile';
   if (Core && Core.state) Core.state.currentSettingsTab = currentSettingsTab;
 
   valid.forEach(k => {
@@ -1390,6 +1440,9 @@ export function switchSettingsCategory(catKey) {
     }
   });
 
+  if (targetSub) {
+    switchProfileSettingsSubTab(targetSub);
+  }
   renderSettingsPage();
   if (typeof window !== 'undefined' && typeof window.renderMobileContextSubNav === 'function') {
     window.renderMobileContextSubNav();
@@ -1434,11 +1487,16 @@ export function renderSettingsPage() {
     if (el) el.checked = !!val;
   });
 
-  // 2. Моя коллекция + порядок витрины
-  renderSettingsCollectionTab(u, ps);
+  // 1b. Визуальный редактор публичного профиля (v5.2)
+  if (typeof window !== 'undefined' && typeof window.initProfileVisualEditor === 'function') {
+    window.initProfileVisualEditor();
+  }
 
-  // 3. Кастомизация (только приобретённые предметы!)
-  renderSettingsCustomizationTab(u);
+  // 1c. Украшения профиля и фоны шапки (единый источник правды)
+  renderSettingsProfileHeadersBlock();
+
+  // 1d. Моя коллекция + порядок витрины (внутри раздела Мой профиль)
+  renderSettingsCollectionTab(u, ps);
 
   // 4. Внешний вид + валюта
   const cUnits = document.getElementById('settingsPageAutoConvert');
@@ -1448,7 +1506,10 @@ export function renderSettingsPage() {
   if (cOldRus) cOldRus.checked = !!Core.userPrefs.autoOldRus;
   if (cXY) cXY.checked = Core.userPrefs.showXYGrid !== false;
 
-  // 5. Интерфейс и устройство (ПК / Телефон)
+  // 3. Темы сайта + Интерфейс и устройство (ПК / Телефон)
+  if (typeof window !== 'undefined' && typeof window.renderSiteThemeSelector === 'function') {
+    window.renderSiteThemeSelector('siteThemeSelectorRoot');
+  }
   renderSettingsDeviceTab(dp);
 
   // 6. Безопасность
@@ -1472,7 +1533,7 @@ export function renderSettingsPage() {
 function renderSettingsCollectionTab(u, ps) {
   const orderBox = document.getElementById('settingsShowcaseOrderList');
   const catNames = {
-    jewelry: '💎 Украшения',
+    jewelry: '💎 Драгоценности',
     art: '🎨 Картины',
     stamps: '📮 Коллекционные марки',
     garage: '🏎️ Автомобили',
@@ -1503,8 +1564,8 @@ function renderSettingsCollectionTab(u, ps) {
     const snap = inst.snapshot || {};
     allItems.push({
       key: inst.instanceId,
-      cat: '💎 Украшение (навсегда)',
-      title: snap.title || 'Украшение',
+      cat: '💎 Драгоценность (коллекция)',
+      title: snap.title || 'Драгоценность',
       price: Number(inst.purchasePrice || 0),
       img: getDecorationImageWithFallback(snap).url,
       fallback: getDecorationImageWithFallback(snap).fallback
@@ -1627,7 +1688,7 @@ function renderSettingsCustomizationTab(u) {
               <div class="flex items-center gap-2.5 min-w-0">
                 <div class="w-10 h-10 rounded-xl flex items-center justify-center text-lg border flex-shrink-0 overflow-hidden" style="background:${style.bg}; border-color:${style.c1};">${renderDecorationIconInnerHtml(snap, 26)}</div>
                 <div class="min-w-0">
-                  <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(snap.title || 'Украшение')}</div>
+                  <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(snap.title || 'Драгоценность')}</div>
                   <div class="text-[9px] font-mono" style="color:${rar.color};">${escapeHtml(rar.label)} • ${escapeHtml(slotInfo.label)}</div>
                   <div class="text-[9px] text-emerald-400/80 font-mono">${inst.lockedInAuctionId ? '🔨 На аукционе' : '✓ Навсегда'}</div>
                 </div>
@@ -1835,8 +1896,10 @@ export function switchDevicePrefsEditorMode(mode) {
 }
 
 function renderPersonalizationLivePreviewHtml(u, activeBucket, isMobPreview) {
-  const themeKey = activeBucket.accentTheme || 'emerald_gold';
-  const theme = SITE_THEMES[themeKey] || SITE_THEMES.emerald_gold;
+  const themeKey = normalizeSiteThemeId(activeBucket.accentTheme || getSavedDeviceTheme(isMobPreview ? 'mobile' : 'desktop'));
+  const tMeta = getSiteThemeMeta(themeKey);
+  const [pBg, pSurf, pAccent] = tMeta.swatches;
+  const theme = { label: tMeta.name, previewBg: pBg, previewSurface: pSurf, previewAccent: pAccent };
   const eq = getEquippedDecorationsResolved(u);
   const frameStyle = buildFrameInlineStyle(Core?.appData?.settings?.frameStyles?.[u?.avatarFrame || 'default'] || DEFAULT_FRAME_STYLE_CONFIG);
   const avatarHtml = u?.avatarUrl
@@ -1884,14 +1947,7 @@ function renderSettingsDeviceTab(dp) {
   const cur = isMob ? m : d;
   const bucketKey = isMob ? 'mobile' : 'desktop';
 
-  const normalizeThemeKey = (t) => {
-    if (t === 'emerald') return 'emerald_gold';
-    if (t === 'gold') return 'imperial_gold';
-    if (t === 'obsidian') return 'royal_obsidian';
-    if (t === 'cyber' || t === 'cyber_neon' || t === 'midnight_gold') return 'cyber_jade';
-    return SITE_THEMES[t] ? t : 'emerald_gold';
-  };
-  const activeThemeKey = normalizeThemeKey(cur.accentTheme);
+  const activeThemeKey = normalizeSiteThemeId(cur.accentTheme || getSavedDeviceTheme(bucketKey));
 
   box.innerHTML = `
     <div class="p-3 rounded-2xl bg-bank-darkest border border-emerald-500/40 flex flex-wrap items-center justify-between gap-2 text-xs">
@@ -1915,24 +1971,7 @@ function renderSettingsDeviceTab(dp) {
       </button>
     </div>
 
-    <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-gold/40 space-y-2.5">
-      <div class="text-xs font-royal font-bold text-bank-gold">🎨 Цветовая тема (${isMob ? 'для Телефона' : 'для Компьютера'})</div>
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-        ${Object.values(SITE_THEMES).map(t => {
-          const isSel = activeThemeKey === t.key;
-          return `
-            <button type="button" onclick="saveDevicePrefSetting('${bucketKey}', 'accentTheme', '${t.key}')" class="p-2.5 rounded-2xl border-2 text-left transition-all ${isSel ? 'ring-2 ring-bank-gold shadow-lg scale-[1.01]' : 'opacity-85 hover:opacity-100'}" style="background:${t.previewBg}; border-color:${isSel ? t.previewAccent : t.previewAccent + '44'};">
-              <div class="flex items-center gap-1.5 mb-1.5">
-                <span class="w-4 h-4 rounded-full border border-white/30" style="background:${t.previewSurface};"></span>
-                <span class="w-4 h-4 rounded-full border border-white/30" style="background:${t.previewAccent};"></span>
-                ${isSel ? '<span class="ml-auto text-[9px] font-black uppercase" style="color:' + t.previewAccent + ';">✓</span>' : ''}
-              </div>
-              <div class="text-[11px] font-royal font-bold text-white leading-tight">${escapeHtml(t.label)}</div>
-            </button>
-          `;
-        }).join('')}
-      </div>
-    </div>
+
 
     ${!isMob ? `
       <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-border space-y-3">
@@ -1966,36 +2005,55 @@ function renderSettingsDeviceTab(dp) {
 
         <div class="pt-3 mt-3 border-t border-bank-border/70 space-y-2">
           <div class="text-xs font-royal font-bold text-bank-gold">🧭 Навигация на компьютере</div>
-          <p class="text-[10px] text-emerald-300/75">Независимо от мобильной версии: плавающая панель телефона не навязывается на ПК.</p>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-            <button type="button" onclick="saveDevicePrefSetting('desktop', 'navStyle', 'standard')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${d.navStyle !== 'compact' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
+          <p class="text-[10px] text-emerald-300/75">Независимо от мобильной версии: на ПК используется собственная верхняя панель разделов.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+            <button type="button" onclick="saveDevicePrefSetting('desktop', 'navStyle', 'icons')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${(d.navStyle || 'icons') === 'icons' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-window-maximize mr-1.5 text-bank-gold"></i>Стандартная навигация</span>
-                ${d.navStyle !== 'compact' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-icons mr-1.5 text-bank-gold"></i>Иконки (Минимал)</span>
+                ${(d.navStyle || 'icons') === 'icons' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
               </div>
               <div class="mt-2 h-8 rounded-lg bg-bank-darkest border border-bank-border/80 px-2 flex items-center gap-1.5">
-                <span class="px-1.5 py-0.5 rounded bg-bank-gold text-black text-[8px] font-bold">Главная</span>
-                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Промыслы</span>
-                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Торгъ</span>
-                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Биржа</span>
+                <span class="w-5 h-5 rounded-md bg-bank-gold text-black text-[9px] flex items-center justify-center"><i class="fa-solid fa-building-columns"></i></span>
+                <span class="w-5 h-5 rounded-md bg-bank-surface text-emerald-300 text-[9px] flex items-center justify-center"><i class="fa-solid fa-industry"></i></span>
+                <span class="w-5 h-5 rounded-md bg-bank-surface text-amber-300 text-[9px] flex items-center justify-center"><i class="fa-solid fa-bag-shopping"></i></span>
+                <span class="w-5 h-5 rounded-md bg-bank-surface text-bank-gold text-[9px] flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></span>
               </div>
-              <div class="text-[10px] text-emerald-300/75 mt-1.5">Классические широкие кнопки разделов в верхней шапке.</div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Чистые минималистичные иконки с подсказками при наведении.</div>
+            </button>
+            <button type="button" onclick="saveDevicePrefSetting('desktop', 'navStyle', 'standard')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${d.navStyle === 'standard' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
+              <div class="flex items-center justify-between gap-2">
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-window-maximize mr-1.5 text-bank-gold"></i>Стандартная</span>
+                ${d.navStyle === 'standard' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
+              </div>
+              <div class="mt-2 h-8 rounded-lg bg-bank-darkest border border-bank-border/80 px-2 flex items-center gap-1">
+                <span class="px-1.5 py-0.5 rounded bg-bank-gold text-black text-[8px] font-bold">Главная</span>
+                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Доход</span>
+                <span class="px-1.5 py-0.5 rounded bg-bank-surface text-emerald-300 text-[8px]">Рынок</span>
+              </div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Классические кнопки с иконками и названиями разделов.</div>
             </button>
             <button type="button" onclick="saveDevicePrefSetting('desktop', 'navStyle', 'compact')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${d.navStyle === 'compact' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-compress mr-1.5 text-bank-gold"></i>Компактная верхняя панель</span>
+                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-compress mr-1.5 text-bank-gold"></i>Компактная</span>
                 ${d.navStyle === 'compact' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
               </div>
               <div class="mt-2 h-8 rounded-lg bg-bank-darkest border border-bank-border/80 px-2 flex items-center gap-1">
                 <span class="px-1.5 py-0.5 rounded-full bg-bank-gold text-black text-[8px] font-bold">●</span>
                 <span class="px-1.5 py-0.5 rounded-full bg-bank-surface text-emerald-300 text-[8px]">●</span>
                 <span class="px-1.5 py-0.5 rounded-full bg-bank-surface text-emerald-300 text-[8px]">●</span>
-                <span class="px-1.5 py-0.5 rounded-full bg-bank-surface text-emerald-300 text-[8px]">●</span>
-                <span class="ml-auto text-[8px] text-emerald-400">Больше места</span>
+                <span class="ml-auto text-[8px] text-emerald-400">Узкая</span>
               </div>
-              <div class="text-[10px] text-emerald-300/75 mt-1.5">Уменьшенная высота шапки и компактные отступы кнопок навигации.</div>
+              <div class="text-[10px] text-emerald-300/75 mt-1.5">Уменьшенная высота шапки и компактные кнопки с подписями.</div>
             </button>
           </div>
+        </div>
+
+        <div class="pt-4 mt-4 border-t border-bank-border/70 space-y-2.5">
+          <div>
+            <div class="text-xs font-royal font-bold text-bank-gold">🎨 Тема оформления для компьютера (12 тем)</div>
+            <p class="text-[10px] text-emerald-300/75">Применяется на широких экранах. Не влияет на выбранную тему для телефона.</p>
+          </div>
+          <div id="siteThemeSelectorDesktopRoot"></div>
         </div>
       </div>
     ` : (() => {
@@ -2040,9 +2098,9 @@ function renderSettingsDeviceTab(dp) {
         </div>
 
         <div class="pt-3 mt-3 border-t border-bank-border/70 space-y-2.5">
-          <div class="text-xs font-royal font-bold text-bank-gold">🧭 Мобильная навигация (3 режима)</div>
+          <div class="text-xs font-royal font-bold text-bank-gold">🧭 Мобильная навигация (2 режима)</div>
           <p class="text-[10px] text-emerald-300/75">Выбор сохраняется на устройстве и в профиле, не влияя на компьютерную версию сайта.</p>
-          <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             <button type="button" onclick="setMobileNavLayout('floating')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${curMobNav === 'floating' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
               <div class="flex items-center justify-between gap-1.5">
                 <span class="text-xs font-royal font-bold"><i class="fa-solid fa-layer-group mr-1 text-bank-gold"></i>Плавающая панель</span>
@@ -2058,22 +2116,6 @@ function renderSettingsDeviceTab(dp) {
                 </div>
               </div>
               <div class="text-[10px] text-emerald-300/75 mt-1.5">Компактный док с плавным индикатором, свайпом и контекстными подразделами.</div>
-            </button>
-
-            <button type="button" onclick="setMobileNavLayout('bottom')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${curMobNav === 'bottom' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
-              <div class="flex items-center justify-between gap-1.5">
-                <span class="text-xs font-royal font-bold"><i class="fa-solid fa-grip-lines mr-1 text-bank-gold"></i>Нижняя панель</span>
-                ${curMobNav === 'bottom' ? '<span class="text-[10px] font-black text-bank-gold">✓</span>' : ''}
-              </div>
-              <div class="mt-2 h-11 rounded-xl bg-bank-darkest border border-bank-border/80 relative flex items-end overflow-hidden">
-                <div class="w-full h-4 bg-bank-surface border-t border-bank-gold/40 flex items-center justify-around px-1">
-                  <span class="w-3 h-2 rounded bg-bank-gold"></span>
-                  <span class="w-2.5 h-1.5 rounded bg-emerald-400/40"></span>
-                  <span class="w-2.5 h-1.5 rounded bg-emerald-400/40"></span>
-                  <span class="w-2.5 h-1.5 rounded bg-emerald-400/40"></span>
-                </div>
-              </div>
-              <div class="text-[10px] text-emerald-300/75 mt-1.5">Классическая нижняя полоса на всю ширину экрана со всеми вкладками.</div>
             </button>
 
             <button type="button" onclick="setMobileNavLayout('sidebar')" class="tap-btn p-3 rounded-2xl border-2 text-left transition-all ${curMobNav === 'sidebar' ? 'bg-bank-surface border-bank-gold text-white ring-1 ring-bank-gold/40 shadow-md' : 'bg-bank-surface/60 border-bank-border text-emerald-200 hover:border-bank-gold/50'}">
@@ -2123,10 +2165,19 @@ function renderSettingsDeviceTab(dp) {
             </div>
           ` : ''}
         </div>
+
+        <div class="pt-4 mt-4 border-t border-bank-border/70 space-y-2.5">
+          <div>
+            <div class="text-xs font-royal font-bold text-bank-gold">🎨 Тема оформления для телефона (12 тем)</div>
+            <p class="text-[10px] text-emerald-300/75">Применяется на мобильных экранах и в режиме Phone Shell. Полностью независима от темы компьютера.</p>
+          </div>
+          <div id="siteThemeSelectorMobileRoot"></div>
+        </div>
       </div>
       `;
     })()}
   `;
+  renderDualDeviceThemeSelectors();
 }
 
 let pendingDevicePrefPatches = { desktop: {}, mobile: {} };
@@ -2194,16 +2245,11 @@ export function applyActiveDevicePrefsToDOM() {
   const mobile = isCurrentlyMobileLayout();
   const active = mobile ? dp.mobile : dp.desktop;
 
-  const rawTheme = active.accentTheme || 'emerald_gold';
-  const themeKey = rawTheme === 'emerald' ? 'emerald_gold'
-    : (rawTheme === 'gold' ? 'imperial_gold'
-    : (rawTheme === 'obsidian' ? 'royal_obsidian'
-    : (rawTheme === 'cyber' || rawTheme === 'cyber_neon' || rawTheme === 'midnight_gold' ? 'cyber_jade'
-    : (SITE_THEMES[rawTheme] ? rawTheme : 'emerald_gold'))));
+  const themeKey = applyActiveDeviceTheme(u);
 
   const sig = mobile
     ? `m|${themeKey}|${active.uiScale}|${active.cardSize}|${active.blockDensity}|${active.navStyle}`
-    : `d|${themeKey}|${active.uiScale}|${active.containerWidth}|${active.cardDensity}|${active.navStyle || 'standard'}`;
+    : `d|${themeKey}|${active.uiScale}|${active.containerWidth}|${active.cardDensity}|${active.navStyle || 'icons'}`;
   if (sig === lastAppliedDevicePrefsSig) return;
   lastAppliedDevicePrefsSig = sig;
 
@@ -2216,7 +2262,6 @@ export function applyActiveDevicePrefsToDOM() {
   document.documentElement.dataset.mbTheme = themeKey;
 
   body.classList.add(mobile ? 'mb-dp-mode-mobile' : 'mb-dp-mode-desktop');
-  body.classList.add(`mb-dp-theme-${themeKey}`);
   body.classList.add(`mb-dp-scale-${Number(active.uiScale || 100)}`);
 
   if (mobile) {
@@ -2226,7 +2271,7 @@ export function applyActiveDevicePrefsToDOM() {
   } else {
     body.classList.add(`mb-dp-desk-width-${active.containerWidth || 'normal'}`);
     body.classList.add(`mb-dp-desk-density-${active.cardDensity || 'normal'}`);
-    body.classList.add(`mb-dp-desk-nav-${active.navStyle || 'standard'}`);
+    body.classList.add(`mb-dp-desk-nav-${active.navStyle || 'icons'}`);
   }
   if (typeof window !== 'undefined') {
     if (typeof window.applyMobileNavLayoutToDOM === 'function') window.applyMobileNavLayoutToDOM();
@@ -2491,7 +2536,7 @@ export function renderPublicProfileExtraTab(target, tabKey) {
 
   if (tabKey === 'jewelry') {
     if (!isMe && !priv.showJewelry) {
-      luxGrid.innerHTML = `<div class="col-span-full text-center py-6 text-emerald-400/70 text-xs">🔒 Владелец скрыл раздел «Украшения».</div>`;
+      luxGrid.innerHTML = `<div class="col-span-full text-center py-6 text-emerald-400/70 text-xs">🔒 Владелец скрыл раздел «Драгоценности».</div>`;
       return true;
     }
     const items = getUserOwnedDecorationsList(target).filter(inst => isMe || !hiddenSet.has(inst.instanceId));
@@ -2509,7 +2554,7 @@ export function renderPublicProfileExtraTab(target, tabKey) {
           <img src="${escapeHtml(imgInfo.url)}" onerror="this.onerror=null;this.src='${escapeJsAttr(imgInfo.fallback)}'" class="w-12 h-12 rounded-xl object-cover border flex-shrink-0" style="border-color:${style.c1};">
           <div class="min-w-0 flex-1">
             <div class="text-[9px] font-mono" style="color:${rar.color};">${escapeHtml(rar.label)} • ${escapeHtml(s.sticker || '💎')}</div>
-            <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(s.title || 'Украшение')}</div>
+            <div class="font-royal font-bold text-xs text-white truncate">${escapeHtml(s.title || 'Драгоценность')}</div>
             ${(isMe || priv.showCollectionValue) ? `<div class="text-[10px] font-mono text-bank-gold">${Core.formatBaity(inst.purchasePrice || 0)}</div>` : ''}
           </div>
         </div>

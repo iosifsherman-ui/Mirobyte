@@ -19,6 +19,11 @@ import {
   EXCHANGE_PROFIT_TAX_RATE,
   MAX_USER_LIMIT_ORDERS,
   MAX_USER_TREASURY_DEPOSITS,
+  MAX_TREASURY_DEPOSIT_PRINCIPAL,
+  MAX_TOTAL_TREASURY_DEPOSITS_PRINCIPAL,
+  MAX_COSMIC_COPIES_PER_LOCATION,
+  MAX_REAL_ESTATE_UPGRADE_LEVEL,
+  REAL_ESTATE_UPGRADE_LEVELS,
   TREASURY_DEPOSIT_PLANS,
   DAILY_QUESTS_CATALOG,
   LUXURY_RESALE_TAX_RATE,
@@ -71,6 +76,11 @@ import {
   calculateUserDailyTaxBill,
   calculateUserTaxDeclaration,
   calculateUserPendingBusinessRevenue,
+  getRealEstateEffectiveLevel,
+  getRealEstateYieldMultiplier,
+  getRealEstateUpgradeCost,
+  getRealEstateUpgradeDurationMs,
+  getRealEstateUnitValuation,
   calculateUserRealEstateRent,
   getCosmicBaseUpgradeCost,
   getCosmicLocationHourlyYield,
@@ -94,7 +104,7 @@ import {
   getCosmicBaseUpgradeDurationMs,
   getCosmicLocationHourlyUpkeep,
   getCosmicInterplanetaryTaxRate
-} from './math.js?v=20261215r4';
+} from './math.js';
 
 import {
   bindCoreToUI,
@@ -145,7 +155,7 @@ import {
   renderPublicProfileTabItems,
   drawBalanceHistoryChart,
   renderAdminView
-} from './ui.js?v=20261215r4';
+} from './ui.js';
 
 import {
   bindCoreToEnhancements,
@@ -175,6 +185,7 @@ import {
   filterAdminFeatures,
   renderAdminOverviewDashboard,
   switchSettingsCategory,
+  switchProfileSettingsSubTab,
   renderSettingsPage,
   saveProfileBioAndPrivacy,
   toggleItemPrivacyVisibility,
@@ -197,9 +208,9 @@ import {
   switchAdminCustomizationSubTab,
   setDecorationPosition,
   saveUserCustomizationProfile
-} from './enhancements.js?v=20261215r4';
+} from './enhancements.js';
 
-import { SECURITY_CONFIG, isBackendApiConfigured } from './security-config.js?v=20261215r4';
+import { SECURITY_CONFIG, isBackendApiConfigured } from './security-config.js';
 import {
   bindCoreToAccountsSecurity,
   apiPostAuthenticated,
@@ -231,7 +242,80 @@ import {
   renderMyAccountsSection,
   renderMyDevicesSection,
   renderPushNotificationsSection
-} from './accounts-security.js?v=20261215r4';
+} from './accounts-security.js';
+import {
+  bindCoreToHonors,
+  evaluateUserHonors,
+  getVerifiedFeaturedHonors,
+  openHonorsCatalogModal,
+  closeHonorsCatalogModal,
+  setHonorsFilter,
+  toggleHonorInFeatured
+} from './honors.js';
+import {
+  bindCoreToNotifications,
+  syncHonorsUnlockNotifications,
+  getNotificationsUnreadCount,
+  setNotificationCenterCategory,
+  toggleNotificationUnreadFilter,
+  markSingleNotificationRead,
+  markAllNotificationsRead,
+  navigateNotificationDeepLink,
+  openNotificationCenterModal,
+  closeNotificationCenterModal,
+  handleNotificationGoClick
+} from './notifications.js';
+import {
+  bindCoreToProfile,
+  openProfilePage,
+  renderActiveProfilePage,
+  toggleProfileOwnerVisitorPreview,
+  copyActiveProfileLink,
+  navigateBackFromProfile,
+  openProfileEditorFromOwnProfile,
+  setProfileCollectionsFilter,
+  setProfileAssetsFilter,
+  quickTransferToProfileUser,
+  quickMailToProfileUser,
+  initProfileVisualEditor,
+  setProfileEditorTab,
+  setProfileEditorPreviewMode,
+  setProfileEditorMobilePane,
+  updateProfileDraftField,
+  toggleProfileDraftVisibility,
+  toggleProfileDraftPrivacy,
+  moveProfileDraftBlock,
+  reorderProfileDraftBlock,
+  toggleProfileDraftHonor,
+  moveProfileDraftHonor,
+  discardProfileEditorDraft,
+  resetProfileEditorToDefault,
+  saveProfileEditorDraft,
+  renderDashboardMyPurchases,
+  syncProfileEditorHeaderBg,
+  refreshActivePublicProfileIfOpen
+} from './profile.js';
+import {
+  bindCoreToThemes,
+  SITE_THEMES,
+  applySiteTheme,
+  applyActiveDeviceTheme,
+  syncSiteThemeFromUser,
+  selectSiteTheme,
+  selectSiteThemeForDevice,
+  renderSiteThemeSelector,
+  renderDualDeviceThemeSelectors
+} from './themes.js';
+import {
+  bindCoreToProfileHeaders,
+  setProfileHeadersCollectionFilter,
+  renderProfileHeadersShop,
+  previewProfileHeaderCosmetic,
+  closeProfileHeaderPreviewModal,
+  buyProfileHeaderCosmetic,
+  equipProfileHeaderCosmetic,
+  renderSettingsProfileHeadersBlock
+} from './profile-headers-catalog.js';
 import {
   bindCoreToMobileDrawer,
   getMobileNavLayout,
@@ -256,7 +340,7 @@ import {
   handleMobileDrawerAction,
   renderMobileDrawerContent,
   getUnreadTelegraphCount
-} from './mobile-drawer.js?v=20261215r4';
+} from './mobile-drawer.js';
 
 // -------------------------------------------------------------------------
 // 1. FIREBASE INIT & SERVER TIME SYNC
@@ -321,7 +405,8 @@ export const state = {
   treasuryMode: 'grant',
   activeTabName: 'dashboard',
   currentRoute: '/',
-  currentMarketSubTab: 'privileges',
+  currentMarketSubTab: 'jewelry',
+  currentEarnSubTab: 'overview',
   currentAuctionSubMode: 'p2p',
   currentAdminSubTab: 'users',
   adminUserFilter: 'all',
@@ -358,11 +443,39 @@ export const appData = {
   decorationInstances: {}
 };
 
+export const APP_VERSION = '6.1.0';
+export const CACHE_SCHEMA_VERSION = 5;
+
 export const MirobyteCache = (() => {
   const DB_NAME = 'MirobyteBankCacheDB';
   const STORE_NAME = 'snapshots';
   const LS_PREFIX = 'mb_cache_v2_';
+  const SCHEMA_KEY = 'mb_cache_schema_ver';
   let dbPromise = null;
+
+  // Безопасная очистка устаревших кэш-снимков при обновлении схемы (НЕ трогает сессию и настройки)
+  function ensureCacheSchema() {
+    try {
+      const savedSchema = localStorage.getItem(SCHEMA_KEY);
+      if (savedSchema === String(CACHE_SCHEMA_VERSION)) return;
+      const toRemove = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && k.startsWith(LS_PREFIX) && k !== LS_PREFIX + 'bankEmblemImage') {
+          toRemove.push(k);
+        }
+      }
+      toRemove.forEach((k) => { try { localStorage.removeItem(k); } catch (e) {} });
+      localStorage.setItem(SCHEMA_KEY, String(CACHE_SCHEMA_VERSION));
+      openIDB().then((idb) => {
+        if (!idb) return;
+        try {
+          const tx = idb.transaction(STORE_NAME, 'readwrite');
+          tx.objectStore(STORE_NAME).clear();
+        } catch (e) {}
+      }).catch(() => {});
+    } catch (e) {}
+  }
 
   function openIDB() {
     if (dbPromise) return dbPromise;
@@ -417,8 +530,20 @@ export const MirobyteCache = (() => {
     } catch (e) { return undefined; }
   }
 
-  return { set, get };
+  ensureCacheSchema();
+  return { set, get, schemaVersion: CACHE_SCHEMA_VERSION };
 })();
+
+async function checkAppVersionUpdate() {
+  try {
+    const resp = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (!resp.ok) return;
+    const info = await resp.json();
+    if (info && info.version && info.version !== APP_VERSION) {
+      showToast(`Доступна новая версия BANK OF MIROBYTE (${info.version}). Обновите страницу.`, 'info');
+    }
+  } catch (e) {}
+}
 
 const activeOperationLocks = new Set();
 const processedOperationIds = new Set();
@@ -667,6 +792,9 @@ export function addSystemMessage(toUser, title, text) {
 
 export function getUnreadMessagesCount(username) {
   if (!username || state.isDemoMode) return 0;
+  if (typeof getNotificationsUnreadCount === 'function') {
+    return getNotificationsUnreadCount(username);
+  }
   const low = username.toLowerCase();
   return (appData.messages || []).filter(m => m.to && m.to.toLowerCase() === low && !m.read).length;
 }
@@ -1052,7 +1180,7 @@ export async function extractAssetFromSellerForCourt(sellerObj, assetCategory, a
     return cleanFirebaseObject({
       category: 'decoration',
       instanceId: assetKey,
-      title: `${snap.sticker || '💎'} ${snap.title || 'Украшение'}`,
+      title: `${snap.sticker || '💎'} ${snap.title || 'Драгоценность'}`,
       level: 1,
       condition: 100,
       payload: { decorationInstance: cleanFirebaseObject({ ...lockedInst, lockedInAuctionId: null }) },
@@ -1141,18 +1269,68 @@ export async function createCourtTransferRecord(sellerName, buyerName, category,
   );
 }
 
+export function countUserEffectiveBusinessSlots(userObj, auctionsMap = null, courtMap = null, settingsObj = null) {
+  if (!userObj || !userObj.username) return 0;
+  const uLow = normalizeLogin(userObj.username);
+  const activeCount = getUserBusinessSlotsEntries(userObj, settingsObj || appData?.settings).length;
+  const aucs = Object.values(auctionsMap || appData?.p2pAuctions || {});
+  const inAuctionCount = aucs.filter(a =>
+    a && a.status === 'active' && a.category === 'business' && normalizeLogin(a.seller) === uLow
+  ).length;
+  const courts = Object.values(courtMap || appData?.courtTransfers || {});
+  const inCourtCount = courts.filter(t =>
+    t && t.status === 'in_court' && (t.category === 'business' || t.extractedData?.category === 'business') && normalizeLogin(t.buyer) === uLow
+  ).length;
+  return activeCount + inAuctionCount + inCourtCount;
+}
+
+async function grantOrFreezeBusinessSlot(targetUserKey, targetUsername, slotKey, businessPayload) {
+  let placedInActive = false;
+  const safeBiz = cleanFirebaseObject({
+    typeId: businessPayload.typeId,
+    level: Number(businessPayload.level || 1),
+    condition: Number(businessPayload.condition ?? 100),
+    lastCollected: Number(businessPayload.lastCollected || getServerTime()),
+    openedAt: Number(businessPayload.openedAt || getServerTime())
+  });
+
+  const tx = await runTransaction(db.ref(`bankData/users/${targetUserKey}/businesses`), (cur) => {
+    const map = (cur && typeof cur === 'object') ? { ...cur } : {};
+    const activeCount = Object.values(map).filter(b => b && Number(b.level || 0) >= 1).length;
+    if (activeCount >= MAX_USER_BUSINESSES) {
+      placedInActive = false;
+      return undefined; // Превышение лимита слотов — отменяем запись в активные businesses
+    }
+    map[slotKey] = safeBiz;
+    placedInActive = true;
+    return cleanFirebaseObject(map);
+  });
+
+  if (tx.committed && placedInActive) {
+    return { status: 'active', slotKey };
+  }
+
+  // Безопасный резерв Суда: актив не теряется, но и не обходит лимит 10 предприятий
+  await db.ref(`bankData/users/${targetUserKey}/frozenBusinesses/${slotKey}`).set(cleanFirebaseObject({
+    ...safeBiz,
+    frozenReason: 'slot_limit_exceeded',
+    frozenAtMs: getServerTime()
+  }));
+  await addSystemMessage(
+    targetUsername,
+    '⚖️ Предприятие помещено в Резерв Суда',
+    `У вас уже занято максимум предприятий (${MAX_USER_BUSINESSES}/${MAX_USER_BUSINESSES}). Возвращённое предприятие сохранено в Резерве Суда и не приносит доход до освобождения слота.`
+  ).catch(() => {});
+  return { status: 'frozen', slotKey };
+}
+
 async function restoreAuctionAssetToSeller(seller, category, assetKey, extracted) {
-  const sellerRef = db.ref(`bankData/users/${normalizeLogin(seller.username)}`);
+  const sellerKey = normalizeLogin(seller.username);
+  const sellerRef = db.ref(`bankData/users/${sellerKey}`);
 
   if (category === 'business') {
     const payload = extracted.payload || {};
-    await sellerRef.child(`businesses/${assetKey}`).set(cleanFirebaseObject({
-      typeId: payload.typeId,
-      level: Number(payload.level || 1),
-      condition: Number(payload.condition ?? 100),
-      lastCollected: Number(payload.lastCollected || 0),
-      openedAt: Number(payload.openedAt || getServerTime())
-    }));
+    await grantOrFreezeBusinessSlot(sellerKey, seller.username, assetKey, payload);
     return;
   }
 
@@ -1416,10 +1594,10 @@ export async function checkAndFinalizeCourtTransfers() {
 
         if (ext.category === 'business') {
           const newSlotKey = `slot_${getServerTime()}_${Math.random().toString(36).slice(2, 5)}`;
-          await db.ref(`bankData/users/${bKey}/businesses/${newSlotKey}`).set(cleanFirebaseObject({
-            ...ext.payload,
+          await grantOrFreezeBusinessSlot(bKey, buyer.username, newSlotKey, {
+            ...(ext.payload || {}),
             lastCollected: getServerTime()
-          }));
+          });
         } else if (ext.category === 'realestate') {
           const inventoryNow = getServerTime();
           await runTransaction(db.ref(`bankData/users/${bKey}/realEstate/${ext.reId}`), cur => {
@@ -1728,6 +1906,51 @@ export function closeNewBusinessRegistryModal() {
   modal.classList.add('hidden'); modal.classList.remove('flex');
 }
 
+export function renderMarketBusinessesShop() {
+  const grid = document.getElementById('marketBusinessesCatalogGrid');
+  if (!grid) return;
+  const u = state.isDemoMode ? createDemoGuestProfile() : findUser(state.currentUser);
+  if (!u) return;
+  const slots = getUserBusinessSlotsEntries(u, appData.settings);
+  const freeSlots = Math.max(0, MAX_USER_BUSINESSES - slots.length);
+  const freeLbl = document.getElementById('marketBizFreeSlotsCount');
+  if (freeLbl) freeLbl.innerText = String(freeSlots);
+
+  const catalog = sortCatalogItemsByPrice(getBusinessCatalog(), cfg => Math.round(Number(cfg.baseCost || 150)));
+  grid.innerHTML = catalog.map(cfg => {
+    const sameTypeCount = slots.filter(s => s.typeId === cfg.id).length;
+    const cost = Math.round(Number(cfg.baseCost || 150));
+    const hourly = getBusinessHourlyIncome(cfg, 1, 100, appData.settings);
+    const maxHourly20 = getBusinessHourlyIncome(cfg, MAX_BUSINESS_LEVEL, 100, appData.settings);
+    const canAfford = (u.balance || 0) >= cost;
+
+    return `
+      <div class="p-3.5 rounded-2xl bg-bank-darkest border border-emerald-500/40 hover:border-bank-gold/60 transition-all flex flex-col justify-between space-y-2.5">
+        <div class="flex items-start justify-between gap-2">
+          <div class="flex items-start gap-2.5 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center text-base flex-shrink-0"><i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i></div>
+            <div class="min-w-0">
+              <span class="text-[9px] font-mono uppercase text-emerald-400 block">${escapeHtml(cfg.tier)}</span>
+              <h4 class="font-royal font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(cfg.name)}</h4>
+              <p class="text-[10px] text-emerald-400/75 mt-0.5 line-clamp-2">${escapeHtml(cfg.desc)}</p>
+            </div>
+          </div>
+          ${sameTypeCount > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-400/50 text-emerald-300 font-mono text-[9px] font-bold flex-shrink-0">У вас: ${sameTypeCount}</span>` : ''}
+        </div>
+        <div class="pt-2 border-t border-bank-border/60 flex items-center justify-between text-xs gap-2">
+          <div>
+            <span class="text-[10px] text-emerald-400/75 block">Доход ур.1: <b class="text-emerald-300 font-mono">+${formatBaity(hourly)}/ч</b></span>
+            <span class="text-[9px] text-bank-gold/80 font-mono block">Макс. ур.${MAX_BUSINESS_LEVEL}: +${formatBaity(maxHourly20)}/ч</span>
+          </div>
+          <button type="button" onclick="openNewBusinessInstance('${cfg.id}', this)" class="tap-btn px-3 py-1.5 rounded-xl font-royal font-black text-[10px] sm:text-[11px] uppercase whitespace-nowrap ${canAfford && freeSlots > 0 ? 'bg-gradient-to-r from-bank-gold to-yellow-600 text-black shadow-md' : 'bg-bank-surface border border-bank-border text-emerald-400/60'}">
+            Открыть (${formatBaity(cost)})
+          </button>
+        </div>
+      </div>
+    `;
+  }).join('');
+}
+
 export async function openNewBusinessInstance(typeId, btnEl = null) {
   return withOperationLock(`biz_open_${typeId}`, btnEl, async () => {
     if (!state.currentUser) return showToast('Войдите в свой счёт!', 'error');
@@ -1735,7 +1958,7 @@ export async function openNewBusinessInstance(typeId, btnEl = null) {
     if (!u || u.isBlocked) return;
     const cfg = getBusinessCatalog().find(b => b.id === typeId);
     if (!cfg) return;
-    if (getUserBusinessSlotsEntries(u, appData.settings).length >= MAX_USER_BUSINESSES) return showToast(`Все ${MAX_USER_BUSINESSES} слотов заняты!`, 'error');
+    if (countUserEffectiveBusinessSlots(u, appData.p2pAuctions, appData.courtTransfers, appData.settings) >= MAX_USER_BUSINESSES) return showToast(`Все ${MAX_USER_BUSINESSES} слотов заняты (с учётом ваших лотов на аукционе и в Суде)!`, 'error');
     const cost = getBusinessUpgradeCost(cfg, 0);
     if ((u.balance || 0) < cost) return showToast(`Требуется ${formatBaity(cost)}.`, 'error');
 
@@ -1828,12 +2051,15 @@ export async function upgradeBusinessSlot(slotKey, btnEl = null) {
   });
 }
 
+let activeBusinessInspectorSlotKey = null;
+
 export function openBusinessInspectorModal(slotKey) {
   if (!state.currentUser) return;
   const u = findUser(state.currentUser);
   if (!u) return;
   const target = getUserBusinessSlotsEntries(u, appData.settings).find(s => s.slotKey === slotKey);
   if (!target) return;
+  activeBusinessInspectorSlotKey = slotKey;
   const { cfg, data } = target;
   const lvl = Number(data.level || 1);
   const cond = computeEffectiveSlotCondition(data, getServerTime());
@@ -1844,10 +2070,64 @@ export function openBusinessInspectorModal(slotKey) {
   document.getElementById('bizInspIconBox').innerHTML = `<i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i>`;
   document.getElementById('bizInspTierBadge').innerText = cfg.tier;
   document.getElementById('bizInspTitle').innerText = cfg.name;
-  document.getElementById('bizInspLevel').innerText = `${lvl} / ${MAX_BUSINESS_LEVEL} (Состояние: ${cond}%)`;
+  document.getElementById('bizInspLevel').innerText = `${lvl} / ${MAX_BUSINESS_LEVEL}`;
   document.getElementById('bizInspHourly').innerText = `+${formatBaity(hourly)}/ч`;
   document.getElementById('bizInspTotalInvested').innerText = formatBaity(totalInvested);
   document.getElementById('bizInspRefundAmount').innerText = `+${formatBaity(refund)}`;
+
+  const condTextEl = document.getElementById('bizInspConditionText');
+  const condBarEl = document.getElementById('bizInspConditionBar');
+  if (condTextEl) condTextEl.innerText = `${cond}%`;
+  if (condBarEl) {
+    condBarEl.style.width = `${Math.max(0, Math.min(100, cond))}%`;
+    condBarEl.className = cond >= 70
+      ? 'h-full bg-gradient-to-r from-emerald-500 to-bank-gold transition-all duration-300'
+      : (cond >= 35
+        ? 'h-full bg-gradient-to-r from-amber-500 to-yellow-400 transition-all duration-300'
+        : 'h-full bg-gradient-to-r from-rose-600 to-amber-500 transition-all duration-300');
+  }
+
+  const upgBtn = document.getElementById('bizInspUpgradeBtn');
+  const upgLabel = document.getElementById('bizInspUpgradeCostLabel');
+  if (upgBtn) {
+    if (lvl >= MAX_BUSINESS_LEVEL) {
+      upgBtn.disabled = true;
+      upgBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      if (upgLabel) upgLabel.innerText = 'МАКС. УРОВЕНЬ';
+      upgBtn.onclick = null;
+    } else {
+      const nextCost = getBusinessUpgradeCost(cfg, lvl);
+      const nextHourly = getBusinessHourlyIncome(cfg, lvl + 1, cond, appData.settings);
+      const delta = Math.max(0, nextHourly - hourly);
+      upgBtn.disabled = false;
+      upgBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      if (upgLabel) upgLabel.innerText = `${formatBaity(nextCost)} (+${formatBaity(delta)}/ч)`;
+      upgBtn.onclick = async () => {
+        await upgradeBusinessSlot(slotKey, upgBtn);
+        if (activeBusinessInspectorSlotKey === slotKey) openBusinessInspectorModal(slotKey);
+      };
+    }
+  }
+
+  const repBtn = document.getElementById('bizInspRepairBtn');
+  const repLabel = document.getElementById('bizInspRepairCostLabel');
+  if (repBtn) {
+    if (cond >= 100) {
+      repBtn.disabled = true;
+      repBtn.classList.add('opacity-50', 'cursor-not-allowed');
+      if (repLabel) repLabel.innerText = 'Состояние 100%';
+      repBtn.onclick = null;
+    } else {
+      const repCost = getSlotMaintenanceCost(cfg, lvl, cond, appData.settings);
+      repBtn.disabled = false;
+      repBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+      if (repLabel) repLabel.innerText = formatBaity(repCost);
+      repBtn.onclick = async () => {
+        await repairBusinessSlotCondition(slotKey, repBtn);
+        if (activeBusinessInspectorSlotKey === slotKey) openBusinessInspectorModal(slotKey);
+      };
+    }
+  }
 
   const aucBtn = document.getElementById('bizInspAuctionBtn');
   if (aucBtn) {
@@ -1863,12 +2143,23 @@ export function openBusinessInspectorModal(slotKey) {
     sellBtn.onclick = () => sellBusinessSlotForHalfPrice(slotKey, sellBtn);
   }
   const modal = document.getElementById('businessInspectorModal');
-  modal.classList.remove('hidden'); modal.classList.add('flex');
+  if (!modal) return;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+  requestAnimationFrame(() => modal.classList.add('is-open'));
 }
 
 export function closeBusinessInspectorModal() {
+  activeBusinessInspectorSlotKey = null;
   const modal = document.getElementById('businessInspectorModal');
-  modal.classList.add('hidden'); modal.classList.remove('flex');
+  if (!modal) return;
+  modal.classList.remove('is-open');
+  setTimeout(() => {
+    if (!activeBusinessInspectorSlotKey) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  }, 240);
 }
 
 export async function sellBusinessSlotForHalfPrice(slotKey, btnEl = null) {
@@ -2428,6 +2719,8 @@ export async function claimSpaceMiningExpedition(btnEl = null) {
     const uKey = normalizeLogin(u.username);
     let claimedExpedition = null;
     let claimedReward = 0;
+    let claimedNetProfit = 0;
+    let wasDailyCapped = false;
     const txRes = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
       if (!cur || !cur.spaceExpedition?.active) return;
       const exp = cur.spaceExpedition;
@@ -2435,12 +2728,28 @@ export async function claimSpaceMiningExpedition(btnEl = null) {
       const minDurationMs = Math.max(60000, Number(exp.endsAt || 0) - Number(exp.startedAt || 0));
       const deltaTime = serverNow - Number(exp.startedAt || 0);
       if (serverNow < Number(exp.endsAt || 0) || deltaTime < minDurationMs - 2000) return;
-      const reward = Math.max(1, Number(exp.reward || exp.cost || 1000));
-      claimedExpedition = exp;
-      claimedReward = reward;
       const balance = Math.round(Number(cur.balance || 0));
       if (!Number.isSafeInteger(balance) || balance < 0) return;
-      cur.balance = balance + reward;
+
+      const cost = Math.max(0, Math.round(Number(exp.cost || 0)));
+      const rawReward = Math.max(1, Math.round(Number(exp.reward || cost || 1000)));
+      const rawNetProfit = Math.max(0, rawReward - cost);
+
+      // Атомарная проверка и списание дневного лимита Полигона ДО зачисления награды
+      const todayKey = getPolygonServerDateKey(serverNow);
+      const earnedToday = cur.polygonDailyDate === todayKey ? Math.max(0, Math.round(Number(cur.polygonDailyEarned || 0))) : 0;
+      const remainingLimit = Math.max(0, POLYGON_DAILY_EARN_LIMIT - earnedToday);
+      const allowedNetProfit = Math.min(rawNetProfit, remainingLimit);
+      const effectiveReward = cost > 0 ? (cost + allowedNetProfit) : Math.min(rawReward, remainingLimit);
+
+      wasDailyCapped = allowedNetProfit < rawNetProfit;
+      claimedExpedition = exp;
+      claimedReward = effectiveReward;
+      claimedNetProfit = allowedNetProfit;
+
+      cur.polygonDailyDate = todayKey;
+      cur.polygonDailyEarned = earnedToday + allowedNetProfit;
+      cur.balance = balance + effectiveReward;
       cur.spaceExpedition = null;
       return cleanFirebaseObject(cur);
     });
@@ -2450,20 +2759,21 @@ export async function claimSpaceMiningExpedition(btnEl = null) {
 
     const exp = claimedExpedition;
     const reward = claimedReward;
-    const netProfit = Math.max(0, reward - Number(exp?.cost || 0));
-    const dailyCheck = await checkAndRecordPolygonDailyProfit(u.username, netProfit);
-    if (!dailyCheck.allowed) {
-      showToast(dailyCheck.message, 'error');
-      return;
-    }
-
+    const netProfit = claimedNetProfit;
     const opId = newOperationId('SPGOLD');
-    await recordPlayerFinancialStat(u.username, 'income', 'polygon', netProfit > 0 ? netProfit : reward);
+    if (netProfit > 0) {
+      await recordPlayerFinancialStat(u.username, 'income', 'polygon', netProfit);
+    }
     await db.ref(`bankData/transactions/${opId}`).set({
       id: opId, from: 'КОСМИЧЕСКАЯ ЗОЛОТОДОБЫЧА (/club)', to: u.username, amount: reward,
-      comment: `Добыча золота: ${exp.title}`, timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+      comment: `Добыча золота: ${exp.title}${wasDailyCapped ? ' (ограничено дневным лимитом Полигона)' : ''}`,
+      timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
-    showToast(`✨ Золото разгружено: +${formatBaity(reward)}!`, 'success');
+    if (wasDailyCapped) {
+      showToast(`🛡️ Дневной лимит Полигона (${formatBaity(POLYGON_DAILY_EARN_LIMIT)}) достигнут: возвращено +${formatBaity(reward)} (чистая прибыль ограничена).`, 'info');
+    } else {
+      showToast(`✨ Золото разгружено: +${formatBaity(reward)}!`, 'success');
+    }
     renderCasinoClubView();
   });
 }
@@ -2598,6 +2908,7 @@ export function togglePhoneShellMode() {
   localStorage.setItem('mb_pref_phone_shell', String(userPrefs.phoneShell));
   document.body.classList.toggle('phone-shell-mode', userPrefs.phoneShell);
   applyActiveDevicePrefsToDOM();
+  applyMobileNavLayoutToDOM();
   showToast(userPrefs.phoneShell ? 'Включён мобильный контейнер (Phone Shell 480px)' : 'Включён широкоэкранный режим', 'info');
   setTimeout(() => {
     if (state.currentRoute === '/market') {
@@ -2609,8 +2920,24 @@ export function togglePhoneShellMode() {
 
 export function detectInitialSlashRoute() {
   const path = (window.location.pathname || '').toLowerCase();
-  const hash = (window.location.hash || '').replace(/^#/, '').toLowerCase();
-  const searchRoute = (new URLSearchParams(window.location.search).get('route') || '').toLowerCase();
+  const rawHash = (window.location.hash || '').replace(/^#/, '');
+  const hash = rawHash.toLowerCase();
+  const params = new URLSearchParams(window.location.search);
+  const searchRoute = (params.get('route') || '').toLowerCase();
+  const profileUserParam = params.get('profileUser') || '';
+  if (rawHash.toLowerCase().startsWith('/profile/')) {
+    try {
+      state.pendingDeepLinkProfileUser = decodeURIComponent(rawHash.slice('/profile/'.length).split('?')[0]);
+    } catch (e) {
+      state.pendingDeepLinkProfileUser = rawHash.slice('/profile/'.length).split('?')[0];
+    }
+    return '/profile';
+  }
+  if (profileUserParam) {
+    state.pendingDeepLinkProfileUser = profileUserParam;
+    return '/profile';
+  }
+  if (path.endsWith('/profile') || hash === '/profile' || searchRoute === 'profile') return '/profile';
   if (path.endsWith('/admin') || path.includes('/admin/') || hash === '/admin' || searchRoute === 'admin') return '/admin';
   if (path.endsWith('/market') || path.includes('/market/') || hash === '/market' || searchRoute === 'market') return '/market';
   if (path.endsWith('/earn') || path.includes('/earn/') || hash === '/earn' || searchRoute === 'earn') return '/earn';
@@ -2620,18 +2947,57 @@ export function detectInitialSlashRoute() {
   return '/';
 }
 
+export function switchEarnSubTab(sub) {
+  const valid = ['overview', 'businesses', 'realestate', 'cosmos'];
+  const resolved = valid.includes(sub) ? sub : 'overview';
+  state.currentEarnSubTab = resolved;
+
+  const views = {
+    overview: 'earnSubView-overview',
+    businesses: 'mktSubView-businesses',
+    realestate: 'mktSubView-realestate',
+    cosmos: 'mktSubView-cosmos'
+  };
+  Object.entries(views).forEach(([key, id]) => {
+    const el = document.getElementById(id);
+    if (el) el.classList.toggle('hidden', key !== resolved);
+  });
+
+  valid.forEach(k => {
+    const btn = document.getElementById(`earnSubBtn-${k}`);
+    if (!btn) return;
+    btn.className = k === resolved
+      ? 'tap-btn px-3 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-royal font-black uppercase bg-bank-gold text-black shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap'
+      : 'tap-btn px-3 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-darkest text-emerald-300 border border-bank-border hover:bg-bank-card transition-all flex items-center gap-1.5 whitespace-nowrap';
+  });
+
+  updateDesktopAndMobileNavHighlights();
+
+  if (resolved === 'businesses') renderMarketBusinessesShop();
+  else if (resolved === 'realestate') renderRealEstateShop();
+  else if (resolved === 'cosmos') renderCosmicEmpireShop();
+}
+
 export function openMarketDirect(subTab) {
-  state.currentMarketSubTab = subTab || 'privileges';
+  if (['businesses', 'realestate', 'cosmos'].includes(subTab)) {
+    navigateRoute('/earn');
+    switchEarnSubTab(subTab);
+    return;
+  }
+  state.currentMarketSubTab = subTab || 'jewelry';
   navigateRoute('/market');
   switchMarketSubTab(state.currentMarketSubTab);
 }
 
 export function navigateRoute(route) {
-  const normalized = ['/admin', '/market', '/earn', '/club', '/settings', '/seting'].includes(route) ? route : '/';
+  const normalized = ['/admin', '/market', '/earn', '/club', '/settings', '/seting', '/profile'].includes(route) ? route : '/';
   state.currentRoute = normalized;
   try {
     if (normalized === '/') {
       if (window.location.hash) window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+    } else if (normalized === '/profile') {
+      const targetUser = state.activeProfileUsername || state.pendingDeepLinkProfileUser || state.currentUser || '';
+      window.location.hash = targetUser ? `/profile/${encodeURIComponent(targetUser)}` : '/profile';
     } else {
       window.location.hash = normalized;
     }
@@ -2641,6 +3007,7 @@ export function navigateRoute(route) {
   if (badge) badge.innerText = normalized;
   if (pathTxt) pathTxt.innerText = `mirobyte.bank${normalized}`;
   renderCurrentView();
+  if (normalized === '/earn') switchEarnSubTab(state.currentEarnSubTab || 'overview');
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 
@@ -2652,8 +3019,8 @@ export function navigateTab(tabName) {
     const deskBtn = document.getElementById(`tabBtn-${t}`);
     if (deskBtn) {
       deskBtn.className = t === tabName
-        ? 'tap-btn px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all bg-emerald-600 text-emerald-950 shadow-md whitespace-nowrap'
-        : 'tap-btn px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all bg-bank-surface text-emerald-300 hover:bg-bank-card whitespace-nowrap';
+        ? 'tap-btn mb-desk-icon-btn px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all bg-emerald-600 text-emerald-950 shadow-md whitespace-nowrap flex items-center justify-center gap-1.5'
+        : 'tap-btn mb-desk-icon-btn px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-bold uppercase tracking-wider transition-all bg-bank-surface text-emerald-300 hover:bg-bank-card whitespace-nowrap flex items-center justify-center gap-1.5';
     }
   });
   updateDesktopAndMobileNavHighlights();
@@ -2668,34 +3035,62 @@ export function switchMarketSubTab(sub) {
     switchAuctionSubMode('direct');
     return;
   }
-  if (sub === 'jewelry') {
-    state.currentCustomizationSubTab = 'jewelry';
-    switchMarketSubTab('privileges');
+  if (['businesses', 'realestate', 'cosmos'].includes(sub)) {
+    navigateRoute('/earn');
+    switchEarnSubTab(sub);
     return;
   }
-  const resolvedSub = ['exchange', 'privileges', 'art', 'garage', 'realestate', 'cosmos', 'p2pauction'].includes(sub) ? sub : 'privileges';
+  const validTabs = ['exchange', 'jewelry', 'privileges', 'art', 'garage', 'p2pauction', 'purchases'];
+  const resolvedSub = validTabs.includes(sub) ? sub : 'jewelry';
   state.currentMarketSubTab = resolvedSub;
-  ['exchange', 'privileges', 'art', 'garage', 'realestate', 'cosmos', 'p2pauction'].forEach(k => {
+
+  const isExchange = resolvedSub === 'exchange';
+  const isJewelry = resolvedSub === 'jewelry';
+  const activeViewKey = isJewelry ? 'privileges' : resolvedSub;
+
+  // Заголовок и скрытие категорий Рынка, когда открыт самостоятельный раздел «БИРЖА»
+  const titleEl = document.getElementById('marketMainHeaderTitle');
+  const subtitleEl = document.getElementById('marketMainHeaderSubtitle');
+  const catsWrap = document.getElementById('marketCategoriesWrap');
+  if (titleEl) titleEl.innerText = isExchange ? 'БИРЖА' : 'РЫНОК';
+  if (subtitleEl) subtitleEl.innerText = isExchange ? 'Императорская биржа акций и лимитных ордеров' : 'Торговая площадка BANK OF MIROBYTE';
+  if (catsWrap) catsWrap.classList.toggle('hidden', isExchange);
+
+  const viewKeys = ['exchange', 'privileges', 'art', 'garage', 'p2pauction', 'purchases'];
+  viewKeys.forEach(k => {
     const view = document.getElementById(`mktSubView-${k}`);
-    const btn = document.getElementById(`mktSubBtn-${k}`);
-    if (view) view.classList.toggle('hidden', k !== resolvedSub);
-    if (btn) {
-      btn.className = k === resolvedSub
-        ? 'tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-gold text-black shadow-md transition-all flex items-center justify-center gap-1 whitespace-nowrap'
-        : 'tap-btn flex-shrink-0 px-2.5 py-2 rounded-2xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card transition-all flex items-center justify-center gap-1 whitespace-nowrap';
-    }
+    if (view) view.classList.toggle('hidden', k !== activeViewKey);
   });
+
+  const btnKeys = ['jewelry', 'privileges', 'art', 'garage', 'p2pauction', 'purchases'];
+  btnKeys.forEach(k => {
+    const btn = document.getElementById(`mktSubBtn-${k}`);
+    if (!btn) return;
+    btn.className = k === resolvedSub
+      ? 'tap-btn px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-gold text-black shadow-md transition-all flex items-center gap-1.5 whitespace-nowrap'
+      : 'tap-btn px-2.5 py-1.5 rounded-xl text-[10px] sm:text-[11px] font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card transition-all flex items-center gap-1.5 whitespace-nowrap';
+  });
+
   updateDesktopAndMobileNavHighlights();
 
   if (resolvedSub === 'exchange') {
     setTimeout(() => { const sel = appData.marketAssets[state.selectedMarketAssetId]; if (sel) drawMarketXYChart(sel); }, 30);
+  } else if (resolvedSub === 'jewelry') {
+    state.currentCustomizationSubTab = 'jewelry';
+    switchCustomizationSubTab('jewelry');
   } else if (resolvedSub === 'privileges') {
-    switchCustomizationSubTab(state.currentCustomizationSubTab || 'frames');
+    const nextCust = state.currentCustomizationSubTab === 'jewelry' ? 'frames' : (state.currentCustomizationSubTab || 'frames');
+    switchCustomizationSubTab(nextCust);
   } else if (resolvedSub === 'art') renderLuxuryArtShop();
   else if (resolvedSub === 'garage') renderLuxuryGarageShop();
   else if (resolvedSub === 'realestate') renderRealEstateShop();
   else if (resolvedSub === 'cosmos') renderCosmicEmpireShop();
+  else if (resolvedSub === 'businesses') renderMarketBusinessesShop();
   else if (resolvedSub === 'p2pauction') switchAuctionSubMode(state.currentAuctionSubMode);
+  else if (resolvedSub === 'purchases') {
+    const u = state.isDemoMode ? createDemoGuestProfile() : findUser(state.currentUser);
+    if (u) renderUserInventoryVault(u);
+  }
 }
 
 export function switchAuctionSubMode(mode) {
@@ -3286,7 +3681,8 @@ export async function sellLuxuryOrVaultAsset(category, itemId, btnEl = null) {
       const curCount = Number(curData?.count || 0);
       if (!reCfg || curCount <= 0) return showToast('У вас нет этого объекта недвижимости!', 'error');
 
-      const unitPrice = getDynamicShopPrice(reCfg.id, reCfg.price, 'realestate');
+      const effLvl = getRealEstateEffectiveLevel(curData, now);
+      const unitPrice = getRealEstateUnitValuation(reCfg, effLvl, appData.settings);
       const taxAmt = Math.max(1, Math.round(unitPrice * LUXURY_RESALE_TAX_RATE));
       const netRefund = Math.max(1, unitPrice - taxAmt);
 
@@ -3304,7 +3700,7 @@ export async function sellLuxuryOrVaultAsset(category, itemId, btnEl = null) {
       if (curCount - 1 <= 0) {
         await db.ref(`bankData/users/${uKey}/realEstate/${itemId}`).remove();
       } else {
-        await db.ref(`bankData/users/${uKey}/realEstate/${itemId}`).update({ count: curCount - 1, lastCollected: now });
+        await db.ref(`bankData/users/${uKey}/realEstate/${itemId}`).update({ count: curCount - 1, upgradeLevel: effLvl, upgradeTargetLevel: null, upgradeEndsAt: null, lastCollected: now });
       }
 
       await atomicBalanceChange(u.username, netRefund + pendingRent, { operationId: opId });
@@ -3415,9 +3811,18 @@ export async function buyRealEstateObject(reId, btnEl = null) {
       await recordPlayerFinancialStat(u.username, 'income', 'crafts', pendingThis);
     }
 
-    await db.ref(`bankData/users/${uKey}/realEstate/${reId}`).set({
-      count: curCount + 1, status: curData.status || 'idle', prepEndsAt: curData.prepEndsAt || 0, lastCollected: now
-    });
+    const effLvl = getRealEstateEffectiveLevel(curData, now);
+    const keepUpgEnd = Number(curData.upgradeEndsAt || 0) > now ? Number(curData.upgradeEndsAt) : null;
+    const keepUpgTarget = keepUpgEnd ? Number(curData.upgradeTargetLevel || effLvl) : null;
+    await db.ref(`bankData/users/${uKey}/realEstate/${reId}`).set(cleanFirebaseObject({
+      count: curCount + 1,
+      status: curData.status || 'idle',
+      prepEndsAt: curData.prepEndsAt || 0,
+      upgradeLevel: effLvl,
+      upgradeTargetLevel: keepUpgTarget,
+      upgradeEndsAt: keepUpgEnd,
+      lastCollected: now
+    }));
     await db.ref(`bankData/transactions/${opId}`).set({
       id: opId, from: u.username, to: 'ПАЛАТА НЕДВИЖИМОСТИ (КАЗНА)', amount: price,
       comment: `Покупка недвижимости: «${item.title}» (${curCount + 1} шт.)`, timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
@@ -3469,8 +3874,16 @@ export async function collectAllRealEstateRent(btnEl = null) {
       const balance = Math.round(Number(cur.balance || 0));
       if (!Number.isSafeInteger(balance) || balance < 0) return;
       Object.keys(cur.realEstate || {}).forEach(reId => {
-        if (cur.realEstate[reId]?.status === 'active' && serverNow >= Number(cur.realEstate[reId]?.prepEndsAt || 0)) {
-          cur.realEstate[reId].lastCollected = serverNow;
+        const rd = cur.realEstate[reId];
+        if (!rd) return;
+        const effLvl = getRealEstateEffectiveLevel(rd, serverNow);
+        if (effLvl > Number(rd.upgradeLevel || 0)) {
+          rd.upgradeLevel = effLvl;
+          rd.upgradeTargetLevel = null;
+          rd.upgradeEndsAt = null;
+        }
+        if (rd.status === 'active' && serverNow >= Number(rd.prepEndsAt || 0)) {
+          rd.lastCollected = serverNow;
         }
       });
       collectedAmount = amount;
@@ -3481,11 +3894,97 @@ export async function collectAllRealEstateRent(btnEl = null) {
     const collected = collectedAmount || totalFloor;
     await recordPlayerFinancialStat(u.username, 'income', 'crafts', collected);
     await db.ref(`bankData/transactions/${opId}`).set({
-      id: opId, from: 'АРЕНДА НЕДВИЖИМОСТИ (5%/Ч)', to: u.username, amount: collected,
+      id: opId, from: 'АРЕНДА НЕДВИЖИМОСТИ', to: u.username, amount: collected,
       comment: 'Сбор арендной платы недвижимости', timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
     incrementDailyQuestProgress(u.username, 'collect');
     showToast(`🏢 Арендная плата собрана: +${formatBaity(collected)}!`, 'success');
+    renderRealEstateShop();
+  });
+}
+
+export async function upgradeRealEstateObject(reId, btnEl = null) {
+  return withOperationLock(`upg_re_${reId}`, btnEl, async () => {
+    if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+    const item = REAL_ESTATE_CATALOG.find(x => x.id === reId);
+    if (!item) return;
+
+    const now = getServerTime();
+    const uKey = normalizeLogin(u.username);
+    let failReason = '';
+    let paidCost = 0;
+    let nextLevel = 0;
+    let nextName = '';
+    let durationMin = 0;
+    let collectedPending = 0;
+
+    const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), cur => {
+      if (!cur || !cur.realEstate || !cur.realEstate[reId]) {
+        failReason = 'Вы ещё не владеете этим объектом недвижимости!';
+        return;
+      }
+      const serverNow = getServerTime();
+      const rd = cur.realEstate[reId];
+      const count = Number(rd.count || 0);
+      if (count <= 0) {
+        failReason = 'Объект отсутствует!';
+        return;
+      }
+      const effLvl = getRealEstateEffectiveLevel(rd, serverNow);
+      if (Number(rd.upgradeEndsAt || 0) > serverNow) {
+        failReason = 'Улучшение этого объекта уже идёт!';
+        return;
+      }
+      if (effLvl >= MAX_REAL_ESTATE_UPGRADE_LEVEL) {
+        failReason = 'Достигнут максимальный 5-й уровень улучшений!';
+        return;
+      }
+      const cost = getRealEstateUpgradeCost(item, effLvl, count, appData.settings);
+      const balance = Math.round(Number(cur.balance || 0));
+      if (!Number.isSafeInteger(balance) || balance < cost) {
+        failReason = `Требуется ${formatBaity(cost)} для улучшения до ур. ${effLvl + 1}!`;
+        return;
+      }
+
+      const rentCalc = calculateUserRealEstateRent(cur, appData.settings, serverNow, false);
+      const pendingThis = Math.floor(rentCalc.perItem[reId]?.earned || 0);
+      const durMs = getRealEstateUpgradeDurationMs(effLvl);
+      const upgMeta = REAL_ESTATE_UPGRADE_LEVELS[effLvl];
+
+      rd.upgradeLevel = effLvl;
+      rd.upgradeTargetLevel = effLvl + 1;
+      rd.upgradeStartedAt = serverNow;
+      rd.upgradeEndsAt = serverNow + durMs;
+      if (rd.status === 'active' && serverNow >= Number(rd.prepEndsAt || 0)) {
+        rd.lastCollected = serverNow;
+      }
+      cur.balance = balance - cost + pendingThis;
+
+      paidCost = cost;
+      nextLevel = effLvl + 1;
+      nextName = upgMeta?.name || `Уровень ${nextLevel}`;
+      durationMin = upgMeta?.durationMin || Math.round(durMs / 60000);
+      collectedPending = pendingThis;
+      return cleanFirebaseObject(cur);
+    });
+
+    if (!tx.committed) {
+      return showToast(failReason || 'Не удалось запустить улучшение недвижимости.', 'error');
+    }
+
+    const opId = newOperationId('REUPG');
+    await addTreasuryTaxOrProfit(paidCost);
+    if (collectedPending > 0) {
+      await recordPlayerFinancialStat(u.username, 'income', 'crafts', collectedPending);
+    }
+    await db.ref(`bankData/transactions/${opId}`).set({
+      id: opId, from: u.username, to: 'ПАЛАТА НЕДВИЖИМОСТИ (УЛУЧШЕНИЕ)', amount: paidCost,
+      comment: `Улучшение «${item.title}» до ур. ${nextLevel}/5 (${nextName}, ${durationMin} мин)`,
+      timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+    });
+    showToast(`🏗️ Запущено улучшение «${item.title}» → Ур. ${nextLevel}/5 (${durationMin} мин)!`, 'success');
     renderRealEstateShop();
   });
 }
@@ -3565,6 +4064,9 @@ export async function buyLuxuryCatalogAsset(itemId, category, btnEl = null) {
     if (!item) return;
     const curInv = Array.isArray(u.inventory) ? [...u.inventory] : [];
     const ownedCount = countUserOwnedAssetById(u, item.id);
+    if (category === 'cosmos' && ownedCount >= MAX_COSMIC_COPIES_PER_LOCATION) {
+      return showToast(`Достигнут лимит: максимум ${MAX_COSMIC_COPIES_PER_LOCATION} копий одной космической локации!`, 'error');
+    }
     const price = getDynamicShopPrice(item.id, item.price, category);
 
     if ((u.balance || 0) < price) return showToast(`Требуется ${formatBaity(price)}.`, 'error');
@@ -3853,6 +4355,9 @@ export function switchPublicProfileTab(tabKey) {
 }
 
 export function openPlayerPublicProfileModal(username) {
+  if (typeof openProfilePage === 'function') {
+    return openProfilePage(username);
+  }
   const target = findUser(username);
   if (!target) return showToast('Профиль гражданина не найден!', 'error');
   state.currentPubProfileUser = target;
@@ -4028,8 +4533,8 @@ export async function openTreasuryDeposit(e) {
     if (!u || u.isBlocked) return;
     const planId = document.getElementById('treasuryDepositPlan')?.value || '1h';
     const plan = TREASURY_DEPOSIT_PLANS.find(p => p.id === planId) || TREASURY_DEPOSIT_PLANS[0];
-    const principal = parseStrictPositiveInt(document.getElementById('treasuryDepositAmount')?.value, 100, 1000000000000);
-    if (!principal) return showToast('Минимальная сумма вклада — 100 ฿!', 'error');
+    const principal = parseStrictPositiveInt(document.getElementById('treasuryDepositAmount')?.value, 100, MAX_TREASURY_DEPOSIT_PRINCIPAL);
+    if (!principal) return showToast(`Сумма одного вклада должна быть от 100 ฿ до ${formatBaity(MAX_TREASURY_DEPOSIT_PRINCIPAL)}!`, 'error');
 
     const uKey = normalizeLogin(u.username);
     const now = getServerTime();
@@ -4038,9 +4543,20 @@ export async function openTreasuryDeposit(e) {
 
     const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
       if (!userSnap) return userSnap;
-      const activeCount = Object.keys(userSnap.treasuryDeposits || {}).length;
+      const existingDeps = Object.values(userSnap.treasuryDeposits || {});
+      const activeCount = existingDeps.length;
       if (activeCount >= MAX_USER_TREASURY_DEPOSITS) {
         failReason = `Максимум ${MAX_USER_TREASURY_DEPOSITS} активных вклада одновременно!`;
+        return;
+      }
+      if (principal > MAX_TREASURY_DEPOSIT_PRINCIPAL) {
+        failReason = `Максимальная сумма одного вклада — ${formatBaity(MAX_TREASURY_DEPOSIT_PRINCIPAL)}!`;
+        return;
+      }
+      const existingTotalPrincipal = existingDeps.reduce((acc, d) => acc + Math.max(0, Math.round(Number(d?.principal || 0))), 0);
+      if (existingTotalPrincipal + principal > MAX_TOTAL_TREASURY_DEPOSITS_PRINCIPAL) {
+        const leftAllowance = Math.max(0, MAX_TOTAL_TREASURY_DEPOSITS_PRINCIPAL - existingTotalPrincipal);
+        failReason = `Превышен суммарный лимит активных вкладов (${formatBaity(MAX_TOTAL_TREASURY_DEPOSITS_PRINCIPAL)}). Доступно: ${formatBaity(leftAllowance)}.`;
         return;
       }
       const bal = Math.round(Number(userSnap.balance || 0));
@@ -4702,7 +5218,7 @@ export function getAllShopConfigurableItems() {
   LUXURY_ART_CATALOG.forEach(a => items.push({ id: a.id, filterKey: 'art', group: 'Искусство', name: a.title, defaultPrice: a.price }));
   LUXURY_GARAGE_CATALOG.forEach(g => items.push({ id: g.id, filterKey: 'garage', group: 'Автопарк', name: g.title, defaultPrice: g.price }));
   REAL_ESTATE_CATALOG.forEach(r => items.push({ id: r.id, filterKey: 'realestate', group: 'Недвижимость', name: r.title, defaultPrice: r.price }));
-  LUXURY_JEWELRY_CATALOG.forEach(j => items.push({ id: j.id, filterKey: 'jewelry', group: 'Украшения', name: j.title, defaultPrice: j.price }));
+  LUXURY_JEWELRY_CATALOG.forEach(j => items.push({ id: j.id, filterKey: 'jewelry', group: 'Драгоценности', name: j.title, defaultPrice: j.price }));
   COSMIC_EMPIRE_CATALOG.forEach(c => items.push({ id: c.id, filterKey: 'cosmos', group: 'Космос', name: c.title, defaultPrice: c.price }));
   return items;
 }
@@ -6229,33 +6745,17 @@ export function handleLogout(options = {}) {
 }
 
 export function openMessagesModal() {
-  if (!state.currentUser) return;
-  const low = state.currentUser.toLowerCase();
-  const myMsgs = (appData.messages || []).filter(m => m.to && m.to.toLowerCase() === low);
-  const box = document.getElementById('messagesListContainer');
-  if (box) {
-    box.innerHTML = myMsgs.length === 0
-      ? `<div class="text-center py-6 text-emerald-500/60 text-xs">Уведомлений пока нет</div>`
-      : myMsgs.map(m => `
-          <div class="p-3 rounded-2xl bg-bank-darkest border ${m.read ? 'border-bank-border/60' : 'border-bank-gold'} space-y-1">
-            <div class="flex justify-between text-[10px] text-emerald-400">
-              <span class="font-bold text-bank-gold">${escapeHtml(m.title)}</span>
-              <span>${escapeHtml(m.timestamp || '')}</span>
-            </div>
-            <p class="text-xs text-emerald-100">${escapeHtml(m.text)}</p>
-          </div>
-        `).join('');
+  if (typeof openNotificationCenterModal === 'function') {
+    return openNotificationCenterModal();
   }
-  if (!state.isDemoMode) {
-    myMsgs.forEach(m => { if (!m.read && m._dbKey) db.ref(`bankData/messages/${m._dbKey}/read`).set(true); });
-  }
-  document.getElementById('messagesModal').classList.remove('hidden');
-  document.getElementById('messagesModal').classList.add('flex');
 }
 
 export function closeMessagesModal() {
-  document.getElementById('messagesModal').classList.add('hidden');
-  document.getElementById('messagesModal').classList.remove('flex');
+  if (typeof closeNotificationCenterModal === 'function') {
+    return closeNotificationCenterModal();
+  }
+  document.getElementById('messagesModal')?.classList.add('hidden');
+  document.getElementById('messagesModal')?.classList.remove('flex');
 }
 
 export function clearUserMessages() {
@@ -6323,7 +6823,10 @@ async function hydrateFromMirobyteCache() {
     renderBanknotes();
     renderGlobalActiveEventBanner();
     requestRender();
-  } catch (e) {}
+  } catch (e) {} finally {
+    if (typeof window.dismissBootSplash === 'function') window.dismissBootSplash();
+    setTimeout(() => checkAppVersionUpdate(), 2500);
+  }
 }
 
 // Связываем Core и UI
@@ -6345,7 +6848,7 @@ const CoreExport = {
   guardDemoReadOnly, isCurrentUserOwner, isCurrentUserAdmin, isCurrentUserSuperAdmin,
   getEffectiveTaxPercent, getBusinessCatalog, getUnreadMessagesCount,
   checkAndFinalizeCompletedUpgrades, getUserPolygonDailyEarned, clickMinesTile,
-  switchMarketSubTab, switchAuctionSubMode, openPlayerPublicProfileModal, openBanknoteModal,
+  switchMarketSubTab, switchEarnSubTab, switchAuctionSubMode, openPlayerPublicProfileModal, openBanknoteModal,
   performLazyTelegraphCleanup, markTelegraphMessagesAsRead, renderAdminUsersCompactCards, populateAdminShopPriceEditor,
   renderTreasuryCardDesigns, populateCalibrationForm, renderAdminLoansList,
   renderAdminBusinessConfigInputs, renderAdminTopMagnates, populateAdminCasinoForm,
@@ -6360,9 +6863,19 @@ const CoreExport = {
   renderMarketView, renderExchangeAssetsList: renderMarketView,
   applyCustomFrameStyleToElement, initAdminFrameEditorUI,
   switchCustomizationSubTab, switchAdminCustomizationSubTab,
-  setDecorationPosition, saveUserCustomizationProfile
+  setDecorationPosition, saveUserCustomizationProfile,
+  navigateRoute, navigateTab, openMarketDirect, switchCasinoGame,
+  renderActiveProfilePage, renderDashboardMyPurchases,
+  syncHonorsUnlockNotifications, openHonorsCatalogModal,
+  syncSiteThemeFromUser, selectSiteTheme, selectSiteThemeForDevice, renderSiteThemeSelector, renderDualDeviceThemeSelectors, applySiteTheme, applyActiveDeviceTheme,
+  renderProfileHeadersShop, previewProfileHeaderCosmetic, closeProfileHeaderPreviewModal, buyProfileHeaderCosmetic, equipProfileHeaderCosmetic, setProfileHeadersCollectionFilter
 };
 bindCoreToUI(CoreExport);
+bindCoreToHonors(CoreExport);
+bindCoreToNotifications(CoreExport);
+bindCoreToProfile(CoreExport);
+bindCoreToThemes(CoreExport);
+bindCoreToProfileHeaders(CoreExport);
 bindCoreToAccountsSecurity({
   db, state, appData,
   getServerTime, serverTimestamp, findUser,
@@ -6375,6 +6888,7 @@ bindCoreToMobileDrawer({
   isCurrentUserAdmin, isCurrentUserSuperAdmin, isCurrentUserOwner,
   getUnreadMessagesCount, formatBaity,
   navigateRoute, navigateTab, openMarketDirect, openMessagesModal,
+  openPlayerPublicProfileModal, openQrModal, openAccountsModal, switchCasinoGame,
   switchSettingsCategory, saveDevicePrefSetting, handleLogout
 });
 applyMobileNavLayoutToDOM();
@@ -6680,7 +7194,20 @@ db.ref('bankData/loans').on('value', (snap) => {
 });
 
 window.addEventListener('hashchange', () => {
-  const h = (window.location.hash || '').replace(/^#/, '').toLowerCase();
+  const raw = (window.location.hash || '').replace(/^#/, '');
+  const h = raw.toLowerCase();
+  if (h.startsWith('/profile/')) {
+    let uname = raw.slice('/profile/'.length).split('?')[0];
+    try { uname = decodeURIComponent(uname); } catch (e) {}
+    if (uname && (state.currentRoute !== '/profile' || state.activeProfileUsername !== uname)) {
+      openProfilePage(uname);
+    }
+    return;
+  }
+  if (h === '/profile' && state.currentRoute !== '/profile') {
+    openProfilePage(state.currentUser || '');
+    return;
+  }
   if (['/admin', '/market', '/earn', '/club', '/settings', '/seting'].includes(h) && h !== state.currentRoute) navigateRoute(h);
   else if ((!h || h === '/') && state.currentRoute !== '/') navigateRoute('/');
 });
@@ -6703,7 +7230,7 @@ setInterval(() => { runDeviceTaxAndCarWearCycle(); }, 15000);
 
 // Глобальный проброс ВСЕХ функций в window для работы HTML onclick/onsubmit/oninput
 Object.assign(window, {
-  navigateRoute, navigateTab, openMarketDirect, switchMarketSubTab, switchAuctionSubMode, switchAdminTab,
+  navigateRoute, navigateTab, openMarketDirect, switchMarketSubTab, switchEarnSubTab, switchAuctionSubMode, switchAdminTab,
   togglePhoneShellMode, toggleQuickAutoConvert, enterDemoMode, exitDemoModeToLogin,
   setAuthMode, processAuthForm, updateAuthPasswordStrength, updateSettingsPasswordStrength,
   togglePassVisibility, toggleProxySection, executeTransfer,
@@ -6721,6 +7248,22 @@ Object.assign(window, {
   applyOldRusNeuralTransform, sendMailMessage, promptDeleteMail,
   renderLeaderboard, openPlayerPublicProfileModal, closePlayerPublicProfileModal,
   handlePublicProfileBackdropClick, switchPublicProfileTab,
+  // Stage 3: Public Profile, Visual Editor, MIROBYTE HONORS, MIROBYTE NOTIFICATIONS
+  openProfilePage, renderActiveProfilePage, refreshActiveProfileView: renderActiveProfilePage,
+  toggleProfileOwnerVisitorPreview, copyActiveProfileLink, navigateBackFromProfile,
+  openProfileEditorFromOwnProfile, setProfileCollectionsFilter, setProfileAssetsFilter,
+  quickTransferToProfileUser, quickMailToProfileUser,
+  initProfileVisualEditor, setProfileEditorTab, setProfileEditorPreviewMode, setProfileEditorMobilePane,
+  updateProfileDraftField, toggleProfileDraftVisibility, toggleProfileDraftPrivacy,
+  moveProfileDraftBlock, reorderProfileDraftBlock, toggleProfileDraftHonor, moveProfileDraftHonor,
+  discardProfileEditorDraft, resetProfileEditorToDefault, saveProfileEditorDraft,
+  openHonorsCatalogModal, closeHonorsCatalogModal, setHonorsFilter, toggleHonorInFeatured,
+  openNotificationCenterModal, closeNotificationCenterModal, setNotificationCenterCategory,
+  toggleNotificationUnreadFilter, markSingleNotificationRead, markAllNotificationsRead,
+  handleNotificationGoClick, navigateNotificationDeepLink,
+  selectSiteTheme, selectSiteThemeForDevice, renderSiteThemeSelector, renderDualDeviceThemeSelectors, applySiteTheme, applyActiveDeviceTheme,
+  setProfileHeadersCollectionFilter, renderProfileHeadersShop, renderSettingsProfileHeadersBlock, previewProfileHeaderCosmetic, closeProfileHeaderPreviewModal, buyProfileHeaderCosmetic, equipProfileHeaderCosmetic,
+  switchProfileSettingsSubTab, syncProfileEditorHeaderBg, refreshActivePublicProfileIfOpen,
   openBanknoteModal, closeBanknoteModal, addAmountToTransferInput,
   openNewBusinessRegistryModal, closeNewBusinessRegistryModal, openNewBusinessInstance,
   upgradeBusinessSlot, repairBusinessSlotCondition, openBusinessInspectorModal,
@@ -6735,7 +7278,7 @@ Object.assign(window, {
   createMarketLimitOrder, cancelMarketLimitOrder, buyPrivilegeFrame, equipAvatarFrame,
   buyPrivilegeTitle, equipPrivilegeTitle, buyPrivilegeCardDesign, buyLuxuryCatalogAsset,
   handleCreateMarketListing, buyMarketListingItem,
-  removeMarketListingItem, buyRealEstateObject, activateRealEstateRental,
+  removeMarketListingItem, buyRealEstateObject, activateRealEstateRental, upgradeRealEstateObject,
   collectAllRealEstateRent, openCosmicBasesModal, closeCosmicBasesModal,
   upgradeCosmicBaseLevel, collectAllCosmicRent,
   openCreateP2PAuctionModal, closeCreateP2PAuctionModal, setP2PAuctionModalCategory,
@@ -6790,3 +7333,9 @@ Object.assign(window, {
   openMobileDrawer, closeMobileDrawer, toggleMobileDrawer,
   toggleDrawerGroup, toggleDrawerAccountsAccordion, handleMobileDrawerAction, renderMobileDrawerContent
 });
+if (typeof window !== 'undefined' && !Object.getOwnPropertyDescriptor(window, 'currentUser')) {
+  Object.defineProperty(window, 'currentUser', {
+    get() { return state.currentUser; },
+    configurable: true
+  });
+}
