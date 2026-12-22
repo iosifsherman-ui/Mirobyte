@@ -1229,7 +1229,8 @@ const ADMIN_BLOCK_MAP = {
   customization: ['adminCustomizationSubBar', 'adminBlock-frameEditor', 'adminCatBlock-decorations', 'adminBlock-cardDesigns', 'adminBlock-emblemIcon', 'adminBlock-shopPrices'],
   moderation:    ['adminBlock-superAdminModeration', 'adminBlock-mailIntercept'],
   security:      ['adminBlock-ownerAccess', 'adminBlock-securityLogs', 'adminBlock-liveTx'],
-  bank_settings: ['adminBlock-casinoSettings']
+  bank_settings: ['adminBlock-casinoSettings'],
+  pets: ['adminCatBlock-pets']
 };
 
 export function switchAdminCustomizationSubTab(subKey) {

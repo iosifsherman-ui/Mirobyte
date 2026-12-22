@@ -372,6 +372,12 @@ db.ref('.info/connected').on('value', (snap) => {
   updateOnlineIndicator(!!snap.val());
 });
 
+// V7.5.0: живая подписка на данные питомников для достижений MIROBYTE HONORS и профилей
+db.ref('petsData').on('value', (snap) => {
+  appData.petsData = snap.val() || {};
+  if (typeof requestRender === 'function') requestRender();
+});
+
 export function runTransaction(refOrPath, transactionUpdateFn) {
   const targetRef = typeof refOrPath === 'string' ? db.ref(refOrPath) : refOrPath;
   return targetRef.transaction(transactionUpdateFn);
@@ -440,10 +446,11 @@ export const appData = {
   customMoneySupply: null,
   bankReserve: 5000000,
   decorationsCatalog: {},
-  decorationInstances: {}
+  decorationInstances: {},
+  petsData: {}
 };
 
-export const APP_VERSION = '6.3.0';
+export const APP_VERSION = '7.5.0';
 export const CACHE_SCHEMA_VERSION = 5;
 
 export const MirobyteCache = (() => {

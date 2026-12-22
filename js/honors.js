@@ -43,6 +43,7 @@ export const HONOR_CATEGORIES = Object.freeze([
   { key: 'all',         label: 'Все направления', icon: 'fa-layer-group' },
   { key: 'citizenship', label: 'Гражданство',     icon: 'fa-landmark' },
   { key: 'capital',     label: 'Капитал и Биржа', icon: 'fa-coins' },
+  { key: 'pets',        label: 'Питомцы и карты', icon: 'fa-paw' },
   { key: 'business',    label: 'Промыслы',        icon: 'fa-industry' },
   { key: 'realestate',  label: 'Недвижимость',    icon: 'fa-building' },
   { key: 'cosmos',      label: 'Космос',          icon: 'fa-globe' },
@@ -595,6 +596,76 @@ export function buildHonorsCatalog(appData) {
         current: Math.min(1, ctx.auctionCount),
         target: 1
       })
+    },
+    {
+      id: 'pets_first_companion',
+      category: 'pets',
+      rarity: 'common',
+      icon: 'fa-paw',
+      title: 'Первый питомец',
+      description: 'Создайте из карточек и поселите первого питомца в своём питомнике.',
+      conditionText: 'Иметь минимум 1 питомца в питомнике',
+      evaluate: (u, ctx) => ({
+        unlocked: ctx.petStats.petsCount >= 1,
+        current: Math.min(1, ctx.petStats.petsCount),
+        target: 1
+      })
+    },
+    {
+      id: 'pets_card_collector',
+      category: 'pets',
+      rarity: 'uncommon',
+      icon: 'fa-layer-group',
+      title: 'Коллекционер карточек',
+      description: 'Соберите коллекцию из 10 разных питомцев в каталоге стикерпаков.',
+      conditionText: 'Открыть 10 уникальных видов питомцев',
+      evaluate: (u, ctx) => ({
+        unlocked: ctx.petStats.uniqueCardsCount >= 10,
+        current: Math.min(10, ctx.petStats.uniqueCardsCount),
+        target: 10
+      })
+    },
+    {
+      id: 'pets_kennel_master',
+      category: 'pets',
+      rarity: 'rare',
+      icon: 'fa-house-chimney-user',
+      title: 'Владелец питомника',
+      description: 'Расширьте питомник и держите одновременно пять живых питомцев.',
+      conditionText: 'Иметь одновременно 5 питомцев',
+      evaluate: (u, ctx) => ({
+        unlocked: ctx.petStats.petsCount >= 5,
+        current: Math.min(5, ctx.petStats.petsCount),
+        target: 5
+      })
+    },
+    {
+      id: 'pets_gym_champion',
+      category: 'pets',
+      rarity: 'epic',
+      icon: 'fa-dumbbell',
+      title: 'Тренер Качалочки',
+      description: 'Прокачайте любого питомца в Качалочке до 5-го уровня.',
+      conditionText: 'Питомец 5-го уровня или выше',
+      evaluate: (u, ctx) => ({
+        unlocked: ctx.petStats.maxPetLevel >= 5,
+        current: Math.min(5, ctx.petStats.maxPetLevel),
+        target: 5
+      })
+    },
+    {
+      id: 'pets_secret_hunter',
+      category: 'pets',
+      rarity: 'legendary',
+      icon: 'fa-wand-magic-sparkles',
+      title: 'Охотник за Секретом',
+      description: 'Выбейте из стикерпака или создайте легендарного Секретного питомца.',
+      conditionText: 'Открыть любого Секретного питомца',
+      evaluate: (u, ctx) => ({
+        unlocked: ctx.petStats.hasSecret,
+        current: ctx.petStats.hasSecret ? 1 : 0,
+        target: 1
+      })
     }
   ];
 }
@@ -652,7 +723,37 @@ export function evaluateUserHonors(userObj, appData = null) {
     decorationsCount,
     ownedFramesCount,
     txStats: getVerifiedTransactionsStats(userObj, data),
-    auctionCount: getVerifiedAuctionCount(userObj, data)
+    auctionCount: getVerifiedAuctionCount(userObj, data),
+    petStats: (() => {
+      const uKey = normalizeLogin(userObj.username);
+      let pd = data?.petsData?.[uKey] || null;
+      if (!pd) {
+        try {
+          const cached = JSON.parse(localStorage.getItem('mb_pets_honors_summary_v1') || 'null');
+          if (cached && cached.username === uKey) return {
+            petsCount: Number(cached.petsCount || 0),
+            uniqueCardsCount: Number(cached.uniqueCardsCount || 0),
+            maxPetLevel: Number(cached.maxPetLevel || 0),
+            hasSecret: Boolean(cached.hasSecret)
+          };
+        } catch (e) {}
+        return { petsCount: 0, uniqueCardsCount: 0, maxPetLevel: 0, hasSecret: false };
+      }
+      const petsArr = Array.isArray(pd.pets) ? pd.pets : (pd.pets && typeof pd.pets === 'object' ? Object.values(pd.pets) : []);
+      const cardsObj = (pd.cards && typeof pd.cards === 'object') ? pd.cards : {};
+      const discArr = Array.isArray(pd.discoveredPets) ? pd.discoveredPets : [];
+      const uniq = new Set(discArr);
+      Object.entries(cardsObj).forEach(([k, v]) => { if (Number(v || 0) > 0) uniq.add(k); });
+      let maxLvl = 0;
+      petsArr.forEach(p => {
+        if (p?.petId) uniq.add(p.petId);
+        const l = Number(p?.level || 1);
+        if (l > maxLvl) maxLvl = l;
+      });
+      const secretIds = ['cat_secret', 'rabbit_secret', 'hedgehog_secret', 'parrot_secret'];
+      const hasSecret = secretIds.some(id => uniq.has(id));
+      return { petsCount: petsArr.length, uniqueCardsCount: uniq.size, maxPetLevel: maxLvl, hasSecret };
+    })()
   };
 
   const byRarity = { common: 0, uncommon: 0, rare: 0, epic: 0, legendary: 0 };

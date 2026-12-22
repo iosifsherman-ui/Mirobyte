@@ -774,6 +774,9 @@ export function handleMobileDrawerAction(action) {
       Core.navigateRoute('/');
       Core.navigateTab('dashboard');
       break;
+    case 'pets':
+      window.location.href = './pets/index.html?v=7.5.0';
+      return;
     case 'earn':
       Core.navigateRoute('/earn');
       if (typeof Core.switchEarnSubTab === 'function') Core.switchEarnSubTab('overview');

@@ -2131,8 +2131,10 @@ export function renderPrivilegeShop() {
         <div class="p-3 sm:p-4 rounded-2xl bg-bank-darkest/90 border ${isEquipped ? 'border-bank-gold ring-1 ring-bank-gold' : 'border-bank-border'} flex flex-col justify-between space-y-2.5">
           <div class="flex items-center gap-2.5">
             <div class="relative flex-shrink-0">
-              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-black flex items-center justify-center ${f.cssClass}">
-                <i class="fa-solid fa-user-astronaut text-bank-gold"></i>
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-black overflow-hidden flex items-center justify-center ${f.cssClass}">
+                ${sanitizeImageUrl(u.avatar)
+                  ? `<img src="${escapeHtml(sanitizeImageUrl(u.avatar))}" alt="" class="w-full h-full object-cover">`
+                  : `<i class="fa-solid fa-user-astronaut text-bank-gold"></i>`}
               </div>
               ${f.badgeEmoji ? `<span class="avatar-corner-badge">${f.badgeEmoji}</span>` : ''}
             </div>

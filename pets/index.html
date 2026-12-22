@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Питомцы и Стикерпаки — BANK OF MIROBYTE V7.5.0</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  <link rel="stylesheet" href="../css/theme.css?v=7.5.0">
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            bank: {
+              darkest: '#04120c',
+              surface: '#081f15',
+              card: '#0e3021',
+              border: '#1a4c35',
+              gold: '#d4af37'
+            }
+          },
+          fontFamily: {
+            royal: ['Cinzel', 'serif'],
+            sans: ['Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "./pets.js": "../js/pets.js?v=7.5.0",
+      "./pets-catalog.js": "../js/pets-catalog.js?v=7.5.0",
+      "./pets-profanity.js": "../js/pets-profanity.js?v=7.5.0",
+      "./security-config.js": "../js/security-config.js?v=7.5.0"
+    }
+  }
+  </script>
+
+  <!-- Firebase SDK (v8.10.1 — единая версия с основным банком) -->
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-database.js"></script>
+
+  <style>
+    body {
+      background:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(16, 185, 129, 0.14), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 10%, rgba(212, 175, 55, 0.10), transparent 55%),
+        linear-gradient(180deg, #05160e 0%, #030e09 55%, #020805 100%);
+      color: #ecfdf5;
+      font-family: 'Inter', sans-serif;
+      min-height: 100vh;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .glass-panel {
+      background: linear-gradient(155deg, rgba(12, 39, 27, 0.78), rgba(5, 20, 13, 0.86));
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border: 1px solid rgba(26, 76, 53, 0.75);
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    }
+
+    .pixel-art {
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+    }
+
+    .booster-pack {
+      box-shadow: 0 14px 28px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.28);
+      transition: transform 0.25s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.25s ease;
+    }
+    .booster-pack:hover {
+      transform: translateY(-4px) rotate(-0.5deg);
+      box-shadow: 0 22px 40px rgba(0, 0, 0, 0.65), 0 0 24px rgba(212, 175, 55, 0.24);
+    }
+    .booster-foil {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(118deg, transparent 15%, rgba(255,255,255,0.22) 38%, rgba(255,255,255,0.04) 50%, rgba(255,255,255,0.18) 62%, transparent 82%);
+      background-size: 220% 220%;
+      mix-blend-mode: overlay;
+      pointer-events: none;
+      animation: foilShift 6s ease-in-out infinite;
+    }
+    @keyframes foilShift {
+      0%, 100% { background-position: 0% 50%; }
+      50% { background-position: 100% 50%; }
+    }
+    .booster-crimp {
+      position: absolute;
+      left: 0; right: 0; height: 8px;
+      pointer-events: none;
+      background: repeating-linear-gradient(90deg, rgba(255,255,255,0.16) 0 4px, rgba(0,0,0,0.28) 4px 8px);
+      z-index: 2;
+    }
+    .booster-crimp-top { top: 0; }
+    .booster-crimp-bottom { bottom: 0; }
+
+    @keyframes revealPop {
+      0% { opacity: 0; transform: translateY(14px) scale(0.93); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .pet-reveal-card { animation: revealPop 0.32s cubic-bezier(0.22, 1, 0.36, 1) backwards; }
+    .tap-btn { transition: transform 0.14s ease, background-color 0.18s ease, border-color 0.18s ease; }
+    .tap-btn:active { transform: scale(0.96); }
+
+    /* ПК компактная нижняя панель (>= 768px) */
+    .desk-dock-btn {
+      color: #a7f3d0;
+      border: 1px solid transparent;
+      transition: all 0.18s ease;
+    }
+    .desk-dock-btn:hover {
+      background: rgba(26, 76, 53, 0.52);
+      color: #ffffff;
+    }
+    .desk-dock-btn.is-active {
+      background: linear-gradient(135deg, #d4af37, #b58918);
+      color: #04120c;
+      font-weight: 800;
+      box-shadow: 0 3px 12px rgba(212, 175, 55, 0.35);
+    }
+
+    /* Мобильная нижняя панель (< 768px) — единый стиль плавающего дока Банка Миробайт */
+    .pets-mobile-dock {
+      position: fixed;
+      left: 50%;
+      transform: translateX(-50%);
+      bottom: max(10px, env(safe-area-inset-bottom));
+      width: min(94vw, 400px);
+      z-index: 50;
+      border-radius: 22px;
+      padding: 4px;
+      background: linear-gradient(155deg, rgba(6, 28, 19, 0.94), rgba(3, 14, 9, 0.96));
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(212, 175, 55, 0.34);
+      box-shadow: 0 12px 32px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+    .pets-dock-grid {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px;
+    }
+    .pets-dock-active-pill {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 0;
+      width: 20%;
+      border-radius: 17px;
+      background: linear-gradient(160deg, rgba(212, 175, 55, 0.24), rgba(16, 185, 129, 0.14));
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.18);
+      pointer-events: none;
+      transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), width 260ms cubic-bezier(0.22, 1, 0.36, 1);
+      z-index: 0;
+    }
+    .pets-dock-btn {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 2px;
+      padding: 7px 2px;
+      border-radius: 16px;
+      color: rgba(167, 243, 208, 0.72);
+      transition: color 180ms ease, transform 120ms ease;
+    }
+    .pets-dock-btn:active {
+      transform: scale(0.94);
+    }
+    .pets-dock-btn i {
+      font-size: 14px;
+      transition: transform 200ms cubic-bezier(0.22, 1, 0.36, 1), color 180ms ease;
+    }
+    .pets-dock-btn span {
+      font-size: 9px;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+    }
+    .pets-dock-btn.is-active {
+      color: #d4af37;
+    }
+    .pets-dock-btn.is-active i {
+      transform: scale(1.14) translateY(-1px);
+      color: #d4af37;
+    }
+
+    /* Убираем стандартное выделение текста на долгом нажатии карточек */
+    .select-none {
+      -webkit-user-select: none;
+      user-select: none;
+      -webkit-touch-callout: none;
+    }
+
+    /* 3D объёмный бустер-пак с динамическим бликом */
+    .pack-3d-wrap {
+      perspective: 1000px;
+      --rx: 0deg;
+      --ry: 0deg;
+      --gx: 50%;
+      --gy: 25%;
+    }
+    .pack-3d-inner {
+      transform: rotateX(var(--rx)) rotateY(var(--ry));
+      transform-style: preserve-3d;
+      transition: transform 0.16s ease-out;
+      will-change: transform;
+    }
+    .pack-3d-wrap:hover .pack-3d-inner {
+      filter: drop-shadow(0 18px 28px rgba(212, 175, 55, 0.28));
+    }
+    .pack-3d-glare {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(circle at var(--gx) var(--gy), rgba(255,255,255,0.34) 0%, rgba(255,255,255,0.08) 32%, transparent 65%);
+      mix-blend-mode: overlay;
+      transition: opacity 0.2s ease;
+    }
+  </style>
+</head>
+<body class="pb-20 md:pb-16">
+  <!-- КОМПАКТНАЯ ВЕРХНЯЯ ШАПКА -->
+  <header class="sticky top-0 z-40 bg-bank-darkest/88 backdrop-blur-xl border-b border-bank-gold/25">
+    <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <a href="../index.html?v=7.5.0" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface/90 border border-bank-border hover:border-bank-gold/50 text-emerald-300 hover:text-white text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+          <i class="fa-solid fa-arrow-left"></i> Банк
+        </a>
+        <h1 class="font-royal font-black text-xs sm:text-sm text-bank-gold tracking-wider flex items-center gap-1.5">
+          <i class="fa-solid fa-paw"></i> ПИТОМЦЫ
+          
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-1.5 text-[11px] font-mono">
+        <div class="px-2.5 py-1 rounded-xl bg-bank-surface/90 border border-bank-border/80">
+          <span class="text-emerald-400/70">Баланс:</span>
+          <b id="petsBalanceDisplay" class="text-bank-gold ml-1">—</b>
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-bank-surface/90 border border-bank-border/80">
+          <span class="text-emerald-400/70">Корм:</span>
+          <b id="petsFoodCountDisplay" class="text-amber-300 ml-1">0 шт.</b>
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-bank-surface/90 border border-bank-border/80 hidden sm:block">
+          <span class="text-emerald-400/70">Слоты:</span>
+          <b id="petsSlotsDisplay" class="text-white ml-1">—</b>
+        </div>
+        <div class="px-2.5 py-1 rounded-xl bg-bank-surface/90 border border-bank-border/80 hidden md:block">
+          <span class="text-emerald-400/70">Доход:</span>
+          <b id="petsHourlyDisplay" class="text-emerald-300 ml-1">—</b>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-3 sm:px-5 pt-3.5 space-y-4">
+    <!-- Баннер авторизации (показывается только если гражданин не вошёл в счёт банка) -->
+    <div id="petsAuthGateBanner" class="hidden rounded-2xl border border-rose-400/50 bg-rose-950/40 backdrop-blur px-4 py-3 text-xs text-rose-100 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2">
+        <i class="fa-solid fa-lock text-rose-300 shrink-0"></i>
+        <span><b>Требуется вход в счёт:</b> авторизуйтесь в Банке Миробайт, чтобы открывать паки и управлять питомником с реального баланса.</span>
+      </div>
+      <a href="../index.html?v=7.5.0" class="tap-btn shrink-0 px-3.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[11px] uppercase">Войти в банк</a>
+    </div>
+
+    <!-- 1. МАГАЗИН (3 ПОДВКЛАДКИ: СТИКЕРПАКИ / КОРМ / ПЬЕДЕСТАЛЫ) -->
+    <section id="petsPane-shop" class="space-y-3.5">
+      <div class="glass-panel rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+          <h2 class="font-royal font-black text-base sm:text-lg text-white">Магазин питомника</h2>
+          <p class="text-[11px] text-emerald-300/80">Пиксельные бустеры, запас корма для питомцев и пьедесталы для витрины профиля.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button id="shopSubBtn-packs" type="button" onclick="window.__petsSwitchShopSub('packs')"
+            class="tap-btn px-3.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[11px] uppercase shadow">
+            <i class="fa-solid fa-box-open mr-1"></i> Стикерпаки
+          </button>
+          <button id="shopSubBtn-food" type="button" onclick="window.__petsSwitchShopSub('food')"
+            class="tap-btn px-3.5 py-1.5 rounded-xl bg-bank-surface border border-bank-border text-emerald-200 hover:text-white font-royal font-bold text-[11px] uppercase">
+            <i class="fa-solid fa-bowl-food mr-1"></i> Корм
+          </button>
+          <button id="shopSubBtn-pedestals" type="button" onclick="window.__petsSwitchShopSub('pedestals')"
+            class="tap-btn px-3.5 py-1.5 rounded-xl bg-bank-surface border border-bank-border text-emerald-200 hover:text-white font-royal font-bold text-[11px] uppercase">
+            <i class="fa-solid fa-trophy mr-1"></i> Пьедесталы
+          </button>
+        </div>
+      </div>
+
+      <!-- Подвкладка 1: Стикерпаки -->
+      <div id="shopSubPane-packs">
+        <div id="petsShopGrid" class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4 justify-items-center"></div>
+      </div>
+
+      <!-- Подвкладка 2: Корм -->
+      <div id="shopSubPane-food" class="hidden space-y-2.5">
+        <p class="text-[11px] text-emerald-300/80 px-1">Купленный корм хранится в запасе и автоматически предлагается при кормлении питомца соответствующей редкости (или можно покормить напрямую за байты).</p>
+        <div id="petsFoodShopGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+      </div>
+
+      <!-- Подвкладка 3: Пьедесталы -->
+      <div id="shopSubPane-pedestals" class="hidden space-y-2.5">
+        <p class="text-[11px] text-emerald-300/80 px-1">Пьедестал отображается на витрине в вашем профиле вместе с закреплённым питомцем. Закрепить питомца можно в разделе «Питомник».</p>
+        <div id="petsPedestalsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+      </div>
+    </section>
+
+    <!-- 2. ПИТОМНИК -->
+    <section id="petsPane-kennel" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+          <h2 class="font-royal font-black text-base sm:text-lg text-white">Мой питомник</h2>
+          <p class="text-[11px] text-emerald-300/80">Кормите питомцев кормом или байтами (сытость на 24ч), собирайте доход отдельно и закрепляйте любимца на витрину профиля.</p>
+        </div>
+        <div id="petsNextSlotWrap"></div>
+      </div>
+      <div id="petsKennelGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3.5"></div>
+    </section>
+
+    <!-- 3. ИНВЕНТАРЬ КАРТОЧЕК -->
+    <section id="petsPane-inventory" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="window.__petsSetInvFilter('family', this.value)" class="bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-emerald-100">
+            <option value="all">Все семейства</option>
+            <option value="cat">Коты</option>
+            <option value="rabbit">Зайцы</option>
+            <option value="hedgehog">Ёжики</option>
+            <option value="parrot">Попугаи</option>
+          </select>
+          <select onchange="window.__petsSetInvFilter('rarity', this.value)" class="bg-bank-darkest border border-bank-border rounded-xl px-2.5 py-1.5 text-xs text-emerald-100">
+            <option value="all">Все редкости</option>
+            <option value="common">Обычная</option>
+            <option value="rare">Редкая</option>
+            <option value="epic">Эпическая</option>
+            <option value="legendary">Легендарная</option>
+            <option value="secret">Секретная</option>
+          </select>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="hidden lg:inline text-[10px] text-emerald-400/75">Нажмите для просмотра • Зажмите для выбора</span>
+          <button type="button" onclick="window.__petsToggleSelectMode()" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest border border-bank-border hover:border-bank-gold/50 text-emerald-200 text-xs font-bold">
+            <i class="fa-solid fa-check-double mr-1"></i> Выбор
+          </button>
+          <button type="button" onclick="window.__petsSellDuplicatesSafe()" class="tap-btn px-3 py-1.5 rounded-xl bg-amber-600/20 border border-amber-400/40 text-amber-200 text-xs font-bold">
+            <i class="fa-solid fa-broom mr-1"></i> Продать дубликаты
+          </button>
+        </div>
+      </div>
+
+      <div id="petsBulkToolbar" class="hidden sticky top-[54px] z-30 rounded-2xl border border-bank-gold/60 bg-bank-darkest/95 backdrop-blur-md px-3.5 py-2 flex flex-wrap items-center justify-between gap-2 shadow-2xl">
+        <span id="petsSelectedCount" class="text-xs font-bold text-bank-gold">Выбрано: 0 шт.</span>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" onclick="window.__petsSelectAllCards()" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface border border-bank-gold/50 text-bank-gold text-[11px] font-bold">
+            Выбрать все
+          </button>
+          <button type="button" onclick="window.__petsSetSelDuplicates()" class="tap-btn px-2.5 py-1.5 rounded-xl bg-amber-600/20 border border-amber-400/45 text-amber-200 text-[11px] font-bold">
+            Оставить по 1
+          </button>
+          <button type="button" onclick="window.__petsSellSelected('selected')" class="tap-btn px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-[11px] font-royal font-bold uppercase">
+            Продать выбранное
+          </button>
+          <button type="button" onclick="window.__petsToggleSelectMode()" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface border border-bank-border text-emerald-200 text-[11px] font-bold">
+            Отмена
+          </button>
+        </div>
+      </div>
+
+      <div id="petsInventoryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3"></div>
+    </section>
+
+    <!-- 4. КРАФТ ПО РЕДКОСТИ (ОБРАТНАЯ ШКАЛА 5/4/3/2/1) -->
+    <section id="petsPane-craft" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div>
+          <h2 class="font-royal font-black text-base sm:text-lg text-white">Крафт питомцев</h2>
+          <p class="text-[11px] text-emerald-300/80">
+            Чем выше редкость, тем меньше карт нужно:
+            <b>Обычн. 5</b> • <b>Редк. 4</b> • <b>Эпик 3</b> • <b>Легенда 2</b> • <b>Секрет 1</b>.
+          </p>
+        </div>
+        <label class="flex items-center gap-2 text-xs text-emerald-200 cursor-pointer bg-bank-darkest/70 border border-bank-border rounded-xl px-3 py-1.5">
+          <input type="checkbox" onchange="window.__petsToggleCraftReady(this.checked)" class="w-3.5 h-3.5 accent-emerald-400">
+          <span>Только готовые к крафту</span>
+        </label>
+      </div>
+      <div id="petsCraftGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+    </section>
+
+    <!-- 5. ОБЩИЙ P2P-РЫНОК -->
+    <section id="petsPane-market" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-royal font-black text-base sm:text-lg text-white">Общий P2P-рынок карточек</h2>
+          <p class="text-[11px] text-emerald-300/80">Активные предложения игроков на общем обозрении. Комиссия 5% → казна банка.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="window.__petsSetMktFilter('family', this.value)" class="bg-bank-darkest border border-bank-border rounded-xl px-2 py-1.5 text-xs text-emerald-100">
+            <option value="all">Все семейства</option>
+            <option value="cat">Коты</option>
+            <option value="rabbit">Зайцы</option>
+            <option value="hedgehog">Ёжики</option>
+            <option value="parrot">Попугаи</option>
+          </select>
+          <select onchange="window.__petsSetMktFilter('rarity', this.value)" class="bg-bank-darkest border border-bank-border rounded-xl px-2 py-1.5 text-xs text-emerald-100">
+            <option value="all">Все редкости</option>
+            <option value="common">Обычная</option>
+            <option value="rare">Редкая</option>
+            <option value="epic">Эпическая</option>
+            <option value="legendary">Легендарная</option>
+            <option value="secret">Секретная</option>
+          </select>
+          <select onchange="window.__petsSetMktFilter('sort', this.value)" class="bg-bank-darkest border border-bank-border rounded-xl px-2 py-1.5 text-xs text-emerald-100">
+            <option value="newest">Сначала новые</option>
+            <option value="price_asc">Дешевле</option>
+            <option value="price_desc">Дороже</option>
+          </select>
+        </div>
+      </div>
+      <div id="petsMarketGrid" class="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5"></div>
+    </section>
+
+    <!-- 6. ТОП-50 ПИТОМНИКОВ (КЭШ 5 МИН) -->
+    <section id="petsPane-top20" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-royal font-black text-base sm:text-lg text-white">Топ-20 питомников</h2>
+          <p id="petsTop20Updated" class="text-[11px] text-emerald-300/80">Кэшируется в localStorage на 5 минут.</p>
+        </div>
+        <button type="button" onclick="window.__petsRefreshTop20()" class="tap-btn px-3 py-1.5 rounded-xl bg-bank-darkest border border-bank-border hover:border-bank-gold/50 text-emerald-200 text-xs font-bold">
+          <i class="fa-solid fa-rotate mr-1"></i> Обновить
+        </button>
+      </div>
+      <div class="glass-panel rounded-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+          <table class="w-full text-left border-collapse">
+            <thead>
+              <tr class="border-b border-bank-border/80 bg-bank-darkest/60 text-[10px] uppercase tracking-wider text-emerald-400/80 font-royal">
+                <th class="py-2.5 px-3">#</th>
+                <th class="py-2.5 px-3">Гражданин</th>
+                <th class="py-2.5 px-3 text-right">Доход / час</th>
+                <th class="py-2.5 px-3 text-right">Питомцев</th>
+              </tr>
+            </thead>
+            <tbody id="petsTop20Body"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 7. КАТАЛОГ (СЕКРЕТНЫЕ СКРЫТЫ ДО ПЕРВОГО ОТКРЫТИЯ) -->
+    <section id="petsPane-catalog" class="hidden space-y-3">
+      <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h2 class="font-royal font-black text-base sm:text-lg text-white">Каталог питомцев</h2>
+          <p class="text-[11px] text-emerald-300/80">Секретные питомцы скрыты как «???», пока вы впервые не выбьете их из пака.</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <select onchange="window.__petsSetCatFilter('family', this.value)" class="bg-bank-darkest border border-bank-border rounded-xl px-2 py-1.5 text-xs text-emerald-100">
+            <option value="all">Все семейства</option>
+            <option value="cat">Коты</option>
+            <option value="rabbit">Зайцы</option>
+            <option value="hedgehog">Ёжики</option>
+            <option value="parrot">Попугаи</option>
+          </select>
+          <select onchange="window.__petsSetCatFilter('rarity', this.value)" class="bg-bank-darkest border border-bank-border rounded-xl px-2 py-1.5 text-xs text-emerald-100">
+            <option value="all">Все редкости</option>
+            <option value="common">Обычная</option>
+            <option value="rare">Редкая</option>
+            <option value="epic">Эпическая</option>
+            <option value="legendary">Легендарная</option>
+            <option value="secret">Секретная</option>
+          </select>
+        </div>
+      </div>
+      <div id="petsCatalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5"></div>
+    </section>
+  </main>
+
+  <!-- =======================================================================
+       КОМПАКТНАЯ ПК НИЖНЯЯ НАВИГАЦИОННАЯ ПАНЕЛЬ (>= 768px)
+  ======================================================================== -->
+  <nav aria-label="Навигация питомцев (ПК)" class="hidden md:flex fixed bottom-2.5 left-1/2 -translate-x-1/2 z-50 items-center gap-0.5 px-1.5 py-1 rounded-2xl bg-bank-darkest/92 backdrop-blur-xl border border-bank-gold/35 shadow-[0_8px_28px_rgba(0,0,0,0.65)]">
+    <button type="button" data-pets-tab="shop" onclick="window.__petsSwitchTab('shop')" class="desk-dock-btn is-active px-2.5 py-1.5 rounded-xl text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+      <i class="fa-solid fa-store text-xs"></i> Магазин
+    </button>
+    <button type="button" data-pets-tab="kennel" onclick="window.__petsSwitchTab('kennel')" class="desk-dock-btn px-2.5 py-1.5 rounded-xl text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+      <i class="fa-solid fa-paw text-xs"></i> Питомник
+    </button>
+    <button type="button" data-pets-tab="inventory" onclick="window.__petsSwitchTab('inventory')" class="desk-dock-btn px-2.5 py-1.5 rounded-xl text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+      <i class="fa-solid fa-layer-group text-xs"></i> Карты
+    </button>
+    <button type="button" data-pets-tab="craft" onclick="window.__petsSwitchTab('craft')" class="desk-dock-btn px-2.5 py-1.5 rounded-xl text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+      <i class="fa-solid fa-wand-magic-sparkles text-xs"></i> Крафт
+    </button>
+    <div class="w-px h-4 bg-bank-border/80 mx-0.5"></div>
+    <button type="button" data-pets-tab="market" onclick="window.__petsSwitchTab('market')" class="desk-dock-btn px-2.5 py-1.5 rounded-xl text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+      <i class="fa-solid fa-handshake text-xs"></i> Рынок
+    </button>
+    <button type="button" data-pets-tab="top20" onclick="window.__petsSwitchTab('top20')" class="desk-dock-btn px-2.5 py-1.5 rounded-xl text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+      <i class="fa-solid fa-ranking-star text-xs"></i> Топ-20
+    </button>
+    <button type="button" data-pets-tab="catalog" onclick="window.__petsSwitchTab('catalog')" class="desk-dock-btn px-2.5 py-1.5 rounded-xl text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+      <i class="fa-solid fa-book-open text-xs"></i> Каталог
+    </button>
+  </nav>
+
+  <!-- =======================================================================
+       КОМПАКТНАЯ МОБИЛЬНАЯ НИЖНЯЯ ПАНЕЛЬ (< 768px) + ШТОРКА «ЕЩЁ»
+  ======================================================================== -->
+  <div id="petsMobileMoreSheet" class="hidden md:hidden fixed bottom-[62px] left-1/2 -translate-x-1/2 w-[92vw] max-w-sm z-50 rounded-2xl bg-bank-darkest/96 backdrop-blur-xl border border-bank-gold/45 p-2 shadow-2xl grid grid-cols-3 gap-1.5">
+    <button type="button" data-pets-tab="market" onclick="window.__petsSwitchTab('market')" class="tap-btn flex flex-col items-center gap-1 py-2 rounded-xl bg-bank-surface/90 border border-bank-border text-[10px] font-bold text-emerald-100">
+      <i class="fa-solid fa-handshake text-amber-300 text-sm"></i> Рынок
+    </button>
+    <button type="button" data-pets-tab="top20" onclick="window.__petsSwitchTab('top20')" class="tap-btn flex flex-col items-center gap-1 py-2 rounded-xl bg-bank-surface/90 border border-bank-border text-[10px] font-bold text-emerald-100">
+      <i class="fa-solid fa-ranking-star text-bank-gold text-sm"></i> Топ-20
+    </button>
+    <button type="button" data-pets-tab="catalog" onclick="window.__petsSwitchTab('catalog')" class="tap-btn flex flex-col items-center gap-1 py-2 rounded-xl bg-bank-surface/90 border border-bank-border text-[10px] font-bold text-emerald-100">
+      <i class="fa-solid fa-book-open text-cyan-300 text-sm"></i> Каталог
+    </button>
+  </div>
+
+  <nav aria-label="Навигация питомцев (Мобильная)" class="md:hidden pets-mobile-dock">
+    <div id="petsMobDockGrid" class="pets-dock-grid">
+      <div id="petsMobDockPill" class="pets-dock-active-pill" aria-hidden="true"></div>
+      <button type="button" data-pets-tab="shop" data-dock-idx="0" onclick="window.__petsSwitchTab('shop')" class="pets-dock-btn is-active">
+        <i class="fa-solid fa-store"></i>
+        <span>Магазин</span>
+      </button>
+      <button type="button" data-pets-tab="kennel" data-dock-idx="1" onclick="window.__petsSwitchTab('kennel')" class="pets-dock-btn">
+        <i class="fa-solid fa-paw"></i>
+        <span>Питомник</span>
+      </button>
+      <button type="button" data-pets-tab="inventory" data-dock-idx="2" onclick="window.__petsSwitchTab('inventory')" class="pets-dock-btn">
+        <i class="fa-solid fa-layer-group"></i>
+        <span>Карты</span>
+      </button>
+      <button type="button" data-pets-tab="craft" data-dock-idx="3" onclick="window.__petsSwitchTab('craft')" class="pets-dock-btn">
+        <i class="fa-solid fa-wand-magic-sparkles"></i>
+        <span>Крафт</span>
+      </button>
+      <button id="petsMobileMoreBtn" type="button" data-dock-idx="4" onclick="window.__petsToggleMobileMore()" class="pets-dock-btn">
+        <i class="fa-solid fa-ellipsis"></i>
+        <span>Ещё</span>
+      </button>
+    </div>
+  </nav>
+
+  <!-- =======================================================================
+       МОДАЛЬНЫЕ ОКНА
+  ======================================================================== -->
+
+  <!-- 1. Интерактивное открытие стикерпака (надрез + свайп стопки) -->
+  <div id="packRipModal" class="hidden fixed inset-0 z-[100] bg-black/85 backdrop-blur-md flex items-center justify-center p-3">
+    <div class="w-full max-w-2xl rounded-3xl bg-gradient-to-b from-bank-surface to-bank-darkest border border-bank-gold/45 p-4 sm:p-6 shadow-2xl max-h-[92vh] overflow-y-auto relative">
+      <button type="button" onclick="window.__petsCloseModal('packRipModal')" aria-label="Закрыть"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-bank-darkest/80 border border-bank-border text-emerald-300 hover:text-white flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div id="packRipStageBody"></div>
+    </div>
+  </div>
+
+  <!-- 2. Инспектор карточки (обычное нажатие в инвентаре) -->
+  <div id="cardInspectModal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.__petsCloseModal('cardInspectModal')">
+    <div class="w-full max-w-sm rounded-3xl bg-bank-surface border border-bank-gold/45 p-5 shadow-2xl relative">
+      <button type="button" onclick="window.__petsCloseModal('cardInspectModal')" aria-label="Закрыть"
+        class="absolute top-3.5 right-3.5 w-8 h-8 rounded-full bg-bank-darkest border border-bank-border text-emerald-300 hover:text-white flex items-center justify-center text-xs">
+        <i class="fa-solid fa-xmark"></i>
+      </button>
+      <div id="cardInspectBody"></div>
+    </div>
+  </div>
+
+  <!-- 3. Покупка слота питомника по редкости -->
+  <div id="buySlotModal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.__petsCloseModal('buySlotModal')">
+    <div class="w-full max-w-md rounded-3xl bg-bank-surface border border-bank-gold/45 p-5 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-royal font-black text-base text-bank-gold">Купить слот питомника</h3>
+        <button type="button" onclick="window.__petsCloseModal('buySlotModal')" class="text-emerald-300 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+      <p class="text-xs text-emerald-200/80">Выберите редкость слота. В слот можно заселить питомца этой редкости или ниже.</p>
+      <div id="buySlotOptionsList" class="space-y-2"></div>
+    </div>
+  </div>
+
+  <!-- 4. Переименование питомца -->
+  <div id="renamePetModal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.__petsCloseModal('renamePetModal')">
+    <div class="w-full max-w-sm rounded-3xl bg-bank-surface border border-bank-gold/45 p-5 space-y-3 shadow-2xl">
+      <h3 class="font-royal font-black text-base text-bank-gold">Имя питомца</h3>
+      <p class="text-[11px] text-emerald-300/80">От 2 до 20 символов (буквы, цифры, пробел, дефис). Антимат-фильтр активен.</p>
+      <input id="renamePetInput" type="text" maxlength="20" placeholder="Например: Барсик" class="w-full px-3 py-2 rounded-xl bg-bank-darkest border border-bank-border text-white text-sm outline-none focus:border-bank-gold">
+      <p id="renamePetError" class="hidden text-xs text-rose-400 font-semibold"></p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="window.__petsCloseModal('renamePetModal')" class="px-3.5 py-2 rounded-xl bg-bank-darkest border border-bank-border text-emerald-200 text-xs font-bold">Отмена</button>
+        <button type="button" onclick="window.__petsSubmitRename()" class="tap-btn px-4 py-2 rounded-xl bg-bank-gold text-black font-royal font-black text-xs uppercase">Сохранить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- 5. Выставление карточки на P2P-рынок -->
+  <div id="listMarketModal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.__petsCloseModal('listMarketModal')">
+    <div class="w-full max-w-sm rounded-3xl bg-bank-surface border border-bank-gold/45 p-5 space-y-3 shadow-2xl">
+      <h3 class="font-royal font-black text-base text-bank-gold">Выставить на P2P-рынок</h3>
+      <p id="listMarketPetTitle" class="text-xs text-white font-semibold"></p>
+      <input id="listCardPriceInput" type="number" min="100" step="100" class="w-full px-3 py-2 rounded-xl bg-bank-darkest border border-bank-border text-white text-sm font-mono outline-none focus:border-bank-gold">
+      <p class="text-[11px] text-emerald-300/75">Комиссия 5% удерживается при покупке и зачисляется в казну банка.</p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="window.__petsCloseModal('listMarketModal')" class="px-3.5 py-2 rounded-xl bg-bank-darkest border border-bank-border text-emerald-200 text-xs font-bold">Отмена</button>
+        <button type="button" onclick="window.__petsSubmitListMarket()" class="tap-btn px-4 py-2 rounded-xl bg-bank-gold text-black font-royal font-black text-xs uppercase">Выставить</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Тост-уведомление -->
+  <div id="petsToast" class="hidden"></div>
+
+  <script type="module" src="../js/pets.js?v=7.5.0"></script>
+</body>
+</html>

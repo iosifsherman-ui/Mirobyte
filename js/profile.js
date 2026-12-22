@@ -1005,8 +1005,15 @@ export async function saveProfileEditorDraft(btnEl = null) {
   try {
     await Core.db.ref(`bankData/users/${uKey}/profileSettings`).set(payload);
     if (canUseFrame && nextFrame !== (u.avatarFrame || 'default')) {
-      await Core.db.ref(`bankData/users/${uKey}/avatarFrame`).set(nextFrame);
-      u.avatarFrame = nextFrame;
+      const dbFrameVal = nextFrame === 'default' ? null : nextFrame;
+      await Core.db.ref(`bankData/users/${uKey}/avatarFrame`).set(dbFrameVal);
+      u.avatarFrame = dbFrameVal;
+      if (typeof Core.applyEquippedDecorationsToDashboard === 'function') {
+        Core.applyEquippedDecorationsToDashboard(u);
+      }
+      if (typeof Core.requestRender === 'function') {
+        Core.requestRender();
+      }
     }
     u.profileSettings = payload;
     const savedNorm = normalizeExtendedProfileSettings(payload);
@@ -1142,17 +1149,49 @@ export function renderProfileVisualEditor() {
           </div>
         </div>
 
-        <!-- 3. Рамка аватара (единый список без дублирования) -->
+        <!-- 3. Рамка аватара (с живым предпросмотром на реальном аватаре игрока) -->
         <div>
           <label class="text-[10px] uppercase font-bold text-emerald-400 block mb-1.5">Рамка аватара (${frameOptions.length})</label>
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-36 overflow-y-auto custom-scrollbar pr-1">
-            ${frameOptions.map(f => `
-              <button type="button" onclick="updateProfileDraftField('_avatarFrame', '${escapeJsAttr(f.id)}')" class="px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition-all flex items-center justify-between gap-1.5 ${curFrame === f.id ? 'border-bank-gold bg-bank-card text-bank-gold' : 'border-bank-border bg-bank-darkest text-emerald-100 hover:border-bank-gold/50'}">
-                <span class="truncate">${escapeHtml(f.badge ? f.badge + ' ' : '')}${escapeHtml(f.name)}</span>
-                ${curFrame === f.id ? '<i class="fa-solid fa-check text-[10px] flex-shrink-0"></i>' : ''}
-              </button>
-            `).join('')}
-          </div>
+          ${(() => {
+            const safeAv = sanitizeImageUrl(u.avatar);
+            const curFrameObj = frameOptions.find(x => x.id === curFrame) || frameOptions[0];
+            const curFCls = getAvatarFrameClass(curFrame);
+            const curFEmoji = getAvatarFrameCornerEmoji(curFrame);
+            const avInner = safeAv
+              ? `<img src="${escapeHtml(safeAv)}" alt="" class="w-full h-full object-cover rounded-full">`
+              : `<i class="fa-solid fa-user text-bank-gold text-sm"></i>`;
+            return `
+            <div class="mb-2 p-2.5 rounded-xl bg-bank-darkest/90 border border-bank-gold/35 flex items-center gap-3">
+              <div class="relative flex-shrink-0">
+                <div class="w-12 h-12 rounded-2xl overflow-hidden bg-black flex items-center justify-center ${curFCls}">
+                  ${safeAv ? `<img src="${escapeHtml(safeAv)}" alt="" class="w-full h-full object-cover">` : `<i class="fa-solid fa-user text-bank-gold text-base"></i>`}
+                </div>
+                ${curFEmoji ? `<span class="avatar-corner-badge">${escapeHtml(curFEmoji)}</span>` : ''}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-[10px] text-emerald-400/80 uppercase font-bold">Предпросмотр на вашем аватаре</div>
+                <div class="text-xs font-royal font-black text-bank-gold truncate">${escapeHtml(curFrameObj?.badge ? curFrameObj.badge + ' ' : '')}${escapeHtml(curFrameObj?.name || 'Стандартная')}</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5 max-h-40 overflow-y-auto custom-scrollbar pr-1">
+              ${frameOptions.map(f => {
+                const fCls = getAvatarFrameClass(f.id);
+                const fEmoji = getAvatarFrameCornerEmoji(f.id);
+                return `
+                <button type="button" onclick="updateProfileDraftField('_avatarFrame', '${escapeJsAttr(f.id)}')" class="px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition-all flex items-center justify-between gap-2 ${curFrame === f.id ? 'border-bank-gold bg-bank-card text-bank-gold' : 'border-bank-border bg-bank-darkest text-emerald-100 hover:border-bank-gold/50'}">
+                  <div class="flex items-center gap-2 min-w-0">
+                    <span class="relative w-7 h-7 rounded-full flex items-center justify-center bg-black overflow-visible flex-shrink-0 ${fCls}">
+                      <span class="w-full h-full rounded-full overflow-hidden flex items-center justify-center">${avInner}</span>
+                      ${fEmoji ? `<span class="absolute -bottom-1 -right-1 text-[9px] leading-none">${escapeHtml(fEmoji)}</span>` : ''}
+                    </span>
+                    <span class="truncate">${escapeHtml(f.badge ? f.badge + ' ' : '')}${escapeHtml(f.name)}</span>
+                  </div>
+                  ${curFrame === f.id ? '<i class="fa-solid fa-check text-[10px] flex-shrink-0"></i>' : ''}
+                </button>
+              `;
+              }).join('')}
+            </div>`;
+          })()}
         </div>
 
         <!-- 4. Декоративный знак в шапке -->
@@ -1165,8 +1204,9 @@ export function renderProfileVisualEditor() {
             ${ownedDecs.map(([instId, dec]) => {
               const s = dec?.snapshot || {};
               return `
-                <button type="button" onclick="updateProfileDraftField('headerEmblemId', '${escapeJsAttr(instId)}')" class="px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition-all truncate ${curEmb === instId ? 'border-bank-gold bg-bank-card text-bank-gold' : 'border-bank-border bg-bank-darkest text-emerald-100 hover:border-bank-gold/50'}">
-                  ${escapeHtml(s.sticker || '💎')} ${escapeHtml(s.title || 'Драгоценность')}
+                <button type="button" onclick="updateProfileDraftField('headerEmblemId', '${escapeJsAttr(instId)}')" class="px-2.5 py-2 rounded-xl border text-left text-[11px] font-bold transition-all flex items-center gap-2 ${curEmb === instId ? 'border-bank-gold bg-bank-card text-bank-gold' : 'border-bank-border bg-bank-darkest text-emerald-100 hover:border-bank-gold/50'}">
+                  <span class="w-6 h-6 rounded-lg bg-bank-surface border border-bank-gold/30 flex items-center justify-center text-sm flex-shrink-0">${escapeHtml(s.sticker || '💎')}</span>
+                  <span class="truncate">${escapeHtml(s.title || 'Драгоценность')}</span>
                 </button>
               `;
             }).join('')}
@@ -1535,3 +1575,43 @@ export function refreshActivePublicProfileIfOpen() {
     renderActiveProfilePage();
   }
 }
+
+// =========================================================================
+// V7.2.0 — Живая витрина закреплённого питомца и пьедестала в профиле
+// =========================================================================
+export function renderProfilePetsShowcasePreview(targetUsername = '') {
+  const box = document.getElementById('profilePetsShowcasePreview');
+  if (!box) return;
+  try {
+    const raw = JSON.parse(localStorage.getItem('mb_profile_pet_showcase_v1') || 'null');
+    if (!raw || !raw.petName) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    const targetKey = String(targetUsername || '').trim().toLowerCase();
+    const ownerKey = String(raw.username || '').trim().toLowerCase();
+    if (targetKey && ownerKey && targetKey !== ownerKey) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    const spriteSrc = String(raw.sprite || '').replace(/^\.\.\//, './');
+    box.className = 'flex items-center gap-3 p-2.5 rounded-xl bg-bank-darkest/80 border border-bank-gold/30';
+    box.innerHTML = `
+      <div class="w-14 h-14 rounded-xl bg-gradient-to-b from-bank-card/80 to-bank-darkest border border-bank-gold/40 flex flex-col items-center justify-end p-1 flex-shrink-0 overflow-hidden">
+        ${spriteSrc ? `<img src="${escapeHtml(spriteSrc)}" alt="${escapeHtml(raw.petName)}" class="w-11 h-11 object-contain drop-shadow" loading="lazy">` : '<i class="fa-solid fa-paw text-bank-gold text-lg"></i>'}
+        <div class="w-10 h-1.5 rounded-full bg-gradient-to-r from-emerald-400/70 via-bank-gold to-emerald-400/70 mt-0.5"></div>
+      </div>
+      <div class="min-w-0 flex-1">
+        <div class="text-xs font-royal font-black text-white truncate">${escapeHtml(raw.petName)}</div>
+        <div class="text-[10px] text-emerald-300/85 truncate">${escapeHtml(raw.rarityLabel || '')} • Пьедестал: ${escapeHtml(raw.pedestalName || 'Изумрудный')}</div>
+      </div>
+    `;
+  } catch (e) {
+    box.classList.add('hidden');
+  }
+}
+window.renderProfilePetsShowcasePreview = renderProfilePetsShowcasePreview;
+document.addEventListener('DOMContentLoaded', () => renderProfilePetsShowcasePreview());
+window.addEventListener('hashchange', () => setTimeout(() => renderProfilePetsShowcasePreview(), 120));
