@@ -385,13 +385,13 @@
     .law-sev-critical { border-left: 4px solid #991b1b !important; background: linear-gradient(90deg, rgba(153,27,27,0.26), rgba(15,4,8,0.92)); box-shadow: 0 0 18px rgba(153,27,27,0.25); }
 
     /* === 4 ПОЛНОЦЕННЫЕ ЦВЕТОВЫЕ ТЕМЫ САЙТА === */
-    :root {
-      --mb-bg-darkest: #020a07;
-      --mb-bg-surface: #071913;
-      --mb-bg-card: #0c261d;
-      --mb-border: #1b4d3e;
-      --mb-gold: #e6c875;
-      --mb-accent: #10b981;
+    :root, [data-site-theme] {
+      --mb-bg-darkest: rgb(var(--mb-darkest-rgb));
+      --mb-bg-surface: rgb(var(--mb-surface-rgb));
+      --mb-bg-card: rgb(var(--mb-card-rgb));
+      --mb-border: rgb(var(--mb-border-rgb));
+      --mb-gold: rgb(var(--mb-gold-rgb));
+      --mb-accent: rgb(var(--mb-emerald-rgb));
     }
     /* Устаревшие переопределения body[data-mb-theme] удалены в v5.2.2: все 12 тем управляются единым блоком [data-site-theme] выше */
 
@@ -2928,4 +2928,378 @@ body.phone-shell-mode.mb-mob-nav-rail #phoneShellWrapper {
 .mb-rail-pop-btn:active {
   background: rgb(var(--mb-gold-rgb) / 0.22);
   transform: translateX(2px);
+}
+
+
+/* =====================================================================
+ * BANK OF MIROBYTE V8.4.0 — LIQUID GLASS, VELVET MATTE, OLED VOID,
+ * NORDIC SLATE (21 THEMES), EDGE HEADER PILL & MOBILE 60FPS OPTIMIZATION
+ * ===================================================================== */
+
+/* 1. 21-я тема: Скандинавский Шифер (Кратос / Мидгард) — по референсу 43676/43677 */
+[data-site-theme="nordic_slate"] {
+  --mb-void-rgb: 5 11 20;
+  --mb-darkest-rgb: 8 18 32;
+  --mb-dark-rgb: 15 34 56;
+  --mb-surface-rgb: 21 52 82;
+  --mb-card-rgb: 30 68 104;
+  --mb-border-rgb: 92 148 192;
+  --mb-gold-rgb: 186 220 245;
+  --mb-gold-bright-rgb: 226 241 252;
+  --mb-emerald-rgb: 122 178 218;
+  --mb-neon-rgb: 147 197 232;
+  --mb-glow-1: rgba(147, 197, 232, 0.24);
+  --mb-glow-2: rgba(56, 114, 166, 0.20);
+  --mb-glow-3: rgba(216, 235, 247, 0.14);
+  --mb-gold-grad: linear-gradient(135deg, #f0f7fc 0%, #93c5e8 50%, #3b76a8 100%);
+}
+
+/* 2. Мгновенное переключение тем и режимов без лагов (1 кадр) */
+html.mb-theme-switching *,
+html.mb-theme-switching *::before,
+html.mb-theme-switching *::after {
+  transition: none !important;
+  animation: none !important;
+}
+
+/* 3. Оптимизация 60 FPS на мобильных устройствах */
+.guilloche-panel,
+.guilloche-gold {
+  contain: layout style;
+}
+
+/* Убираем вложенный двойной backdrop-filter внутри карточек — снимает 70% нагрузки с GPU телефона */
+.guilloche-panel .backdrop-blur-md,
+.guilloche-panel .backdrop-blur-lg,
+.guilloche-panel .backdrop-blur-xl,
+.guilloche-gold .backdrop-blur-md,
+.guilloche-gold .backdrop-blur-lg,
+.guilloche-gold .backdrop-blur-xl {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+@media (max-width: 767px) {
+  :root {
+    --ui-card-blur-eff: min(var(--ui-card-blur, 12px), 12px);
+  }
+}
+@media (min-width: 768px) {
+  :root {
+    --ui-card-blur-eff: var(--ui-card-blur, 12px);
+  }
+}
+
+/* Режим максимальной производительности (Lite) */
+html[data-ui-perf="lite"] .guilloche-panel,
+html[data-ui-perf="lite"] .guilloche-gold,
+html[data-ui-perf="lite"] header,
+html[data-ui-perf="lite"] .mb-mobile-dock,
+html[data-ui-perf="lite"] .mb-drawer-panel,
+html[data-ui-perf="lite"] .mb-edge-header-pill,
+html[data-ui-perf="lite"] .mb-rail-popover {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.35) !important;
+}
+html[data-ui-perf="lite"] #mbAmbientOrbs,
+html[data-ui-perf="lite"] #mbAmbientOrbs * {
+  animation: none !important;
+  filter: none !important;
+}
+
+/* 4. Улучшенный шелковистый переливающийся фон (без тяжёлого filter: blur!) */
+#mbAmbientOrbs {
+  position: fixed !important;
+  inset: 0 !important;
+  pointer-events: none !important;
+  z-index: 0 !important;
+  overflow: hidden !important;
+}
+#mbAmbientOrbs .mb-orb {
+  display: none !important; /* Отключаем лагучие filter: blur(70px) шары на GPU */
+}
+
+html[data-ui-bg="glow"] body,
+html[data-ui-bg="glow"] #phoneShellWrapper {
+  background-color: rgb(var(--mb-void-rgb)) !important;
+  background-image:
+    radial-gradient(ellipse 85% 55% at 15% -5%, rgb(var(--mb-emerald-rgb) / 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 75% 55% at 88% 18%, rgb(var(--mb-gold-rgb) / 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 60% at 50% 105%, rgb(var(--mb-surface-rgb) / 0.42) 0%, transparent 68%),
+    linear-gradient(165deg, rgb(var(--mb-darkest-rgb)) 0%, rgb(var(--mb-void-rgb)) 52%, rgb(var(--mb-dark-rgb) / 0.85) 100%) !important;
+  background-attachment: fixed !important;
+}
+
+html[data-ui-bg="orbs"] body,
+html[data-ui-bg="orbs"] #phoneShellWrapper {
+  background-color: rgb(var(--mb-void-rgb)) !important;
+  background-image:
+    radial-gradient(circle at 12% 14%, rgb(var(--mb-emerald-rgb) / 0.32) 0%, transparent 46%),
+    radial-gradient(circle at 86% 24%, rgb(var(--mb-gold-rgb) / 0.24) 0%, transparent 48%),
+    radial-gradient(circle at 24% 82%, rgb(var(--mb-neon-rgb) / 0.22) 0%, transparent 50%),
+    radial-gradient(circle at 82% 88%, rgb(var(--mb-surface-rgb) / 0.55) 0%, transparent 54%),
+    linear-gradient(155deg, rgb(var(--mb-darkest-rgb)) 0%, rgb(var(--mb-void-rgb)) 48%, rgb(var(--mb-dark-rgb)) 100%) !important;
+  background-attachment: fixed !important;
+}
+
+html[data-ui-bg="solid"] body,
+html[data-ui-bg="solid"] #phoneShellWrapper {
+  background-image: none !important;
+  background-color: rgb(var(--mb-darkest-rgb)) !important;
+}
+
+/* 5. Исправление боковой шторки (#mobileDrawer) и аккордеона (скрин 43668.jpg) */
+.mb-drawer-panel {
+  background: linear-gradient(180deg, rgb(var(--mb-darkest-rgb) / 0.94), rgb(var(--mb-void-rgb) / 0.96)) !important;
+  border-right: 1px solid rgb(var(--mb-border-rgb) / 0.32) !important;
+  overflow-x: hidden !important;
+}
+.mb-drawer-group {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.mb-drawer-group.is-open {
+  background: rgb(var(--mb-surface-rgb) / 0.52) !important;
+  border-color: rgb(var(--mb-border-rgb) / 0.35) !important;
+}
+.mb-drawer-group-children {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  padding: 2px 6px 6px 12px !important;
+  margin-left: 12px !important;
+  border-left: 1.5px solid rgb(var(--mb-gold-rgb) / 0.32) !important;
+}
+.mb-drawer-child-item {
+  max-width: 100% !important;
+  box-sizing: border-box !important;
+  overflow: hidden !important;
+}
+.mb-drawer-child-item.is-active {
+  background: rgb(var(--mb-gold-rgb) / 0.16) !important;
+  color: rgb(var(--mb-gold-bright-rgb)) !important;
+  border-color: rgb(var(--mb-gold-rgb) / 0.35) !important;
+}
+[data-site-theme="monochrome_bw"] .mb-drawer-group.is-open {
+  background: rgba(255, 255, 255, 0.06) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+[data-site-theme="monochrome_bw"] .mb-drawer-child-item.is-active {
+  background: rgba(255, 255, 255, 0.14) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.32) !important;
+}
+
+/* 6. ЧЕТЫРЕ РЕЖИМА ПОВЕРХНОСТЕЙ: Обычное стекло, Водное стекло (Пузырик), Бархатный мат, Чистый Чёрный (OLED) */
+
+/* 6A. Обычное стекло (glass) — чистое матовое стекло с чётким верхним бликом */
+html[data-ui-surface="glass"] .guilloche-panel,
+html[data-ui-surface="glass"] .guilloche-gold:not(#citizenMainCard) {
+  background: linear-gradient(155deg, rgb(var(--mb-surface-rgb) / calc(var(--ui-card-opacity, 0.66) * 0.92)), rgb(var(--mb-darkest-rgb) / var(--ui-card-opacity, 0.66))) !important;
+  backdrop-filter: blur(var(--ui-card-blur-eff, 12px)) saturate(1.25) !important;
+  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 12px)) saturate(1.25) !important;
+  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.22),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
+    0 12px 32px rgba(0, 0, 0, 0.36) !important;
+}
+
+/* 6B. Водное стекло / Liquid Glass Пузырик (liquid) — по референсам 43674, 43675, 43678 */
+html[data-ui-surface="liquid"] .guilloche-panel,
+html[data-ui-surface="liquid"] .guilloche-gold:not(#citizenMainCard) {
+  position: relative;
+  background:
+    radial-gradient(circle at var(--lg-x, 20%) var(--lg-y, 10%), rgba(255, 255, 255, 0.14) 0%, transparent 56%),
+    linear-gradient(160deg, rgb(var(--mb-card-rgb) / calc(var(--ui-card-opacity, 0.58) * 0.85)) 0%, rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.58) * 0.96)) 100%) !important;
+  backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.48) contrast(1.04) !important;
+  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.48) contrast(1.04) !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.44),
+    inset 0 -1.5px 2px rgb(var(--mb-gold-rgb) / 0.26),
+    inset 0 0 22px rgb(var(--mb-emerald-rgb) / 0.18),
+    0 14px 36px rgba(0, 0, 0, 0.44),
+    0 0 1px 1px rgb(var(--mb-emerald-rgb) / 0.18) !important;
+}
+html[data-ui-surface="liquid"] .tap-btn,
+html[data-ui-surface="liquid"] .mb-seg-btn.is-active {
+  box-shadow:
+    inset 0 1.5px 1px rgba(255, 255, 255, 0.42),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.28),
+    0 6px 16px rgba(0, 0, 0, 0.32);
+}
+
+/* 6C. Бархатный мат (matte) — по референсу 43670.jpg (0% blur, тактильный контраст) */
+html[data-ui-surface="matte"] body,
+html[data-ui-surface="matte"] #phoneShellWrapper {
+  background-color: rgb(var(--mb-dark-rgb)) !important;
+  background-image: none !important;
+}
+html[data-ui-surface="matte"] .guilloche-panel,
+html[data-ui-surface="matte"] .guilloche-gold:not(#citizenMainCard) {
+  background: rgb(var(--mb-darkest-rgb)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.28) !important;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22) !important;
+}
+html[data-ui-surface="matte"] header,
+html[data-ui-surface="matte"] .mb-mobile-dock {
+  background: rgb(var(--mb-darkest-rgb)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-color: rgb(var(--mb-border-rgb) / 0.28) !important;
+}
+
+/* 6D. Чистый Чёрный (void / OLED) — абсолютно чёрный фон без рамок и обводок, только текст */
+html[data-ui-surface="void"],
+html[data-ui-surface="void"] body,
+html[data-ui-surface="void"] #phoneShellWrapper,
+html[data-ui-surface="void"] header,
+html[data-ui-surface="void"] .mb-drawer-panel {
+  background: #000000 !important;
+  background-image: none !important;
+}
+html[data-ui-surface="void"] .guilloche-panel,
+html[data-ui-surface="void"] .guilloche-gold:not(#citizenMainCard),
+html[data-ui-surface="void"] .bg-bank-darkest,
+html[data-ui-surface="void"] .bg-bank-surface,
+html[data-ui-surface="void"] .bg-bank-card {
+  background: #000000 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: none !important;
+  box-shadow: none !important;
+  outline: none !important;
+}
+html[data-ui-surface="void"] .guilloche-panel + .guilloche-panel,
+html[data-ui-surface="void"] .guilloche-gold + .guilloche-panel {
+  border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
+  border-radius: 0 !important;
+}
+html[data-ui-surface="void"] .mb-mobile-dock,
+html[data-ui-surface="void"] .mb-mobile-rail {
+  background: #000000 !important;
+  border-top: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: none !important;
+  backdrop-filter: none !important;
+}
+
+/* 7. Чистый Пилл-акцент (без парящего дока — аккуратно прилегает к низу экрана) */
+body.mb-mob-nav-style-pill #mobileFloatingDock,
+body.mb-mob-nav-floating:not(.mb-mob-nav-style-fab):not(.mb-mob-nav-style-circle):not(.mb-mob-nav-style-indicator) #mobileFloatingDock {
+  left: 0 !important;
+  right: 0 !important;
+  bottom: 0 !important;
+  width: 100% !important;
+  max-width: 100% !important;
+  transform: none !important;
+  border-radius: 20px 20px 0 0 !important;
+  padding-bottom: max(8px, env(safe-area-inset-bottom)) !important;
+  border-left: none !important;
+  border-right: none !important;
+  border-bottom: none !important;
+}
+
+/* 8. БОКОВОЙ ЯЗЫЧОК ШАПКИ (EDGE HEADER PILL — ПО РЕФЕРЕНСУ 43672.jpg) */
+html[data-ui-header="edge"] #phoneShellWrapper > header > div:first-child {
+  display: none !important;
+}
+html[data-ui-header="edge"] #phoneShellWrapper > header {
+  border-bottom: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.mb-edge-header-pill {
+  position: fixed;
+  right: 0;
+  top: 50%;
+  transform: translate3d(120%, -50%, 0);
+  z-index: 56;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 7px 10px 9px;
+  border-radius: 26px 0 0 26px;
+  background: rgba(6, 8, 12, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-right: none;
+  box-shadow: -6px 8px 28px rgba(0, 0, 0, 0.65), inset 1px 0 0 rgba(255, 255, 255, 0.14);
+  transition: transform 240ms cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+  opacity: 0;
+}
+.mb-edge-header-pill.is-visible {
+  transform: translate3d(0, -50%, 0);
+  pointer-events: auto;
+  opacity: 1;
+}
+.mb-edge-header-pill.is-visible.is-collapsed {
+  transform: translate3d(calc(100% - 18px), -50%, 0);
+}
+.mb-edge-pill-body {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 9px;
+}
+.mb-edge-pill-btn {
+  background: transparent;
+  border: none;
+  padding: 0;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 150ms ease;
+}
+.mb-edge-pill-btn:active {
+  transform: scale(0.9);
+}
+.mb-edge-ring {
+  width: 34px;
+  height: 34px;
+  border-radius: 9999px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(255, 255, 255, 0.06);
+  color: #ffffff;
+  border: 2px solid rgba(255, 255, 255, 0.18);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, 0.18);
+}
+.mb-edge-ring-gold {
+  border-color: rgb(var(--mb-gold-rgb));
+  color: rgb(var(--mb-gold-rgb));
+  box-shadow: 0 0 10px rgb(var(--mb-gold-rgb) / 0.28);
+}
+.mb-edge-ring-accent {
+  border-color: rgb(var(--mb-emerald-rgb));
+  color: rgb(var(--mb-emerald-rgb));
+}
+.mb-edge-ring-info {
+  border-color: rgb(var(--mb-neon-rgb));
+  color: rgb(var(--mb-neon-rgb));
+}
+.mb-edge-ring-gear {
+  background: rgba(255, 255, 255, 0.10);
+  border-color: rgba(255, 255, 255, 0.35);
+}
+.mb-edge-pill-toggle {
+  width: 24px;
+  height: 24px;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.10);
+  color: rgba(255, 255, 255, 0.8);
+  border: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  margin-top: 2px;
 }

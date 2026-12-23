@@ -453,7 +453,7 @@ export const appData = {
   petsData: {}
 };
 
-export const APP_VERSION = '8.3.0';
+export const APP_VERSION = '8.4.0';
 export const CACHE_SCHEMA_VERSION = 5;
 
 export const MirobyteCache = (() => {

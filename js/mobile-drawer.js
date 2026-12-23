@@ -50,21 +50,21 @@ export function bindCoreToMobileDrawer(coreApi) {
 // -------------------------------------------------------------------------
 // 1. НАСТРОЙКИ РЕЖИМА МОБИЛЬНОЙ НАВИГАЦИИ (3 РЕЖИМА + ОПЦИИ)
 // -------------------------------------------------------------------------
-const VALID_MOBILE_NAV_LAYOUTS = ['floating', 'pill', 'fab', 'circle', 'indicator', 'rail', 'sidebar'];
+const VALID_MOBILE_NAV_LAYOUTS = ['pill', 'fab', 'circle', 'indicator', 'rail', 'sidebar'];
 
 export function getMobileNavLayout() {
   try {
     const saved = localStorage.getItem(MOBILE_NAV_LAYOUT_STORAGE_KEY);
     if (VALID_MOBILE_NAV_LAYOUTS.includes(saved)) return saved;
     if (saved === 'bottom') {
-      localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, 'floating');
-      return 'floating';
+      localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, 'pill');
+      return 'pill';
     }
   } catch (e) {}
   const u = Core?.state?.currentUser ? Core.findUser(Core.state.currentUser) : null;
   const fromUser = u?.devicePrefs?.mobile?.navLayout;
   if (VALID_MOBILE_NAV_LAYOUTS.includes(fromUser)) return fromUser;
-  return 'floating';
+  return 'pill';
 }
 
 export function getSidebarKeepFloatingDock() {
@@ -213,7 +213,7 @@ export function resetMobileDockPosition(silent = false) {
 }
 
 export function setMobileNavLayout(layout) {
-  const normalized = VALID_MOBILE_NAV_LAYOUTS.includes(layout) ? layout : 'floating';
+  const normalized = VALID_MOBILE_NAV_LAYOUTS.includes(layout) ? layout : 'pill';
   try { localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, normalized); } catch (e) {}
   dockMounted = false;
   applyMobileNavLayoutToDOM();
@@ -230,7 +230,7 @@ export function applyMobileNavLayoutToDOM() {
   const keepDockWithSidebar = getSidebarKeepFloatingDock();
   const hasSession = !!(Core && (Core.state.currentUser || Core.state.isDemoMode));
 
-  const isDockStyle = ['floating', 'pill', 'fab', 'circle', 'indicator'].includes(layout);
+  const isDockStyle = ['pill', 'fab', 'circle', 'indicator'].includes(layout);
   const isRailStyle = layout === 'rail';
   const showFloating = hasSession && (isDockStyle || (layout === 'sidebar' && keepDockWithSidebar));
   const showRail = hasSession && isRailStyle;
@@ -425,7 +425,7 @@ function getSubItemsForRailKey(key) {
   }
   if (key === 'more') {
     return [
-      { label: 'Питомцы', icon: 'fa-paw', onclick: "window.location.href='./pets/index.html?v=8.3.0'" },
+      { label: 'Питомцы', icon: 'fa-paw', onclick: "window.location.href='./pets/index.html?v=8.4.0'" },
       { label: 'Кибер-Полигон', icon: 'fa-shuttle-space', onclick: "navigateRoute('/club')" },
       { label: 'Настройки', icon: 'fa-sliders', onclick: "navigateRoute('/settings')" },
       { label: 'Интерфейс', icon: 'fa-palette', onclick: "navigateRoute('/settings'); setTimeout(()=>switchSettingsCategory('device'),40)" },
@@ -972,7 +972,7 @@ export function handleMobileDrawerAction(action) {
       Core.navigateTab('dashboard');
       break;
     case 'pets':
-      window.location.href = './pets/index.html?v=8.3.0';
+      window.location.href = './pets/index.html?v=8.4.0';
       return;
     case 'earn':
       Core.navigateRoute('/earn');
@@ -1297,4 +1297,67 @@ function initDrawerAndDockListeners() {
   });
 
   bindDockInteractions();
+}
+
+
+// -------------------------------------------------------------------------
+// 8. БОКОВОЙ ЯЗЫЧОК ШАПКИ (EDGE PILL — В СТИЛЕ 43672.jpg, V8.4.0)
+// -------------------------------------------------------------------------
+let edgePillCollapsed = false;
+
+function ensureEdgeHeaderPillEl() {
+  if (typeof document === 'undefined') return null;
+  let el = document.getElementById('mbEdgeHeaderPill');
+  if (el) return el;
+  el = document.createElement('aside');
+  el.id = 'mbEdgeHeaderPill';
+  el.className = 'mb-edge-header-pill';
+  el.setAttribute('aria-label', 'Боковая панель быстрых действий банка');
+  el.innerHTML = `
+    <div class="mb-edge-pill-body">
+      <button type="button" class="mb-edge-pill-btn mb-edge-emblem-btn" onclick="navigateRoute('/')" title="Главная • BANK OF MIROBYTE" aria-label="Главная">
+        <span class="mb-edge-ring mb-edge-ring-gold"><span class="font-royal font-black text-[13px]">฿</span></span>
+      </button>
+      <button type="button" class="mb-edge-pill-btn" onclick="if(window.openMyQrModal) openMyQrModal(); else navigateRoute('/');" title="Мой QR-код" aria-label="QR-код">
+        <span class="mb-edge-ring mb-edge-ring-accent"><i class="fa-solid fa-qrcode text-[12px]"></i></span>
+      </button>
+      <button type="button" class="mb-edge-pill-btn" onclick="if(window.openNotificationsModal) openNotificationsModal();" title="Уведомления" aria-label="Уведомления">
+        <span class="mb-edge-ring mb-edge-ring-info"><i class="fa-solid fa-bell text-[12px]"></i></span>
+      </button>
+      <button type="button" class="mb-edge-pill-btn" onclick="toggleMobileDrawer()" title="Меню навигации" aria-label="Меню">
+        <span class="mb-edge-ring mb-edge-ring-neutral"><i class="fa-solid fa-bars text-[12px]"></i></span>
+      </button>
+      <button type="button" class="mb-edge-pill-btn mb-edge-settings-btn" onclick="navigateRoute('/settings')" title="Настройки" aria-label="Настройки">
+        <span class="mb-edge-ring mb-edge-ring-gear"><i class="fa-solid fa-gear text-[12px]"></i></span>
+      </button>
+    </div>
+    <button type="button" class="mb-edge-pill-toggle" onclick="toggleEdgeHeaderPillCollapse()" title="Свернуть / развернуть панель" aria-label="Свернуть панель">
+      <i class="fa-solid fa-chevron-right text-[9px]"></i>
+    </button>
+  `;
+  document.body.appendChild(el);
+  return el;
+}
+
+export function toggleEdgeHeaderPillCollapse() {
+  edgePillCollapsed = !edgePillCollapsed;
+  const el = ensureEdgeHeaderPillEl();
+  if (!el) return;
+  el.classList.toggle('is-collapsed', edgePillCollapsed);
+  const icon = el.querySelector('.mb-edge-pill-toggle i');
+  if (icon) {
+    icon.className = edgePillCollapsed ? 'fa-solid fa-chevron-left text-[9px]' : 'fa-solid fa-chevron-right text-[9px]';
+  }
+}
+
+export function syncEdgeHeaderPill(enabled) {
+  if (typeof document === 'undefined') return;
+  const el = ensureEdgeHeaderPillEl();
+  if (!el) return;
+  el.classList.toggle('is-visible', Boolean(enabled));
+}
+
+if (typeof window !== 'undefined') {
+  window.syncEdgeHeaderPill = syncEdgeHeaderPill;
+  window.toggleEdgeHeaderPillCollapse = toggleEdgeHeaderPillCollapse;
 }

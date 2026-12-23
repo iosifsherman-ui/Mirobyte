@@ -38,31 +38,31 @@
   <link rel="preconnect" href="https://mirobyte-bank-default-rtdb.firebaseio.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="preload" href="./css/theme.css?v=8.3.0" as="style">
-  <link rel="stylesheet" href="./css/theme.css?v=8.3.0">
-  <link rel="modulepreload" href="./js/core.js?v=8.3.0">
+  <link rel="preload" href="./css/theme.css?v=8.4.0" as="style">
+  <link rel="stylesheet" href="./css/theme.css?v=8.4.0">
+  <link rel="modulepreload" href="./js/core.js?v=8.4.0">
 
   <!-- Централизованное версионирование ES-модулей (BANK OF MIROBYTE v7.5.0) -->
   <script type="importmap">
   {
     "imports": {
-      "./js/core.js": "./js/core.js?v=8.3.0",
-      "./js/ui.js": "./js/ui.js?v=8.3.0",
-      "./js/enhancements.js": "./js/enhancements.js?v=8.3.0",
-      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=8.3.0",
-      "./js/honors.js": "./js/honors.js?v=8.3.0",
-      "./js/notifications.js": "./js/notifications.js?v=8.3.0",
-      "./js/profile.js": "./js/profile.js?v=8.3.0",
-      "./js/themes.js": "./js/themes.js?v=8.3.0",
-      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=8.3.0",
-      "./js/math.js": "./js/math.js?v=8.3.0",
-      "./js/math.js?v=20261215r4": "./js/math.js?v=8.3.0",
-      "./js/security-config.js": "./js/security-config.js?v=8.3.0",
-      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=8.3.0",
-      "./js/accounts-security.js": "./js/accounts-security.js?v=8.3.0",
-      "./js/pets-catalog.js": "./js/pets-catalog.js?v=8.3.0",
-      "./js/pets-profanity.js": "./js/pets-profanity.js?v=8.3.0",
-      "./js/pets-admin.js": "./js/pets-admin.js?v=8.3.0"
+      "./js/core.js": "./js/core.js?v=8.4.0",
+      "./js/ui.js": "./js/ui.js?v=8.4.0",
+      "./js/enhancements.js": "./js/enhancements.js?v=8.4.0",
+      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=8.4.0",
+      "./js/honors.js": "./js/honors.js?v=8.4.0",
+      "./js/notifications.js": "./js/notifications.js?v=8.4.0",
+      "./js/profile.js": "./js/profile.js?v=8.4.0",
+      "./js/themes.js": "./js/themes.js?v=8.4.0",
+      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=8.4.0",
+      "./js/math.js": "./js/math.js?v=8.4.0",
+      "./js/math.js?v=20261215r4": "./js/math.js?v=8.4.0",
+      "./js/security-config.js": "./js/security-config.js?v=8.4.0",
+      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=8.4.0",
+      "./js/accounts-security.js": "./js/accounts-security.js?v=8.4.0",
+      "./js/pets-catalog.js": "./js/pets-catalog.js?v=8.4.0",
+      "./js/pets-profanity.js": "./js/pets-profanity.js?v=8.4.0",
+      "./js/pets-admin.js": "./js/pets-admin.js?v=8.4.0"
     }
   }
   </script>
@@ -461,7 +461,7 @@
             <button onclick="navigateTab('mail')" id="slashBtn-mail" title="Телеграф (Чаты)" data-tooltip="Телеграф" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-paper-plane"></i><span class="mb-desk-nav-label">Телеграф</span>
             </button>
-            <a href="./pets/index.html?v=8.3.0" id="slashBtn-pets" title="Питомцы и Стикерпаки" data-tooltip="Питомцы" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-200 border border-emerald-400/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <a href="./pets/index.html?v=8.4.0" id="slashBtn-pets" title="Питомцы и Стикерпаки" data-tooltip="Питомцы" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-200 border border-emerald-400/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-paw text-bank-gold"></i><span class="mb-desk-nav-label">Питомцы</span>
             </a>
             <button onclick="navigateRoute('/club')" id="slashBtn-club" title="Кибер-Полигон" data-tooltip="Полигон" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-purple-300 border border-purple-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
@@ -510,7 +510,7 @@
 
           <!-- TAB 1: DASHBOARD -->
           <section id="tabContent-dashboard" class="space-y-2.5 sm:space-y-5">
-          <a data-home-widget="petsBanner" href="./pets/index.html?v=8.3.0" class="block rounded-2xl bg-gradient-to-r from-[#07261a] via-[#0c3525] to-[#1a1330] p-3.5 sm:p-4 transition-all shadow-lg group">
+          <a data-home-widget="petsBanner" href="./pets/index.html?v=8.4.0" class="block rounded-2xl bg-gradient-to-r from-[#07261a] via-[#0c3525] to-[#1a1330] p-3.5 sm:p-4 transition-all shadow-lg group">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-black/60 border border-bank-gold/40 flex items-center justify-center shrink-0 overflow-hidden">
@@ -519,7 +519,7 @@
                 <div class="min-w-0">
                   <div class="font-royal font-black text-xs sm:text-sm text-bank-gold flex items-center gap-1.5">
                     <span>Питомцы и Стикерпаки</span>
-                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-mono">V8.3 LIVE</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-mono">V8.4 LIVE</span>
                   </div>
                   <p class="text-[11px] text-emerald-200/80 truncate">20 питомцев • 4 фольгированных пака • крафт 2→1 • P2P-рынок</p>
                 </div>
@@ -3491,7 +3491,7 @@
               <div class="flex items-center gap-2 text-xs font-royal font-bold text-bank-gold">
                 <i class="fa-solid fa-paw"></i> <span>Витрина питомцев</span>
               </div>
-              <a href="./pets/index.html?v=8.3.0" class="tap-btn px-3 py-1 rounded-xl bg-bank-darkest border border-bank-gold/40 hover:bg-bank-card text-emerald-200 text-[11px] font-bold">
+              <a href="./pets/index.html?v=8.4.0" class="tap-btn px-3 py-1 rounded-xl bg-bank-darkest border border-bank-gold/40 hover:bg-bank-card text-emerald-200 text-[11px] font-bold">
                 Открыть питомник →
               </a>
             </div>

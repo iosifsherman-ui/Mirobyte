@@ -1402,35 +1402,45 @@ export const DEFAULT_PROFILE_SETTINGS = {
 };
 
 export const UI_STYLE_PRESETS = {
+  liquid_bubble: {
+    label: 'Водное стекло',
+    uiSurface: 'liquid',
+    uiCardOpacity: 0.58,
+    uiCardBlur: 14,
+    uiSheen: true,
+    uiBg: 'orbs',
+    uiRadius: 'soft',
+    uiDensity: 'standard'
+  },
   emerald_glass: {
-    label: 'Изумрудное стекло',
+    label: 'Обычное стекло',
     uiSurface: 'glass',
-    uiCardOpacity: 0.62,
-    uiCardBlur: 18,
+    uiCardOpacity: 0.66,
+    uiCardBlur: 12,
     uiSheen: true,
     uiBg: 'glow',
     uiRadius: 'balanced',
     uiDensity: 'standard'
   },
   deep_matte: {
-    label: 'Глубокий мат',
+    label: 'Бархатный мат',
     uiSurface: 'matte',
-    uiCardOpacity: 0.94,
+    uiCardOpacity: 0.96,
+    uiCardBlur: 0,
+    uiSheen: false,
+    uiBg: 'solid',
+    uiRadius: 'balanced',
+    uiDensity: 'standard'
+  },
+  oled_void: {
+    label: 'Чистый Чёрный',
+    uiSurface: 'void',
+    uiCardOpacity: 1.0,
     uiCardBlur: 0,
     uiSheen: false,
     uiBg: 'solid',
     uiRadius: 'sharp',
     uiDensity: 'compact'
-  },
-  airy_minimal: {
-    label: 'Воздушный минимализм',
-    uiSurface: 'soft',
-    uiCardOpacity: 0.56,
-    uiCardBlur: 20,
-    uiSheen: true,
-    uiBg: 'orbs',
-    uiRadius: 'soft',
-    uiDensity: 'airy'
   }
 };
 
@@ -1449,9 +1459,11 @@ export const DEFAULT_DEVICE_PREFS = {
     navStyle: 'icons',        // icons | standard | compact
     accentTheme: 'emerald',
     uiPreset: 'emerald_glass',
-    uiSurface: 'glass',       // glass | matte | soft
+    uiSurface: 'glass',       // glass | liquid | matte | void
+    headerPlacement: 'top',   // top | edge
+    uiPerfLite: false,
     uiCardOpacity: 0.62,      // 0.35 .. 1.0
-    uiCardBlur: 18,           // 0 .. 24
+    uiCardBlur: 12,           // 0 .. 24
     uiSheen: true,
     uiBg: 'glow',             // solid | glow | orbs
     uiRadius: 'balanced',     // sharp | balanced | soft
@@ -1463,14 +1475,16 @@ export const DEFAULT_DEVICE_PREFS = {
     blockDensity: 'compact',  // compact | normal | spacious
     uiScale: 100,             // 90 | 100 | 110
     navStyle: 'full',         // compact | full
-    navLayout: 'floating',    // floating | pill | fab | sidebar
+    navLayout: 'pill',        // pill | fab | circle | indicator | rail | sidebar
     sidebarKeepDock: false,   // true | false
     floatingDraggable: false, // true | false
+    headerPlacement: 'top',   // top | edge
+    uiPerfLite: false,
     accentTheme: 'emerald',
     uiPreset: 'emerald_glass',
     uiSurface: 'glass',
     uiCardOpacity: 0.62,
-    uiCardBlur: 18,
+    uiCardBlur: 12,
     uiSheen: true,
     uiBg: 'glow',
     uiRadius: 'balanced',
@@ -1519,15 +1533,19 @@ function normalizeUiStyleBucket(b) {
   const hw = (src.homeWidgets && typeof src.homeWidgets === 'object') ? src.homeWidgets : {};
   const rawOpacity = Number(src.uiCardOpacity);
   const rawBlur = Number(src.uiCardBlur);
+  const rawSurface = src.uiSurface === 'soft' ? 'liquid' : src.uiSurface;
+  const rawPreset = src.uiPreset === 'airy_minimal' ? 'liquid_bubble' : src.uiPreset;
   return {
-    uiPreset: ['emerald_glass', 'deep_matte', 'airy_minimal', 'custom'].includes(src.uiPreset) ? src.uiPreset : 'emerald_glass',
-    uiSurface: ['glass', 'matte', 'soft'].includes(src.uiSurface) ? src.uiSurface : 'glass',
-    uiCardOpacity: Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0.35, Math.round(rawOpacity * 100) / 100)) : 0.62,
-    uiCardBlur: Number.isFinite(rawBlur) ? Math.min(24, Math.max(0, Math.round(rawBlur))) : 18,
+    uiPreset: ['liquid_bubble', 'emerald_glass', 'deep_matte', 'oled_void', 'custom'].includes(rawPreset) ? rawPreset : 'emerald_glass',
+    uiSurface: ['glass', 'liquid', 'matte', 'void'].includes(rawSurface) ? rawSurface : 'glass',
+    uiCardOpacity: Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0.35, Math.round(rawOpacity * 100) / 100)) : 0.66,
+    uiCardBlur: Number.isFinite(rawBlur) ? Math.min(24, Math.max(0, Math.round(rawBlur))) : 12,
     uiSheen: src.uiSheen !== false,
     uiBg: ['solid', 'glow', 'orbs'].includes(src.uiBg) ? src.uiBg : 'glow',
     uiRadius: ['sharp', 'balanced', 'soft'].includes(src.uiRadius) ? src.uiRadius : 'balanced',
     uiDensity: ['airy', 'standard', 'compact'].includes(src.uiDensity) ? src.uiDensity : 'standard',
+    headerPlacement: src.headerPlacement === 'edge' ? 'edge' : 'top',
+    uiPerfLite: Boolean(src.uiPerfLite),
     homeWidgets: {
       petsBanner: hw.petsBanner !== false,
       transferCompact: Boolean(hw.transferCompact),
@@ -1541,8 +1559,8 @@ export function normalizeDevicePrefs(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
   const d = (src.desktop && typeof src.desktop === 'object') ? src.desktop : {};
   const m = (src.mobile && typeof src.mobile === 'object') ? src.mobile : {};
-  const validLayouts = ['floating', 'pill', 'fab', 'circle', 'indicator', 'rail', 'sidebar'];
-  const rawNavLayout = m.navLayout === 'bottom' ? 'floating' : m.navLayout;
+  const validLayouts = ['pill', 'fab', 'circle', 'indicator', 'rail', 'sidebar'];
+  const rawNavLayout = (m.navLayout === 'bottom' || m.navLayout === 'floating') ? 'pill' : m.navLayout;
   return {
     desktop: {
       containerWidth: ['compact', 'normal', 'wide'].includes(d.containerWidth) ? d.containerWidth : 'normal',
@@ -1557,7 +1575,7 @@ export function normalizeDevicePrefs(raw) {
       blockDensity: ['compact', 'normal', 'spacious'].includes(m.blockDensity) ? m.blockDensity : 'compact',
       uiScale: [90, 100, 110].includes(Number(m.uiScale)) ? Number(m.uiScale) : 100,
       navStyle: (m.navStyle === 'compact') ? 'compact' : 'full',
-      navLayout: validLayouts.includes(rawNavLayout) ? rawNavLayout : 'floating',
+      navLayout: validLayouts.includes(rawNavLayout) ? rawNavLayout : 'pill',
       sidebarKeepDock: Boolean(m.sidebarKeepDock),
       floatingDraggable: Boolean(m.floatingDraggable),
       accentTheme: normalizeSiteThemeKey(m.accentTheme),

@@ -2006,27 +2006,34 @@ function renderSettingsDeviceTab(dp) {
         <div class="text-xs font-royal font-bold text-bank-gold">✨ Готовые стили в 1 клик</div>
         <span class="text-[10px] text-emerald-300/70">${isMob ? 'Для телефона' : 'Для компьютера'}</span>
       </div>
-      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-        <button type="button" onclick="applyUiPreset('${bucketKey}', 'emerald_glass')" class="tap-btn p-3 rounded-2xl text-left transition-all ${cur.uiPreset === 'emerald_glass' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/60 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
-          <div class="text-xs font-royal font-bold flex items-center justify-between">
-            <span>💎 Изумрудное стекло</span>
+      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+        <button type="button" onclick="applyUiPreset('${bucketKey}', 'liquid_bubble')" class="tap-btn p-2.5 rounded-2xl text-left transition-all ${cur.uiPreset === 'liquid_bubble' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/60 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
+          <div class="text-[11px] font-royal font-bold flex items-center justify-between gap-1">
+            <span>💧 Водное стекло</span>
+            ${cur.uiPreset === 'liquid_bubble' ? '<span class="text-bank-gold text-[10px]">✓</span>' : ''}
+          </div>
+          <div class="text-[9.5px] text-emerald-300/75 mt-1">Объёмные 3D-пузырики со стеклянным преломлением.</div>
+        </button>
+        <button type="button" onclick="applyUiPreset('${bucketKey}', 'emerald_glass')" class="tap-btn p-2.5 rounded-2xl text-left transition-all ${cur.uiPreset === 'emerald_glass' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/60 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
+          <div class="text-[11px] font-royal font-bold flex items-center justify-between gap-1">
+            <span>💎 Обычное стекло</span>
             ${cur.uiPreset === 'emerald_glass' ? '<span class="text-bank-gold text-[10px]">✓</span>' : ''}
           </div>
-          <div class="text-[10px] text-emerald-300/75 mt-1">Лёгкое стекло, блик сверху и мягкое свечение.</div>
+          <div class="text-[9.5px] text-emerald-300/75 mt-1">Классическое матовое стекло, блик и мягкий перелив.</div>
         </button>
-        <button type="button" onclick="applyUiPreset('${bucketKey}', 'deep_matte')" class="tap-btn p-3 rounded-2xl text-left transition-all ${cur.uiPreset === 'deep_matte' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/60 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
-          <div class="text-xs font-royal font-bold flex items-center justify-between">
-            <span>🌑 Глубокий мат</span>
+        <button type="button" onclick="applyUiPreset('${bucketKey}', 'deep_matte')" class="tap-btn p-2.5 rounded-2xl text-left transition-all ${cur.uiPreset === 'deep_matte' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/60 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
+          <div class="text-[11px] font-royal font-bold flex items-center justify-between gap-1">
+            <span>🌿 Бархатный мат</span>
             ${cur.uiPreset === 'deep_matte' ? '<span class="text-bank-gold text-[10px]">✓</span>' : ''}
           </div>
-          <div class="text-[10px] text-emerald-300/75 mt-1">Плотные бархатные карточки, чёткий контраст и 0% blur.</div>
+          <div class="text-[9.5px] text-emerald-300/75 mt-1">Тактильные плотные карточки, 0% blur, максимум скорости.</div>
         </button>
-        <button type="button" onclick="applyUiPreset('${bucketKey}', 'airy_minimal')" class="tap-btn p-3 rounded-2xl text-left transition-all ${cur.uiPreset === 'airy_minimal' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/60 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
-          <div class="text-xs font-royal font-bold flex items-center justify-between">
-            <span>☁️ Воздушный минимализм</span>
-            ${cur.uiPreset === 'airy_minimal' ? '<span class="text-bank-gold text-[10px]">✓</span>' : ''}
+        <button type="button" onclick="applyUiPreset('${bucketKey}', 'oled_void')" class="tap-btn p-2.5 rounded-2xl text-left transition-all ${cur.uiPreset === 'oled_void' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/60 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
+          <div class="text-[11px] font-royal font-bold flex items-center justify-between gap-1">
+            <span>🖤 Чистый Чёрный</span>
+            ${cur.uiPreset === 'oled_void' ? '<span class="text-bank-gold text-[10px]">✓</span>' : ''}
           </div>
-          <div class="text-[10px] text-emerald-300/75 mt-1">Живые сферы на фоне, сильное размытие и мягкие углы.</div>
+          <div class="text-[9.5px] text-emerald-300/75 mt-1">Абсолютный OLED-чёрный без рамок и обводок — только текст.</div>
         </button>
       </div>
     </div>
@@ -2040,8 +2047,9 @@ function renderSettingsDeviceTab(dp) {
           <div class="text-[10px] text-emerald-300/80 uppercase font-semibold">Материал карточек</div>
           <div class="mb-seg-group">
             ${segBtn('uiSurface', 'glass', 'Стекло', cur.uiSurface)}
+            ${segBtn('uiSurface', 'liquid', 'Водное', cur.uiSurface)}
             ${segBtn('uiSurface', 'matte', 'Мат', cur.uiSurface)}
-            ${segBtn('uiSurface', 'soft', 'Мягкий', cur.uiSurface)}
+            ${segBtn('uiSurface', 'void', 'Чёрный', cur.uiSurface)}
           </div>
         </div>
 
@@ -2078,6 +2086,24 @@ function renderSettingsDeviceTab(dp) {
         </div>
         <input type="checkbox" ${cur.uiSheen !== false ? 'checked' : ''} onchange="saveDevicePrefSetting('${bucketKey}', 'uiSheen', this.checked)" class="mb-switch">
       </label>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <div class="space-y-1.5">
+          <div class="text-[10px] text-emerald-300/80 uppercase font-semibold">Расположение шапки и иконок</div>
+          <div class="mb-seg-group">
+            ${segBtn('headerPlacement', 'top', 'Шапка сверху', cur.headerPlacement || 'top')}
+            ${segBtn('headerPlacement', 'edge', 'Боковой язычок', cur.headerPlacement || 'top')}
+          </div>
+        </div>
+
+        <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/5 cursor-pointer">
+          <div>
+            <div class="text-xs font-bold text-white">⚡ Оптимизация (Lite)</div>
+            <div class="text-[10px] text-emerald-300/75">Отключает тяжёлое размытие для плавных 60 FPS.</div>
+          </div>
+          <input type="checkbox" ${cur.uiPerfLite ? 'checked' : ''} onchange="saveDevicePrefSetting('${bucketKey}', 'uiPerfLite', this.checked)" class="mb-switch">
+        </label>
+      </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
         <div class="space-y-1.5">
@@ -2133,7 +2159,7 @@ function renderSettingsDeviceTab(dp) {
         </div>
       </div>
     ` : (() => {
-      const curMobNav = (typeof window !== 'undefined' && window.getMobileNavLayout) ? window.getMobileNavLayout() : (m.navLayout || 'floating');
+      const curMobNav = (typeof window !== 'undefined' && window.getMobileNavLayout) ? window.getMobileNavLayout() : (m.navLayout || 'pill');
       const keepDock = (typeof window !== 'undefined' && window.getSidebarKeepFloatingDock) ? window.getSidebarKeepFloatingDock() : Boolean(m.sidebarKeepDock);
       const isDrag = (typeof window !== 'undefined' && window.getMobileDockDraggable) ? window.getMobileDockDraggable() : Boolean(m.floatingDraggable);
       return `
@@ -2158,12 +2184,8 @@ function renderSettingsDeviceTab(dp) {
         </div>
 
         <div class="space-y-2">
-          <div class="text-[10px] text-emerald-300/80 uppercase font-semibold">Стиль навигации (7 вариантов)</div>
+          <div class="text-[10px] text-emerald-300/80 uppercase font-semibold">Стиль навигации (6 вариантов)</div>
           <div class="grid grid-cols-2 gap-2">
-            <button type="button" onclick="setMobileNavLayout('floating')" class="tap-btn p-2.5 rounded-2xl text-left transition-all ${curMobNav === 'floating' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/70 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
-              <div class="text-[11px] font-royal font-bold flex justify-between gap-1"><span>🪟 Парящий док</span>${curMobNav === 'floating' ? '<span class="text-bank-gold">✓</span>' : ''}</div>
-              <div class="text-[9px] text-emerald-300/75 mt-1">Отделённая стеклянная панель с плавным индикатором.</div>
-            </button>
             <button type="button" onclick="setMobileNavLayout('pill')" class="tap-btn p-2.5 rounded-2xl text-left transition-all ${curMobNav === 'pill' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/70 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
               <div class="text-[11px] font-royal font-bold flex justify-between gap-1"><span>💊 Пилл-акцент</span>${curMobNav === 'pill' ? '<span class="text-bank-gold">✓</span>' : ''}</div>
               <div class="text-[9px] text-emerald-300/75 mt-1">Стеклянная капсула с мягким золотым выделением.</div>
@@ -2184,7 +2206,7 @@ function renderSettingsDeviceTab(dp) {
               <div class="text-[11px] font-royal font-bold flex justify-between gap-1"><span>▮ Боковая полоска</span>${curMobNav === 'rail' ? '<span class="text-bank-gold">✓</span>' : ''}</div>
               <div class="text-[9px] text-emerald-300/75 mt-1">Узкая стеклянная панель сбоку слева с круглым акцентом.</div>
             </button>
-            <button type="button" onclick="setMobileNavLayout('sidebar')" class="tap-btn col-span-2 p-2.5 rounded-2xl text-left transition-all ${curMobNav === 'sidebar' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/70 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
+            <button type="button" onclick="setMobileNavLayout('sidebar')" class="tap-btn p-2.5 rounded-2xl text-left transition-all ${curMobNav === 'sidebar' ? 'bg-emerald-500/20 ring-1 ring-bank-gold/70 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-200'}">
               <div class="text-[11px] font-royal font-bold flex justify-between gap-1"><span>☰ Боковая шторка (Меню)</span>${curMobNav === 'sidebar' ? '<span class="text-bank-gold">✓</span>' : ''}</div>
               <div class="text-[9px] text-emerald-300/75 mt-1">Выдвижное стеклянное меню слева с балансом и всеми разделами.</div>
             </button>
@@ -2201,7 +2223,7 @@ function renderSettingsDeviceTab(dp) {
           </label>
         ` : ''}
 
-        ${(['floating', 'pill', 'fab', 'circle', 'indicator'].includes(curMobNav) || (curMobNav === 'sidebar' && keepDock)) ? `
+        ${(['pill', 'fab', 'circle', 'indicator'].includes(curMobNav) || (curMobNav === 'sidebar' && keepDock)) ? `
           <div class="p-3 rounded-xl bg-white/5 flex flex-wrap items-center justify-between gap-2">
             <label class="flex items-center justify-between gap-2 cursor-pointer flex-1 min-w-[200px]">
               <div>
@@ -2250,7 +2272,7 @@ function renderSettingsDeviceTab(dp) {
     <!-- 5. 12 ЦВЕТОВЫХ ТЕМ -->
     <div class="p-4 rounded-2xl bg-bank-darkest space-y-2.5">
       <div>
-        <div class="text-xs font-royal font-bold text-bank-gold">🎨 Цветовая палитра (${isMob ? 'Телефон' : 'Компьютер'} • 20 тем)</div>
+        <div class="text-xs font-royal font-bold text-bank-gold">🎨 Цветовая палитра (${isMob ? 'Телефон' : 'Компьютер'} • 21 тема)</div>
         <p class="text-[10px] text-emerald-300/75">Совместима со всеми настройками стекла, размытия и скругления.</p>
       </div>
       <div id="${isMob ? 'siteThemeSelectorMobileRoot' : 'siteThemeSelectorDesktopRoot'}"></div>
@@ -2364,7 +2386,7 @@ export async function resetUiPrefsToDefault(deviceType) {
   const def = DEFAULT_DEVICE_PREFS[bucket];
   cur[bucket] = normalizeDevicePrefs({ [bucket]: { ...def, homeWidgets: { ...DEFAULT_HOME_WIDGETS } } })[bucket];
   if (bucket === 'mobile' && typeof window !== 'undefined' && typeof window.setMobileNavLayout === 'function') {
-    window.setMobileNavLayout('floating');
+    window.setMobileNavLayout('pill');
   }
   persistDevicePrefsLocallyAndRemote(u, cur, bucket, Object.keys(cur[bucket]));
   if (Core.showToast) Core.showToast('Оформление сброшено к «Изумрудному стеклу»', 'info');
@@ -2381,7 +2403,7 @@ export function applyActiveDevicePrefsToDOM() {
 
   const themeKey = applyActiveDeviceTheme(u);
 
-  const uiSig = `${active.uiSurface}|${active.uiCardOpacity}|${active.uiCardBlur}|${active.uiSheen}|${active.uiBg}|${active.uiRadius}|${active.uiDensity}|${hw.petsBanner}|${hw.transferCompact}|${hw.miniAnalytics}|${hw.incomeMarket}`;
+  const uiSig = `${active.uiSurface}|${active.uiCardOpacity}|${active.uiCardBlur}|${active.uiSheen}|${active.uiBg}|${active.uiRadius}|${active.uiDensity}|${active.headerPlacement}|${active.uiPerfLite}|${hw.petsBanner}|${hw.transferCompact}|${hw.miniAnalytics}|${hw.incomeMarket}`;
   const sig = mobile
     ? `m|${themeKey}|${active.uiScale}|${active.cardSize}|${active.blockDensity}|${active.navStyle}|${uiSig}`
     : `d|${themeKey}|${active.uiScale}|${active.containerWidth}|${active.cardDensity}|${active.navStyle || 'icons'}|${uiSig}`;
@@ -2392,12 +2414,19 @@ export function applyActiveDevicePrefsToDOM() {
   const body = document.body;
   if (!body || !rootEl) return;
 
-  // V8.0.0 Design System tokens on <html> (works for both Desktop & Mobile!)
+  // V8.4.0 Design System tokens on <html> (zero-lag atomic swap)
+  rootEl.classList.add('mb-theme-switching');
   rootEl.dataset.uiSurface = active.uiSurface || 'glass';
   rootEl.dataset.uiBg = active.uiBg || 'glow';
   rootEl.dataset.uiRadius = active.uiRadius || 'balanced';
   rootEl.dataset.uiDensity = active.uiDensity || 'standard';
   rootEl.dataset.uiSheen = active.uiSheen === false ? 'off' : 'on';
+  rootEl.dataset.uiHeader = active.headerPlacement === 'edge' ? 'edge' : 'top';
+  rootEl.dataset.uiPerf = active.uiPerfLite ? 'lite' : 'full';
+  requestAnimationFrame(() => requestAnimationFrame(() => rootEl.classList.remove('mb-theme-switching')));
+  if (typeof window !== 'undefined' && typeof window.syncEdgeHeaderPill === 'function') {
+    window.syncEdgeHeaderPill(active.headerPlacement === 'edge');
+  }
   rootEl.dataset.homePets = hw.petsBanner === false ? 'off' : 'on';
   rootEl.dataset.homeTransferCompact = hw.transferCompact ? 'on' : 'off';
   rootEl.dataset.homeAnalytics = hw.miniAnalytics === false ? 'off' : 'on';
@@ -2765,3 +2794,34 @@ export function filterLawsBySeverity(level) {
     el.classList.toggle('hidden', lv !== 'all' && el.dataset.severity !== lv);
   });
 }
+
+
+// === V8.4.0 LIGHTWEIGHT LIQUID GLASS SPECULAR ENGINE (DESKTOP POINTER ONLY, ZERO MOBILE LAG) ===
+(function initLiquidGlassSpecularEngine() {
+  if (typeof window === 'undefined' || typeof document === 'undefined') return;
+  const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+  if (!isFinePointer) return;
+  let rafId = 0;
+  let lastTarget = null;
+  let px = 50, py = 50;
+  document.addEventListener('pointermove', (e) => {
+    const root = document.documentElement;
+    if (root.dataset.uiSurface !== 'liquid' || root.dataset.uiPerf === 'lite') return;
+    const card = e.target && e.target.closest ? e.target.closest('.guilloche-panel, .guilloche-gold') : null;
+    if (!card) return;
+    lastTarget = card;
+    const rect = card.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
+    py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
+    if (!rafId) {
+      rafId = requestAnimationFrame(() => {
+        rafId = 0;
+        if (lastTarget) {
+          lastTarget.style.setProperty('--lg-x', px.toFixed(1) + '%');
+          lastTarget.style.setProperty('--lg-y', py.toFixed(1) + '%');
+        }
+      });
+    }
+  }, { passive: true });
+})();

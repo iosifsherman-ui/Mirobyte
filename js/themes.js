@@ -158,6 +158,14 @@ export const SITE_THEMES = Object.freeze([
     tag: 'Евангелион',
     desc: 'Тёмный броневой фиолет и яркий неоново-лаймовый импульс.',
     swatches: ['#0e0818', '#1e1233', '#a855f7', '#a3e635']
+  },
+  {
+    id: 'nordic_slate',
+    name: 'Скандинавский Шифер',
+    tag: 'Кратос / Мидгард',
+    badge: 'NORDIC',
+    desc: 'Глубокий фьордовый синий с ледяным туманом и скандинавской сдержанностью.',
+    swatches: ['#060d18', '#153452', '#93c5e8', '#d8ebf7']
   }
 ]);
 
@@ -250,7 +258,10 @@ export function setSavedDeviceThemeLocal(deviceType, themeId) {
 export function applySiteTheme(themeId, options = {}) {
   const resolved = normalizeSiteThemeId(themeId);
   if (typeof document !== 'undefined' && document.documentElement) {
-    document.documentElement.setAttribute('data-site-theme', resolved);
+    const __htmlEl = document.documentElement;
+  __htmlEl.classList.add('mb-theme-switching');
+  __htmlEl.setAttribute('data-site-theme', resolved);
+  requestAnimationFrame(() => requestAnimationFrame(() => __htmlEl.classList.remove('mb-theme-switching')));
     document.documentElement.dataset.mbTheme = resolved;
     if (document.body) document.body.dataset.mbTheme = resolved;
   }
