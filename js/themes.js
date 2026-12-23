@@ -21,87 +21,143 @@ export const DEFAULT_SITE_THEME = 'imperial_emerald';
 export const SITE_THEMES = Object.freeze([
   {
     id: 'imperial_emerald',
-    name: 'Imperial Emerald',
+    name: 'Изумруд Миробайта',
     tag: 'Классика Банка',
     desc: 'Фирменный тёмный изумруд и имперское золото BANK OF MIROBYTE.',
     swatches: ['#05110c', '#0d281e', '#e6c875', '#10b981']
   },
   {
     id: 'royal_dynasty',
-    name: 'Royal Dynasty',
-    tag: 'Золотая Династия',
-    desc: 'Тёплый бронзовый обсидиан, царское золото и янтарный блеск Казны.',
+    name: 'Золото Смауга',
+    tag: 'Властелин Колец',
+    desc: 'Тёплый бронзовый обсидиан, сокровища Эребора и царское золото.',
     swatches: ['#100c05', '#221a0b', '#f5c84c', '#d97706']
   },
   {
     id: 'night_city',
-    name: 'Night City',
-    tag: 'Кибер-Неон',
-    desc: 'Глубокий ночной фиолет мегаполиса с неоновой фуксией и золотом.',
+    name: 'Найт-Сити 2077',
+    tag: 'Cyberpunk 2077',
+    desc: 'Ночной фиолет мегаполиса с неоновой фуксией и кибер-светом.',
     swatches: ['#0b0616', '#19102e', '#c084fc', '#f43f5e']
   },
   {
     id: 'capri',
-    name: 'Capri',
-    tag: 'Розовый Неон',
-    desc: 'Сливовый неон, яркие розовые акценты и тёплое шампанское.',
-    swatches: ['#140611', '#260d20', '#f472b6', '#fda4af']
+    name: 'Алый Сэндэвистан',
+    tag: 'Красный Неон',
+    desc: 'Насыщенный ало-красный неон, кровавый импульс и тёмный карбон.',
+    swatches: ['#160305', '#2e080d', '#ff2a3c', '#ff6b7a']
   },
   {
     id: 'arasaka_blue',
-    name: 'Arasaka Blue',
-    tag: 'Корпоративный Техно',
-    desc: 'Холодный электрический голубой и стальной графит высших корпораций.',
+    name: 'Арасака Корп',
+    tag: 'Cyberpunk Техно',
+    desc: 'Холодный электрический голубой и стальной графит корпораций.',
     swatches: ['#040b14', '#0b1b2e', '#38bdf8', '#0ea5e9']
   },
   {
     id: 'cyber_jade',
-    name: 'Cyber Jade',
+    name: 'Матрица Нео',
     tag: 'Кибер-Нефрит',
     desc: 'Глубокий морской графит, мятная бирюза и неоновый нефрит.',
     swatches: ['#031114', '#09242a', '#2dd4bf', '#34d399']
   },
   {
     id: 'imperial_obsidian',
-    name: 'Imperial Obsidian',
-    tag: 'Строгий Премиум',
+    name: 'Дарт Вейдер',
+    tag: 'Звёздные Войны',
     desc: 'Чистый чёрный обсидиан, античное золото и платиновые грани.',
     swatches: ['#070709', '#141418', '#e6c875', '#a1a1aa']
   },
   {
     id: 'crimson_citadel',
-    name: 'Crimson Citadel',
-    tag: 'Рубиновый Бархат',
+    name: 'Алукард',
+    tag: 'Хеллсинг • Рубин',
     desc: 'Тёмный бордовый бархат, рубиновые акценты и тёплая латунь.',
     swatches: ['#140508', '#290c12', '#fb7185', '#f59e0b']
   },
   {
     id: 'sapphire_vault',
-    name: 'Sapphire Vault',
-    tag: 'Королевский Сапфир',
-    desc: 'Глубокий сапфировый бархат хранилища и ледяное серебро.',
+    name: 'Сатору Годжо',
+    tag: 'Бесконечность',
+    desc: 'Глубокий сапфировый бархат и сияющее ледяное серебро.',
     swatches: ['#050918', '#0e1836', '#60a5fa', '#e2e8f0']
   },
   {
     id: 'arctic_silver',
-    name: 'Arctic Silver',
-    tag: 'Арктическая Платина',
-    desc: 'Холодный полярный графит, серебристые панели и ледяной аквамарин.',
+    name: 'Король Лич',
+    tag: 'Фростморн',
+    desc: 'Полярный графит, серебристое стекло и ледяной аквамарин.',
     swatches: ['#090d12', '#161f29', '#cbd5e1', '#67e8f9']
   },
   {
     id: 'arrakis_dune',
-    name: 'Arrakis Dune',
-    tag: 'Янтарь Пряности',
-    desc: 'Тёмный базальт пустыни, горячий янтарь и глубокая сапфировая искра.',
+    name: 'Дюна: Арракис',
+    tag: 'Пол Атрейдес',
+    desc: 'Тёмный базальт пустыни, горячий янтарь специй и сапфировая искра.',
     swatches: ['#120b05', '#24170b', '#fbbf24', '#38bdf8']
   },
   {
     id: 'matrix_terminal',
-    name: 'Matrix Terminal',
-    tag: 'Цифровой Код',
-    desc: 'Угольный терминал с фосфорным зелёным и сдержанным золотом.',
+    name: 'Пип-Бой 3000',
+    tag: 'Fallout Код',
+    desc: 'Угольный ретро-терминал с фосфорным зелёным и золотом.',
     swatches: ['#020a04', '#071a0c', '#4ade80', '#eab308']
+  },
+  {
+    id: 'monochrome_bw',
+    name: 'Гатс / Берсерк',
+    tag: 'Ч/Б Манга',
+    desc: 'Чистый графитовый чёрный, белое стекло и серебряная сталь.',
+    swatches: ['#09090b', '#1b1b20', '#f8fafc', '#a1a1aa']
+  },
+  {
+    id: 'terracotta_sage',
+    name: 'Мандалорец',
+    tag: 'Бескар и Шалфей',
+    desc: 'Глубокий петроль, мягкий шалфей и тёплая терракотовая медь.',
+    swatches: ['#0d1d25', '#104c64', '#d59d80', '#c0754d']
+  },
+  {
+    id: 'sunset_coral',
+    name: 'Вайс-Сити 86',
+    tag: 'GTA Закат',
+    desc: 'Тёмный бархат ночи с тёплым персиково-коралловым свечением.',
+    swatches: ['#140a0d', '#29141a', '#ff9b71', '#f472b6']
+  },
+  {
+    id: 'aurora_violet',
+    name: 'Джинкс / Аркейн',
+    tag: 'Неон Аврора',
+    desc: 'Глубокий индиго с сиренево-голубым стеклом и мягким светом.',
+    swatches: ['#090c1c', '#161e3d', '#93a8ff', '#c084fc']
+  },
+  {
+    id: 'arctic_glass',
+    name: 'Саб-Зиро',
+    tag: 'Хрустальный Лёд',
+    desc: 'Прозрачное ледяное стекло, чистый голубой свет и холодное серебро.',
+    swatches: ['#07121a', '#12293a', '#7dd3fc', '#e2e8f0']
+  },
+  {
+    id: 'espresso_copper',
+    name: 'Каэр Морхен',
+    tag: 'Ведьмак • Медь',
+    desc: 'Тёмный обжаренный эспрессо, тёплая медь и песочное золото.',
+    swatches: ['#140b07', '#291810', '#e0a370', '#c0754d']
+  },
+  {
+    id: 'crimson_eclipse',
+    name: 'Акацуки',
+    tag: 'Затмение • Алый',
+    desc: 'Ночной стальной индиго, персиковый отсвет и алая луна.',
+    swatches: ['#161e2f', '#242f49', '#e63946', '#ffa586']
+  },
+  {
+    id: 'eva_unit01',
+    name: 'Ева-01 / Токио-3',
+    tag: 'Евангелион',
+    desc: 'Тёмный броневой фиолет и яркий неоново-лаймовый импульс.',
+    swatches: ['#0e0818', '#1e1233', '#a855f7', '#a3e635']
   }
 ]);
 
@@ -298,36 +354,26 @@ function renderSingleDeviceThemeGrid(containerId, deviceType) {
 
   const bucket = deviceType === 'mobile' ? 'mobile' : 'desktop';
   const activeId = getSavedDeviceTheme(bucket);
-  const badgeText = bucket === 'mobile' ? 'Активна (Телефон)' : 'Активна (ПК)';
 
   box.innerHTML = `
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+    <div class="grid grid-cols-3 sm:grid-cols-4 lg:grid-cols-6 gap-2">
       ${SITE_THEMES.map(t => {
         const isActive = t.id === activeId;
         const [bg, surf, accent, sec] = t.swatches;
         return `
-          <button type="button" onclick="selectSiteThemeForDevice('${bucket}', '${t.id}')" class="tap-btn group text-left p-3 rounded-2xl border transition-all flex flex-col justify-between gap-2.5 ${isActive ? 'border-bank-gold bg-bank-card shadow-lg ring-1 ring-bank-gold/50' : 'border-bank-border bg-bank-darkest/90 hover:border-bank-gold/50 hover:bg-bank-surface/80'}">
-            <div class="flex items-start justify-between gap-2">
-              <div class="min-w-0">
-                <div class="font-royal font-black text-xs text-white truncate">${escapeHtml(t.name)}</div>
-                <div class="text-[9px] font-mono uppercase tracking-wider text-bank-gold/90">${escapeHtml(t.tag)}</div>
+          <button type="button" onclick="selectSiteThemeForDevice('${bucket}', '${t.id}')" title="${escapeHtml(t.name)} — ${escapeHtml(t.desc)}" class="mb-theme-tile tap-btn group relative p-2 rounded-2xl transition-all flex flex-col items-stretch gap-1.5 text-left ${isActive ? 'is-active' : ''}" style="background:${bg}; box-shadow: ${isActive ? `0 0 0 2px ${accent}, 0 8px 20px rgba(0,0,0,0.45)` : 'inset 0 1px 0 rgba(255,255,255,0.12), 0 4px 14px rgba(0,0,0,0.32)'};">
+            <div class="w-full aspect-[4/3] rounded-xl relative overflow-hidden flex items-end justify-between p-1.5" style="background: linear-gradient(145deg, ${surf} 0%, ${bg} 100%); box-shadow: inset 0 1px 0 rgba(255,255,255,0.18);">
+              <div class="absolute -top-3 -right-3 w-10 h-10 rounded-full blur-md opacity-60 pointer-events-none" style="background:${accent};"></div>
+              <div class="flex items-center gap-1 relative z-10">
+                <span class="w-3.5 h-3.5 rounded-full shadow-sm" style="background:${accent}; box-shadow: 0 0 8px ${accent}88;"></span>
+                <span class="w-2.5 h-2.5 rounded-full shadow-sm" style="background:${sec};"></span>
               </div>
-              ${isActive
-                ? `<span class="px-2 py-0.5 rounded-full bg-bank-gold text-black text-[9px] font-black uppercase flex-shrink-0">${badgeText}</span>`
-                : `<span class="w-4 h-4 rounded-full border border-bank-border/80 flex-shrink-0"></span>`}
+              ${isActive ? `<span class="relative z-10 w-4 h-4 rounded-full flex items-center justify-center text-[9px] font-black text-black shadow" style="background:${accent};">✓</span>` : ''}
             </div>
-            <!-- Визуальный образец мини-интерфейса темы -->
-            <div class="w-full h-11 rounded-xl border p-1.5 flex items-center justify-between gap-1.5 overflow-hidden" style="background:${bg}; border-color:${accent}55;">
-              <div class="flex-1 h-full rounded-lg px-2 flex flex-col justify-center gap-1" style="background:${surf}; border: 1px solid ${accent}33;">
-                <div class="h-1.5 w-3/4 rounded-full" style="background:${accent};"></div>
-                <div class="h-1 w-1/2 rounded-full opacity-75" style="background:${sec};"></div>
-              </div>
-              <div class="flex flex-col gap-1 items-center justify-center pr-0.5">
-                <span class="w-3 h-3 rounded-full border border-white/20" style="background:${accent};"></span>
-                <span class="w-2.5 h-2.5 rounded-full border border-white/20" style="background:${sec};"></span>
-              </div>
+            <div class="min-w-0 px-0.5">
+              <div class="font-royal font-bold text-[10px] leading-tight text-white truncate">${escapeHtml(t.name)}</div>
+              <div class="text-[8px] font-mono truncate opacity-75" style="color:${accent};">${escapeHtml(t.tag)}</div>
             </div>
-            <p class="text-[10px] text-emerald-200/75 leading-snug line-clamp-2">${escapeHtml(t.desc)}</p>
           </button>
         `;
       }).join('')}

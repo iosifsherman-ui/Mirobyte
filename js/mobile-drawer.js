@@ -50,19 +50,20 @@ export function bindCoreToMobileDrawer(coreApi) {
 // -------------------------------------------------------------------------
 // 1. НАСТРОЙКИ РЕЖИМА МОБИЛЬНОЙ НАВИГАЦИИ (3 РЕЖИМА + ОПЦИИ)
 // -------------------------------------------------------------------------
+const VALID_MOBILE_NAV_LAYOUTS = ['floating', 'pill', 'fab', 'circle', 'indicator', 'rail', 'sidebar'];
+
 export function getMobileNavLayout() {
   try {
     const saved = localStorage.getItem(MOBILE_NAV_LAYOUT_STORAGE_KEY);
-    if (saved === 'sidebar' || saved === 'floating') return saved;
+    if (VALID_MOBILE_NAV_LAYOUTS.includes(saved)) return saved;
     if (saved === 'bottom') {
-      // Мягкая миграция после удаления закреплённой нижней панели (#mobileBottomNav)
       localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, 'floating');
       return 'floating';
     }
   } catch (e) {}
   const u = Core?.state?.currentUser ? Core.findUser(Core.state.currentUser) : null;
   const fromUser = u?.devicePrefs?.mobile?.navLayout;
-  if (fromUser === 'sidebar' || fromUser === 'floating') return fromUser;
+  if (VALID_MOBILE_NAV_LAYOUTS.includes(fromUser)) return fromUser;
   return 'floating';
 }
 
@@ -212,8 +213,9 @@ export function resetMobileDockPosition(silent = false) {
 }
 
 export function setMobileNavLayout(layout) {
-  const normalized = layout === 'sidebar' ? 'sidebar' : 'floating';
+  const normalized = VALID_MOBILE_NAV_LAYOUTS.includes(layout) ? layout : 'floating';
   try { localStorage.setItem(MOBILE_NAV_LAYOUT_STORAGE_KEY, normalized); } catch (e) {}
+  dockMounted = false;
   applyMobileNavLayoutToDOM();
   if (Core && typeof Core.saveDevicePrefSetting === 'function' && !Core.state.isDemoMode && Core.state.currentUser) {
     Core.saveDevicePrefSetting('mobile', 'navLayout', normalized);
@@ -228,12 +230,17 @@ export function applyMobileNavLayoutToDOM() {
   const keepDockWithSidebar = getSidebarKeepFloatingDock();
   const hasSession = !!(Core && (Core.state.currentUser || Core.state.isDemoMode));
 
-  const showFloating = hasSession && (layout === 'floating' || (layout === 'sidebar' && keepDockWithSidebar));
-  const showHamburger = hasSession && (layout === 'sidebar' || layout === 'floating');
+  const isDockStyle = ['floating', 'pill', 'fab', 'circle', 'indicator'].includes(layout);
+  const isRailStyle = layout === 'rail';
+  const showFloating = hasSession && (isDockStyle || (layout === 'sidebar' && keepDockWithSidebar));
+  const showRail = hasSession && isRailStyle;
+  const showHamburger = hasSession && (layout === 'sidebar' || isDockStyle || isRailStyle);
 
-  document.body.classList.toggle('mb-mob-nav-floating', layout === 'floating');
+  document.documentElement.dataset.uiNav = layout;
+  document.body.classList.toggle('mb-mob-nav-floating', isDockStyle);
   document.body.classList.remove('mb-mob-nav-bottom');
   document.body.classList.toggle('mb-mob-nav-sidebar', layout === 'sidebar');
+  document.body.classList.toggle('mb-mob-nav-rail', showRail);
   document.body.classList.toggle('mb-mob-sidebar-keep-dock', layout === 'sidebar' && keepDockWithSidebar);
   document.body.classList.toggle('mb-mob-dock-draggable', getMobileDockDraggable());
 
@@ -247,15 +254,22 @@ export function applyMobileNavLayoutToDOM() {
     dockWrap.classList.toggle('hidden', !showFloating);
   }
 
+  const railEl = document.getElementById('mobileSideRail');
+  if (railEl) {
+    railEl.classList.toggle('hidden', !showRail);
+    if (showRail) renderMobileSideRail();
+  }
+
   if (showFloating) {
     renderMobileFloatingDock();
+  if (getMobileNavLayout() === 'rail') renderMobileSideRail();
     renderMobileContextSubNav();
-    // Применяем позицию после кадра рендера, чтобы getBoundingClientRect() вернул реальные размеры
     requestAnimationFrame(() => {
       applySavedDockPosition();
       updateDockActiveIndicatorPosition(true);
     });
   } else {
+    document.body.classList.remove('mb-has-context-subnav');
     clearDockInlinePosition(dockWrap);
     closeMobileDockMoreSheet();
   }
@@ -290,12 +304,12 @@ export function getUnreadTelegraphCount(username) {
 }
 
 function ensureFloatingDockMounted(bar) {
-  if (dockMounted && bar.querySelector('#mobileDockActivePill') && bar.querySelector('[data-dock-key="home"]')) {
+  const layout = getMobileNavLayout();
+  const isFab = layout === 'fab';
+  if (dockMounted && bar.dataset.mountedLayout === layout && bar.querySelector('#mobileDockActivePill') && bar.querySelector('[data-dock-key="home"]')) {
     return false;
   }
-  bar.innerHTML = `
-    <div id="mobileDockActivePill" class="mb-dock-active-pill" aria-hidden="true" style="opacity:0;"></div>
-    ${PRIMARY_DOCK_ITEMS.map(item => `
+  const renderBtn = (item) => `
       <button type="button" data-dock-key="${item.key}" onclick="handleMobileDrawerAction('${item.key}')" class="mb-dock-btn" aria-current="false">
         <span class="relative inline-flex items-center justify-center">
           <i class="fa-solid ${item.icon} mb-dock-icon"></i>
@@ -303,7 +317,23 @@ function ensureFloatingDockMounted(bar) {
         </span>
         <span class="mb-dock-label">${escapeHtml(item.label)}</span>
       </button>
-    `).join('')}
+  `;
+  const fabHtml = isFab ? `
+      <button type="button" id="mobileDockCenterFab" onclick="openQrModal('scan')" aria-label="Быстрый перевод / QR" title="Быстрый перевод / QR" class="mb-dock-fab-btn">
+        <i class="fa-solid fa-qrcode"></i>
+      </button>
+  ` : '';
+  const itemsToRender = isFab
+    ? PRIMARY_DOCK_ITEMS.slice(0, 4)
+    : PRIMARY_DOCK_ITEMS;
+  const leftItems = isFab ? itemsToRender.slice(0, 2) : itemsToRender;
+  const rightItems = isFab ? itemsToRender.slice(2, 4) : [];
+
+  bar.innerHTML = `
+    <div id="mobileDockActivePill" class="mb-dock-active-pill" aria-hidden="true" style="opacity:0;"></div>
+    ${leftItems.map(renderBtn).join('')}
+    ${fabHtml}
+    ${rightItems.map(renderBtn).join('')}
     <button type="button" data-dock-key="more" onclick="toggleMobileDockMoreSheet()" class="mb-dock-btn" aria-expanded="false">
       <span class="relative inline-flex items-center justify-center">
         <i class="fa-solid fa-ellipsis mb-dock-icon"></i>
@@ -312,6 +342,7 @@ function ensureFloatingDockMounted(bar) {
       <span class="mb-dock-label">Ещё</span>
     </button>
   `;
+  bar.dataset.mountedLayout = layout;
   dockMounted = true;
   return true;
 }
@@ -357,6 +388,169 @@ export function renderMobileFloatingDock() {
   setDockBadgeCount(bar, 'more', unreadMsgs);
 
   updateDockActiveIndicatorPosition(isFirstMount);
+  if (getMobileNavLayout() === 'rail') renderMobileSideRail();
+}
+
+let railHoldTimer = null;
+let railHoldTriggered = false;
+
+function getSubItemsForRailKey(key) {
+  if (!Core) return [];
+  if (key === 'home') {
+    return [
+      { label: 'Кошелёк', icon: 'fa-wallet', onclick: "navigateTab('dashboard')" },
+      { label: 'Телеграф', icon: 'fa-paper-plane', onclick: "navigateTab('mail')" },
+      { label: 'Рейтинг', icon: 'fa-trophy', onclick: "navigateTab('leaderboard')" },
+      { label: 'Купюры', icon: 'fa-money-bill-wave', onclick: "navigateTab('banknotes')" },
+      { label: 'Законы', icon: 'fa-scale-balanced', onclick: "navigateTab('rules')" }
+    ];
+  }
+  if (key === 'earn') {
+    return [
+      { label: 'Промыслы', icon: 'fa-industry', onclick: "navigateRoute('/earn'); setTimeout(()=>switchEarnSubTab('overview'),30)" },
+      { label: 'Открыть', icon: 'fa-plus-circle', onclick: "navigateRoute('/earn'); setTimeout(()=>switchEarnSubTab('businesses'),30)" },
+      { label: 'Недвижимость', icon: 'fa-building', onclick: "navigateRoute('/earn'); setTimeout(()=>switchEarnSubTab('realestate'),30)" },
+      { label: 'Космос', icon: 'fa-globe', onclick: "navigateRoute('/earn'); setTimeout(()=>switchEarnSubTab('cosmos'),30)" }
+    ];
+  }
+  if (key === 'torg') {
+    return [
+      { label: 'Украшения', icon: 'fa-gem', onclick: "openMarketDirect('jewelry')" },
+      { label: 'Картины', icon: 'fa-palette', onclick: "openMarketDirect('art')" },
+      { label: 'Коллекция', icon: 'fa-wand-magic-sparkles', onclick: "openMarketDirect('privileges')" },
+      { label: 'Автопарк', icon: 'fa-car-side', onclick: "openMarketDirect('garage')" },
+      { label: 'Аукцион', icon: 'fa-gavel', onclick: "openMarketDirect('p2pauction')" },
+      { label: 'Мои покупки', icon: 'fa-box-open', onclick: "openMarketDirect('purchases')" }
+    ];
+  }
+  if (key === 'more') {
+    return [
+      { label: 'Питомцы', icon: 'fa-paw', onclick: "window.location.href='./pets/index.html?v=8.3.0'" },
+      { label: 'Кибер-Полигон', icon: 'fa-shuttle-space', onclick: "navigateRoute('/club')" },
+      { label: 'Настройки', icon: 'fa-sliders', onclick: "navigateRoute('/settings')" },
+      { label: 'Интерфейс', icon: 'fa-palette', onclick: "navigateRoute('/settings'); setTimeout(()=>switchSettingsCategory('device'),40)" },
+      { label: 'Мой профиль', icon: 'fa-user-astronaut', onclick: "openProfilePage(window.currentUser || '')" }
+    ];
+  }
+  return [];
+}
+
+export function closeMobileRailPopover() {
+  const pop = document.getElementById('mobileRailSubPopover');
+  if (pop) pop.remove();
+}
+
+export function openMobileRailPopover(key, anchorEl) {
+  closeMobileRailPopover();
+  const subItems = getSubItemsForRailKey(key);
+  if (!subItems.length) return;
+
+  const pop = document.createElement('div');
+  pop.id = 'mobileRailSubPopover';
+  pop.className = 'mb-rail-popover';
+  const rect = anchorEl ? anchorEl.getBoundingClientRect() : { top: 180 };
+  const topPx = Math.max(72, Math.min(window.innerHeight - subItems.length * 42 - 36, Math.round(rect.top - 10)));
+  pop.style.top = `${topPx}px`;
+
+  pop.innerHTML = subItems.map(it => `
+    <button type="button" onclick="${it.onclick}; window.closeMobileRailPopover && window.closeMobileRailPopover();" class="mb-rail-pop-btn">
+      <i class="fa-solid ${it.icon}"></i>
+      <span>${escapeHtml(it.label)}</span>
+    </button>
+  `).join('');
+
+  document.body.appendChild(pop);
+
+  const dismiss = (ev) => {
+    if (!pop.contains(ev.target) && (!anchorEl || !anchorEl.contains(ev.target))) {
+      closeMobileRailPopover();
+      document.removeEventListener('pointerdown', dismiss, true);
+    }
+  };
+  setTimeout(() => document.addEventListener('pointerdown', dismiss, true), 30);
+}
+
+if (typeof window !== 'undefined') {
+  window.closeMobileRailPopover = closeMobileRailPopover;
+  window.openMobileRailPopover = openMobileRailPopover;
+}
+
+export function renderMobileSideRail() {
+  const rail = document.getElementById('mobileSideRail');
+  if (!rail || !Core) return;
+  const isDemo = Core.state.isDemoMode;
+  const u = isDemo ? Core.createDemoGuestProfile() : Core.findUser(Core.state.currentUser);
+  if (!u) return;
+
+  const activeKey = getActivePrimaryDockKey();
+  const unreadMail = getUnreadTelegraphCount(u.username);
+  const unreadMsgs = Core.getUnreadMessagesCount ? Core.getUnreadMessagesCount(u.username) : 0;
+
+  const items = [
+    ...PRIMARY_DOCK_ITEMS,
+    { key: 'more', label: 'Ещё', icon: 'fa-ellipsis' }
+  ];
+
+  rail.innerHTML = `
+    <button type="button" onclick="toggleMobileDrawer()" class="mb-rail-top-btn" aria-label="Меню" title="Полное меню">
+      <i class="fa-solid fa-bars"></i>
+    </button>
+    <div class="mb-rail-items">
+      ${items.map(it => {
+        const isActive = (it.key === 'more') ? (activeKey === 'more' || moreSheetOpen) : (it.key === activeKey && !moreSheetOpen);
+        const badge = it.key === 'mail' ? unreadMail : (it.key === 'more' ? unreadMsgs : 0);
+        const hasSub = getSubItemsForRailKey(it.key).length > 0;
+        return `
+          <button type="button" data-rail-key="${it.key}" data-rail-active="${isActive ? '1' : '0'}" data-rail-sub="${hasSub ? '1' : '0'}" class="mb-rail-btn ${isActive ? 'is-active' : ''}" title="${escapeHtml(it.label)} (удерживайте для подразделов)" aria-label="${escapeHtml(it.label)}">
+            <span class="mb-rail-orb">
+              <i class="fa-solid ${it.icon}"></i>
+              ${badge > 0 ? `<span class="mb-rail-badge">${badge > 9 ? '9+' : badge}</span>` : ''}
+            </span>
+          </button>
+        `;
+      }).join('')}
+    </div>
+    <button type="button" onclick="openQrModal('scan')" class="mb-rail-qr-btn" aria-label="QR / Перевод" title="Быстрый QR">
+      <i class="fa-solid fa-qrcode"></i>
+    </button>
+  `;
+
+  // Bind short press + 320ms long-press popover on rail buttons
+  rail.querySelectorAll('.mb-rail-btn').forEach(btn => {
+    const key = btn.dataset.railKey;
+    const isActive = btn.dataset.railActive === '1';
+    const hasSub = btn.dataset.railSub === '1';
+
+    btn.addEventListener('pointerdown', () => {
+      railHoldTriggered = false;
+      clearTimeout(railHoldTimer);
+      if (hasSub) {
+        railHoldTimer = setTimeout(() => {
+          railHoldTriggered = true;
+          openMobileRailPopover(key, btn);
+        }, 320);
+      }
+    });
+    const cancelHold = () => clearTimeout(railHoldTimer);
+    btn.addEventListener('pointerup', cancelHold);
+    btn.addEventListener('pointerleave', cancelHold);
+    btn.addEventListener('pointercancel', cancelHold);
+
+    btn.addEventListener('click', (e) => {
+      if (railHoldTriggered) {
+        e.preventDefault();
+        railHoldTriggered = false;
+        return;
+      }
+      if (isActive && hasSub) {
+        openMobileRailPopover(key, btn);
+        return;
+      }
+      closeMobileRailPopover();
+      if (key === 'more') toggleMobileDockMoreSheet();
+      else if (window.handleMobileDrawerAction) window.handleMobileDrawerAction(key);
+    });
+  });
 }
 
 export function updateDockActiveIndicatorPosition(instant = false) {
@@ -452,10 +646,12 @@ export function renderMobileContextSubNav() {
   if (items.length === 0) {
     subBar.classList.add('hidden');
     subBar.innerHTML = '';
+    document.body.classList.remove('mb-has-context-subnav');
     return;
   }
 
   subBar.classList.remove('hidden');
+  document.body.classList.add('mb-has-context-subnav');
   subBar.innerHTML = items.map(it => `
     <button type="button" onclick="${it.onclick}" class="mb-subnav-chip ${it.active ? 'is-active' : ''}">
       <i class="fa-solid ${it.icon}"></i>
@@ -498,6 +694,7 @@ export function openMobileDockMoreSheet() {
     });
   }
   renderMobileFloatingDock();
+  if (getMobileNavLayout() === 'rail') renderMobileSideRail();
 }
 
 export function closeMobileDockMoreSheet() {
@@ -775,7 +972,7 @@ export function handleMobileDrawerAction(action) {
       Core.navigateTab('dashboard');
       break;
     case 'pets':
-      window.location.href = './pets/index.html?v=7.5.0';
+      window.location.href = './pets/index.html?v=8.3.0';
       return;
     case 'earn':
       Core.navigateRoute('/earn');

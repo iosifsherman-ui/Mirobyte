@@ -1401,23 +1401,81 @@ export const DEFAULT_PROFILE_SETTINGS = {
   hiddenItemIds: []
 };
 
+export const UI_STYLE_PRESETS = {
+  emerald_glass: {
+    label: 'Изумрудное стекло',
+    uiSurface: 'glass',
+    uiCardOpacity: 0.62,
+    uiCardBlur: 18,
+    uiSheen: true,
+    uiBg: 'glow',
+    uiRadius: 'balanced',
+    uiDensity: 'standard'
+  },
+  deep_matte: {
+    label: 'Глубокий мат',
+    uiSurface: 'matte',
+    uiCardOpacity: 0.94,
+    uiCardBlur: 0,
+    uiSheen: false,
+    uiBg: 'solid',
+    uiRadius: 'sharp',
+    uiDensity: 'compact'
+  },
+  airy_minimal: {
+    label: 'Воздушный минимализм',
+    uiSurface: 'soft',
+    uiCardOpacity: 0.56,
+    uiCardBlur: 20,
+    uiSheen: true,
+    uiBg: 'orbs',
+    uiRadius: 'soft',
+    uiDensity: 'airy'
+  }
+};
+
+export const DEFAULT_HOME_WIDGETS = {
+  petsBanner: true,
+  transferCompact: false,
+  miniAnalytics: true,
+  incomeMarket: true
+};
+
 export const DEFAULT_DEVICE_PREFS = {
   desktop: {
     containerWidth: 'normal', // compact | normal | wide
     cardDensity: 'normal',    // compact | normal | spacious
     uiScale: 100,             // 90 | 100 | 110
-    navStyle: 'standard',     // standard | compact
-    accentTheme: 'emerald'    // emerald | gold | obsidian | cyber
+    navStyle: 'icons',        // icons | standard | compact
+    accentTheme: 'emerald',
+    uiPreset: 'emerald_glass',
+    uiSurface: 'glass',       // glass | matte | soft
+    uiCardOpacity: 0.62,      // 0.35 .. 1.0
+    uiCardBlur: 18,           // 0 .. 24
+    uiSheen: true,
+    uiBg: 'glow',             // solid | glow | orbs
+    uiRadius: 'balanced',     // sharp | balanced | soft
+    uiDensity: 'standard',    // airy | standard | compact
+    homeWidgets: { ...DEFAULT_HOME_WIDGETS }
   },
   mobile: {
     cardSize: 'compact',      // compact | normal | large
     blockDensity: 'compact',  // compact | normal | spacious
     uiScale: 100,             // 90 | 100 | 110
     navStyle: 'full',         // compact | full
-    navLayout: 'floating',    // floating | bottom | sidebar
+    navLayout: 'floating',    // floating | pill | fab | sidebar
     sidebarKeepDock: false,   // true | false
     floatingDraggable: false, // true | false
-    accentTheme: 'emerald'    // emerald | gold | obsidian | cyber
+    accentTheme: 'emerald',
+    uiPreset: 'emerald_glass',
+    uiSurface: 'glass',
+    uiCardOpacity: 0.62,
+    uiCardBlur: 18,
+    uiSheen: true,
+    uiBg: 'glow',
+    uiRadius: 'balanced',
+    uiDensity: 'standard',
+    homeWidgets: { ...DEFAULT_HOME_WIDGETS }
   }
 };
 
@@ -1447,35 +1505,63 @@ export function normalizeProfileSettings(raw) {
 }
 
 function normalizeSiteThemeKey(val) {
-  if (val === 'emerald' || val === 'emerald_gold') return 'emerald_gold';
-  if (val === 'gold' || val === 'imperial_gold') return 'imperial_gold';
-  if (val === 'obsidian' || val === 'royal_obsidian') return 'royal_obsidian';
-  if (val === 'cyber' || val === 'cyber_jade' || val === 'cyber_neon' || val === 'midnight_gold') return 'cyber_jade';
-  return 'emerald_gold';
+  const s = String(val || '').trim();
+  if (!s) return 'imperial_emerald';
+  if (s === 'emerald' || s === 'emerald_gold') return 'imperial_emerald';
+  if (s === 'gold' || s === 'imperial_gold') return 'royal_dynasty';
+  if (s === 'obsidian' || s === 'royal_obsidian') return 'imperial_obsidian';
+  if (s === 'cyber' || s === 'cyber_neon' || s === 'midnight_gold') return 'cyber_jade';
+  return s;
+}
+
+function normalizeUiStyleBucket(b) {
+  const src = (b && typeof b === 'object') ? b : {};
+  const hw = (src.homeWidgets && typeof src.homeWidgets === 'object') ? src.homeWidgets : {};
+  const rawOpacity = Number(src.uiCardOpacity);
+  const rawBlur = Number(src.uiCardBlur);
+  return {
+    uiPreset: ['emerald_glass', 'deep_matte', 'airy_minimal', 'custom'].includes(src.uiPreset) ? src.uiPreset : 'emerald_glass',
+    uiSurface: ['glass', 'matte', 'soft'].includes(src.uiSurface) ? src.uiSurface : 'glass',
+    uiCardOpacity: Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0.35, Math.round(rawOpacity * 100) / 100)) : 0.62,
+    uiCardBlur: Number.isFinite(rawBlur) ? Math.min(24, Math.max(0, Math.round(rawBlur))) : 18,
+    uiSheen: src.uiSheen !== false,
+    uiBg: ['solid', 'glow', 'orbs'].includes(src.uiBg) ? src.uiBg : 'glow',
+    uiRadius: ['sharp', 'balanced', 'soft'].includes(src.uiRadius) ? src.uiRadius : 'balanced',
+    uiDensity: ['airy', 'standard', 'compact'].includes(src.uiDensity) ? src.uiDensity : 'standard',
+    homeWidgets: {
+      petsBanner: hw.petsBanner !== false,
+      transferCompact: Boolean(hw.transferCompact),
+      miniAnalytics: hw.miniAnalytics !== false,
+      incomeMarket: hw.incomeMarket !== false
+    }
+  };
 }
 
 export function normalizeDevicePrefs(raw) {
   const src = (raw && typeof raw === 'object') ? raw : {};
   const d = (src.desktop && typeof src.desktop === 'object') ? src.desktop : {};
   const m = (src.mobile && typeof src.mobile === 'object') ? src.mobile : {};
-  const validLayouts = ['floating', 'bottom', 'sidebar'];
+  const validLayouts = ['floating', 'pill', 'fab', 'circle', 'indicator', 'rail', 'sidebar'];
+  const rawNavLayout = m.navLayout === 'bottom' ? 'floating' : m.navLayout;
   return {
     desktop: {
       containerWidth: ['compact', 'normal', 'wide'].includes(d.containerWidth) ? d.containerWidth : 'normal',
       cardDensity: ['compact', 'normal', 'spacious'].includes(d.cardDensity) ? d.cardDensity : 'normal',
       uiScale: [90, 100, 110].includes(Number(d.uiScale)) ? Number(d.uiScale) : 100,
       navStyle: ['icons', 'standard', 'compact'].includes(d.navStyle) ? d.navStyle : 'icons',
-      accentTheme: normalizeSiteThemeKey(d.accentTheme)
+      accentTheme: normalizeSiteThemeKey(d.accentTheme),
+      ...normalizeUiStyleBucket(d)
     },
     mobile: {
       cardSize: ['compact', 'normal', 'large', 'minimal', 'elevated'].includes(m.cardSize) ? m.cardSize : 'compact',
       blockDensity: ['compact', 'normal', 'spacious'].includes(m.blockDensity) ? m.blockDensity : 'compact',
       uiScale: [90, 100, 110].includes(Number(m.uiScale)) ? Number(m.uiScale) : 100,
       navStyle: (m.navStyle === 'compact') ? 'compact' : 'full',
-      navLayout: validLayouts.includes(m.navLayout) ? m.navLayout : 'floating',
+      navLayout: validLayouts.includes(rawNavLayout) ? rawNavLayout : 'floating',
       sidebarKeepDock: Boolean(m.sidebarKeepDock),
       floatingDraggable: Boolean(m.floatingDraggable),
-      accentTheme: normalizeSiteThemeKey(m.accentTheme)
+      accentTheme: normalizeSiteThemeKey(m.accentTheme),
+      ...normalizeUiStyleBucket(m)
     }
   };
 }

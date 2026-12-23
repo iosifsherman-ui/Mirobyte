@@ -1406,7 +1406,7 @@ export function renderProfileVisualEditor() {
       <div class="lg:col-span-5 xl:col-span-4 space-y-3 ${editorMobilePane === 'preview' ? 'hidden lg:block' : ''}">
         <div class="flex items-center gap-1 overflow-x-auto no-scrollbar pb-1">
           ${tabs.map(([k, lbl, icon]) => `
-            <button type="button" onclick="setProfileEditorTab('${k}')" class="tap-btn px-2.5 py-1.5 rounded-xl text-[10px] font-royal font-bold uppercase whitespace-nowrap flex items-center gap-1 ${editorActivePanelTab === k ? 'bg-bank-gold text-black shadow' : 'bg-bank-darkest text-emerald-200 border border-bank-border hover:border-bank-gold/50'}">
+            <button type="button" onclick="setProfileEditorTab('${k}')" class="mb-seg-btn tap-btn flex items-center justify-center gap-1 ${editorActivePanelTab === k ? 'is-active' : ''}">
               <i class="fa-solid ${icon} text-[9px]"></i> ${lbl}
             </button>
           `).join('')}

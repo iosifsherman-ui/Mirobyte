@@ -135,9 +135,21 @@ export function applyDynamicSiteIconAndManifest(iconSource) {
 export function updateOnlineIndicator(isOk) {
   const dot = document.getElementById('cloudSyncIndicator');
   const txt = document.getElementById('cloudStatusText');
-  if (!dot || !txt) return;
-  dot.className = isOk ? 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0' : 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400 flex-shrink-0';
-  txt.innerText = isOk ? 'Кэш + Firebase Онлайн (฿)' : 'Офлайн Кэш (฿)';
+  const shortTxt = document.getElementById('cloudStatusTextShort');
+  if (dot) {
+    dot.className = isOk
+      ? 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0'
+      : 'w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-amber-400 flex-shrink-0';
+  }
+  if (txt) {
+    txt.innerText = isOk ? 'Кэш + Firebase Онлайн (฿)' : 'Офлайн Кэш (฿)';
+  }
+  if (shortTxt) {
+    shortTxt.innerText = isOk ? 'Firebase Онлайн' : 'Оффлайн';
+    shortTxt.className = isOk
+      ? 'sm:hidden text-[9px] font-bold tracking-wider uppercase text-emerald-300'
+      : 'sm:hidden text-[9px] font-bold tracking-wider uppercase text-amber-300';
+  }
 }
 
 export function showToast(message, type = 'info') {

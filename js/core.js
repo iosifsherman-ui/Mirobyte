@@ -193,6 +193,9 @@ import {
   saveSettingsPageAppearancePrefs,
   switchDevicePrefsEditorMode,
   saveDevicePrefSetting,
+  applyUiPreset,
+  saveHomeWidgetPref,
+  resetUiPrefsToDefault,
   applyActiveDevicePrefsToDOM,
   applyPublicProfileEnhancements,
   renderPublicProfileExtraTab,
@@ -450,7 +453,7 @@ export const appData = {
   petsData: {}
 };
 
-export const APP_VERSION = '7.5.0';
+export const APP_VERSION = '8.3.0';
 export const CACHE_SCHEMA_VERSION = 5;
 
 export const MirobyteCache = (() => {
@@ -7326,7 +7329,7 @@ Object.assign(window, {
   switchAdminCategory, filterAdminFeatures, renderAdminOverviewDashboard,
   switchSettingsCategory, renderSettingsPage, saveProfileBioAndPrivacy,
   toggleItemPrivacyVisibility, moveShowcaseCategory, saveSettingsPageAppearancePrefs,
-  switchDevicePrefsEditorMode, saveDevicePrefSetting, filterLawsBySeverity,
+  switchDevicePrefsEditorMode, saveDevicePrefSetting, applyUiPreset, saveHomeWidgetPref, resetUiPrefsToDefault, filterLawsBySeverity,
   setDecEditorPreviewTab, initAdminFrameEditorUI, loadAdminFrameStyleIntoEditor,
   updateFrameEditorLivePreview, saveAdminFrameConfig, resetAdminFrameConfig,
   switchCustomizationSubTab, switchAdminCustomizationSubTab,

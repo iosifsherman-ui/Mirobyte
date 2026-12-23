@@ -38,31 +38,31 @@
   <link rel="preconnect" href="https://mirobyte-bank-default-rtdb.firebaseio.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="preload" href="./css/theme.css?v=7.5.0" as="style">
-  <link rel="stylesheet" href="./css/theme.css?v=7.5.0">
-  <link rel="modulepreload" href="./js/core.js?v=7.5.0">
+  <link rel="preload" href="./css/theme.css?v=8.3.0" as="style">
+  <link rel="stylesheet" href="./css/theme.css?v=8.3.0">
+  <link rel="modulepreload" href="./js/core.js?v=8.3.0">
 
   <!-- Централизованное версионирование ES-модулей (BANK OF MIROBYTE v7.5.0) -->
   <script type="importmap">
   {
     "imports": {
-      "./js/core.js": "./js/core.js?v=7.5.0",
-      "./js/ui.js": "./js/ui.js?v=7.5.0",
-      "./js/enhancements.js": "./js/enhancements.js?v=7.5.0",
-      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=7.5.0",
-      "./js/honors.js": "./js/honors.js?v=7.5.0",
-      "./js/notifications.js": "./js/notifications.js?v=7.5.0",
-      "./js/profile.js": "./js/profile.js?v=7.5.0",
-      "./js/themes.js": "./js/themes.js?v=7.5.0",
-      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=7.5.0",
-      "./js/math.js": "./js/math.js?v=7.5.0",
-      "./js/math.js?v=20261215r4": "./js/math.js?v=7.5.0",
-      "./js/security-config.js": "./js/security-config.js?v=7.5.0",
-      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=7.5.0",
-      "./js/accounts-security.js": "./js/accounts-security.js?v=7.5.0",
-      "./js/pets-catalog.js": "./js/pets-catalog.js?v=7.5.0",
-      "./js/pets-profanity.js": "./js/pets-profanity.js?v=7.5.0",
-      "./js/pets-admin.js": "./js/pets-admin.js?v=7.5.0"
+      "./js/core.js": "./js/core.js?v=8.3.0",
+      "./js/ui.js": "./js/ui.js?v=8.3.0",
+      "./js/enhancements.js": "./js/enhancements.js?v=8.3.0",
+      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=8.3.0",
+      "./js/honors.js": "./js/honors.js?v=8.3.0",
+      "./js/notifications.js": "./js/notifications.js?v=8.3.0",
+      "./js/profile.js": "./js/profile.js?v=8.3.0",
+      "./js/themes.js": "./js/themes.js?v=8.3.0",
+      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=8.3.0",
+      "./js/math.js": "./js/math.js?v=8.3.0",
+      "./js/math.js?v=20261215r4": "./js/math.js?v=8.3.0",
+      "./js/security-config.js": "./js/security-config.js?v=8.3.0",
+      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=8.3.0",
+      "./js/accounts-security.js": "./js/accounts-security.js?v=8.3.0",
+      "./js/pets-catalog.js": "./js/pets-catalog.js?v=8.3.0",
+      "./js/pets-profanity.js": "./js/pets-profanity.js?v=8.3.0",
+      "./js/pets-admin.js": "./js/pets-admin.js?v=8.3.0"
     }
   }
   </script>
@@ -254,6 +254,9 @@
     </div>
   </div>
 
+  <!-- V8.0 AMBIENT BACKGROUND ORBS -->
+  <div id="mbAmbientOrbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
   <!-- MAIN SHELL WRAPPER -->
   <div id="phoneShellWrapper" class="flex flex-col justify-between min-h-screen w-full transition-all duration-300 relative overflow-x-hidden">
 
@@ -277,12 +280,12 @@
 
           <div class="truncate">
             <div class="flex items-center gap-1 sm:gap-2">
-              <span class="font-royal text-[11px] sm:text-lg font-black tracking-wider gold-gradient-text truncate">BANK OF MIROBYTE</span>
+              <span id="mobileHeaderBrandTitle" class="font-royal text-xs sm:text-lg font-black tracking-wider gold-gradient-text truncate">BANK OF MIROBYTE</span>
               <span id="currentSlashRouteBadge" class="px-1.5 py-0.5 rounded-md bg-bank-surface border border-bank-gold/40 text-[8px] sm:text-[10px] font-mono font-bold text-bank-gold">/</span>
             </div>
             <div class="text-[8px] sm:text-[10px] text-emerald-400/80 uppercase tracking-widest font-semibold flex items-center gap-1">
               <span id="cloudSyncIndicator" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
-              <span id="cloudStatusText" class="truncate">Кэш + Firebase Онлайн (฿)</span>
+              <span id="cloudStatusTextShort" class="sm:hidden text-[9px] font-bold tracking-wider uppercase text-emerald-300">Firebase Онлайн</span><span id="cloudStatusText" class="hidden sm:inline truncate">Кэш + Firebase Онлайн (฿)</span>
             </div>
           </div>
         </div>
@@ -458,7 +461,7 @@
             <button onclick="navigateTab('mail')" id="slashBtn-mail" title="Телеграф (Чаты)" data-tooltip="Телеграф" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-paper-plane"></i><span class="mb-desk-nav-label">Телеграф</span>
             </button>
-            <a href="./pets/index.html?v=7.5.0" id="slashBtn-pets" title="Питомцы и Стикерпаки" data-tooltip="Питомцы" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-200 border border-emerald-400/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <a href="./pets/index.html?v=8.3.0" id="slashBtn-pets" title="Питомцы и Стикерпаки" data-tooltip="Питомцы" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-200 border border-emerald-400/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-paw text-bank-gold"></i><span class="mb-desk-nav-label">Питомцы</span>
             </a>
             <button onclick="navigateRoute('/club')" id="slashBtn-club" title="Кибер-Полигон" data-tooltip="Полигон" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-purple-300 border border-purple-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
@@ -507,7 +510,7 @@
 
           <!-- TAB 1: DASHBOARD -->
           <section id="tabContent-dashboard" class="space-y-2.5 sm:space-y-5">
-          <a href="./pets/index.html?v=7.5.0" class="block rounded-2xl border border-bank-gold/45 bg-gradient-to-r from-[#07261a] via-[#0c3525] to-[#1a1330] p-3.5 sm:p-4 hover:border-bank-gold transition-all shadow-lg group">
+          <a data-home-widget="petsBanner" href="./pets/index.html?v=8.3.0" class="block rounded-2xl bg-gradient-to-r from-[#07261a] via-[#0c3525] to-[#1a1330] p-3.5 sm:p-4 transition-all shadow-lg group">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-black/60 border border-bank-gold/40 flex items-center justify-center shrink-0 overflow-hidden">
@@ -516,7 +519,7 @@
                 <div class="min-w-0">
                   <div class="font-royal font-black text-xs sm:text-sm text-bank-gold flex items-center gap-1.5">
                     <span>Питомцы и Стикерпаки</span>
-                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-mono">V7.1 BETA</span>
+                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-mono">V8.3 LIVE</span>
                   </div>
                   <p class="text-[11px] text-emerald-200/80 truncate">20 питомцев • 4 фольгированных пака • крафт 2→1 • P2P-рынок</p>
                 </div>
@@ -601,13 +604,17 @@
                     <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-1.5">
                       <i class="fa-solid fa-paper-plane text-emerald-400 text-xs sm:text-sm"></i> Перевод Байти
                     </h3>
-                    <div class="flex items-center gap-1">
-                      <button type="button" onclick="openQrModal('scan')" class="px-2 py-1 rounded-lg bg-bank-gold/15 hover:bg-bank-gold/30 border border-bank-gold/50 text-bank-gold text-[9px] sm:text-[10px] font-bold flex items-center gap-1 transition-all">
+                    <div class="flex items-center gap-1.5">
+                      <button type="button" id="transferCompactToggleBtn" onclick="const b=document.getElementById('transferCardBody');if(b){b.classList.toggle('is-expanded');this.textContent=b.classList.contains('is-expanded')?'Свернуть':'Открыть перевод';}" class="px-2.5 py-1 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 text-[10px] font-bold transition-all">
+                        Открыть перевод
+                      </button>
+                      <button type="button" onclick="openQrModal('scan')" class="px-2 py-1 rounded-lg bg-bank-gold/15 hover:bg-bank-gold/30 text-bank-gold text-[9px] sm:text-[10px] font-bold flex items-center gap-1 transition-all">
                         <i class="fa-solid fa-qrcode"></i> По QR
                       </button>
                     </div>
                   </div>
                   
+                  <div id="transferCardBody">
                   <form id="transferForm" onsubmit="executeTransfer(event)" class="space-y-2 sm:space-y-3">
                     <div class="relative">
                       <div class="flex justify-between items-center mb-0.5">
@@ -633,7 +640,7 @@
 
                     <div class="pt-1 border-t border-bank-border/70">
                       <label class="text-[10px] text-emerald-300 font-semibold cursor-pointer flex items-center gap-1.5" for="proxyTransferCheck">
-                        <input type="checkbox" id="proxyTransferCheck" onchange="toggleProxySection()" class="rounded bg-bank-darkest border-bank-border text-emerald-600 focus:ring-0">
+                        <input type="checkbox" id="proxyTransferCheck" onchange="toggleProxySection()" class="mb-switch">
                         Списать у другого гражданина (нет телефона)
                       </label>
                       <div id="proxyFieldsContainer" class="hidden mt-1.5 p-2 rounded-xl bg-bank-darkest/90 border border-emerald-500/30 space-y-1.5">
@@ -659,12 +666,13 @@
                       </button>
                     </div>
                   </form>
+                  </div>
                 </div>
               </div>
             </div>
 
             <!-- БЫСТРЫЕ КАРТОЧКИ МОДУЛЕЙ: ПЛИТКА 2x2 -->
-            <div class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5">
+            <div id="homeQuickTilesGrid" data-home-widget="incomeMarket" class="grid grid-cols-2 lg:grid-cols-4 gap-2 sm:gap-3.5">
               <div onclick="navigateRoute('/earn')" class="mb-quick-tile cursor-pointer p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-gradient-to-br from-[#07261c] via-[#0b1c26] to-[#050c14] border border-emerald-500/40 hover:border-bank-gold transition-all shadow-xl flex items-center justify-between group">
                 <div class="flex items-center gap-2 sm:gap-3 min-w-0">
                   <div class="w-8 h-8 sm:w-11 sm:h-11 rounded-xl sm:rounded-2xl bg-emerald-950 border border-emerald-400/50 text-emerald-300 flex items-center justify-center text-sm sm:text-lg shadow-md group-hover:scale-105 transition-transform flex-shrink-0">
@@ -745,7 +753,7 @@
 
             <!-- ДЕСКТОП-БЕНТО: ФИНАНСОВАЯ АНАЛИТИКА + ПОСЛЕДНИЕ ОПЕРАЦИИ -->
             <div class="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-5 items-start">
-            <div class="xl:col-span-8 bg-bank-surface/95 border border-bank-gold/50 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
+            <div data-home-widget="miniAnalytics" class="xl:col-span-8 bg-bank-surface/95 rounded-3xl p-3.5 sm:p-6 guilloche-gold space-y-3">
               <div class="flex flex-wrap items-center justify-between gap-2 border-b border-bank-border pb-2.5">
                 <div>
                   <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-1.5">
@@ -1425,8 +1433,7 @@
                 <span id="bizGlobalMultiplierBadge" class="hidden px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-[9px] font-mono font-bold animate-pulse">🔥 ИВЕНТ ДОХОДА</span>
               </div>
               <div class="flex items-baseline gap-2 flex-wrap">
-                <span id="totalPendingBusinessProfit" class="text-2xl sm:text-4xl font-royal font-black text-white font-mono">0.00</span>
-                <span class="text-base sm:text-xl font-royal font-bold text-bank-gold">฿</span>
+                <span id="totalPendingBusinessProfit" class="text-2xl sm:text-4xl font-royal font-black text-white font-mono">0 ฿</span>
                 <span id="totalHourlyIncomeBadge" class="text-[10px] sm:text-xs font-mono text-emerald-400 bg-emerald-950/90 border border-emerald-500/40 px-2 py-0.5 rounded-full">+0 ฿ / час</span>
               </div>
               <div class="text-[10px] sm:text-[11px] text-emerald-300/75">
@@ -3190,14 +3197,14 @@
 </section>
 
         <!-- ========================================================================= -->
-        <!-- ВЫДЕЛЕННАЯ СТРАНИЦА НАСТРОЕК (/#/seting и /#/settings)                    -->
+        <!-- ВЫДЕЛЕННАЯ СТРАНИЦА НАСТРОЕК (/#/SETTINGS и /#/settings)                    -->
         <!-- ========================================================================= -->
         <section id="routeView-settings" class="hidden space-y-3 sm:space-y-5">
           <div class="p-4 sm:p-6 rounded-3xl bg-gradient-to-r from-[#04120c] via-[#0a271c] to-[#1a1304] border-2 border-bank-gold/70 shadow-2xl space-y-3">
             <div class="flex flex-wrap items-center justify-between gap-2.5">
               <div>
                 <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bank-gold/20 text-bank-gold text-[9px] sm:text-[10px] font-bold uppercase border border-bank-gold/40 mb-1">
-                  <i class="fa-solid fa-sliders"></i> Персонализация • /#/seting
+                  <i class="fa-solid fa-sliders"></i> Персонализация • /#/SETTINGS
                 </div>
                 <h2 class="text-base sm:text-2xl font-royal font-black text-white">Настройки</h2>
               </div>
@@ -3224,7 +3231,7 @@
                 <p class="text-[11px] text-emerald-300/80">Показывать или скрывать выбранных питомцев на вашей публичной странице <code>#/profile/ник</code>.</p>
               </div>
               <label class="inline-flex items-center gap-2 cursor-pointer text-xs font-bold text-emerald-100">
-                <input type="checkbox" id="settingsShowPetsShowcase" checked onchange="try{localStorage.setItem('mb_show_pets_showcase', this.checked ? '1' : '0');}catch(e){}" class="w-4 h-4 accent-amber-400">
+                <input type="checkbox" id="settingsShowPetsShowcase" checked onchange="try{localStorage.setItem('mb_show_pets_showcase', this.checked ? '1' : '0');}catch(e){}" class="mb-switch">
                 <span>Показывать</span>
               </label>
             </div>
@@ -3357,15 +3364,15 @@
               <div class="grid grid-cols-1 md:grid-cols-3 gap-2.5">
                 <label class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
                   <div><div class="text-xs font-bold text-white">Авто-конвертация сумм</div><div class="text-[10px] text-emerald-400/80">K₿ / M₿ / G₿ / T₿</div></div>
-                  <input type="checkbox" id="settingsPageAutoConvert" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
+                  <input type="checkbox" id="settingsPageAutoConvert" onchange="saveSettingsPageAppearancePrefs()" class="mb-switch">
                 </label>
                 <label class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
                   <div><div class="text-xs font-bold text-white">Авто-стиль «Дьяк»</div><div class="text-[10px] text-emerald-400/80">Локальный стиль речи</div></div>
-                  <input type="checkbox" id="settingsPageAutoOldRus" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
+                  <input type="checkbox" id="settingsPageAutoOldRus" onchange="saveSettingsPageAppearancePrefs()" class="mb-switch">
                 </label>
                 <label class="flex items-center justify-between gap-2 p-3 rounded-2xl bg-bank-darkest border border-bank-border cursor-pointer">
                   <div><div class="text-xs font-bold text-white">Сетка X/Y на бирже</div><div class="text-[10px] text-emerald-400/80">Разметка графика акций</div></div>
-                  <input type="checkbox" id="settingsPageShowXYGrid" onchange="saveSettingsPageAppearancePrefs()" class="rounded">
+                  <input type="checkbox" id="settingsPageShowXYGrid" onchange="saveSettingsPageAppearancePrefs()" class="mb-switch">
                 </label>
               </div>
             </div>
@@ -3408,7 +3415,7 @@
               </div>
               <div id="settingsPagePassStrengthLabel" class="text-[10px] text-emerald-400/70">Рекомендуется использовать буквы и цифры</div>
               <label class="flex items-center gap-2 text-[11px] text-emerald-200 cursor-pointer pt-0.5">
-                <input type="checkbox" id="settingsRevokeOthersOnPassChange" checked class="rounded">
+                <input type="checkbox" id="settingsRevokeOthersOnPassChange" checked class="mb-switch">
                 <span>Завершить все остальные сессии на других устройствах после смены пароля</span>
               </label>
               <button type="button" onclick="processPasswordChange(event, this, 'page')" class="tap-btn px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase shadow-md">
@@ -3484,7 +3491,7 @@
               <div class="flex items-center gap-2 text-xs font-royal font-bold text-bank-gold">
                 <i class="fa-solid fa-paw"></i> <span>Витрина питомцев</span>
               </div>
-              <a href="./pets/index.html?v=7.5.0" class="tap-btn px-3 py-1 rounded-xl bg-bank-darkest border border-bank-gold/40 hover:bg-bank-card text-emerald-200 text-[11px] font-bold">
+              <a href="./pets/index.html?v=8.3.0" class="tap-btn px-3 py-1 rounded-xl bg-bank-darkest border border-bank-gold/40 hover:bg-bank-card text-emerald-200 text-[11px] font-bold">
                 Открыть питомник →
               </a>
             </div>
@@ -4365,6 +4372,9 @@
   <!-- ========================================================================= -->
   <!-- ПЛАВАЮЩАЯ МОБИЛЬНАЯ ПАНЕЛЬ НАВИГАЦИИ (FLOATING DOCK) + КОНТЕКСТНЫЕ ТАБЫ   -->
   <!-- ========================================================================= -->
+  <!-- БОКОВАЯ СТЕКЛЯННАЯ ПОЛОСКА НАВИГАЦИИ (SIDE RAIL V8.2.0) -->
+  <nav id="mobileSideRail" class="hidden" aria-label="Боковая панель иконок BANK OF MIROBYTE"></nav>
+
   <div id="mobileFloatingDockWrap" role="navigation" aria-label="Плавающая навигация BANK OF MIROBYTE">
     <div id="mobileContextSubNav" class="hidden" aria-label="Подразделы текущего раздела"></div>
     <div id="mobileFloatingDockShell">

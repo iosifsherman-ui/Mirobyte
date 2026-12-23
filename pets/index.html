@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Питомцы и Стикерпаки — BANK OF MIROBYTE V7.5.0</title>
+  <title>Питомцы и Стикерпаки — BANK OF MIROBYTE V8.3.0</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="../css/theme.css?v=7.5.0">
+  <link rel="stylesheet" href="../css/theme.css?v=8.3.0">
 
   <script>
     tailwind.config = {
@@ -17,11 +17,11 @@
         extend: {
           colors: {
             bank: {
-              darkest: '#04120c',
-              surface: '#081f15',
-              card: '#0e3021',
-              border: '#1a4c35',
-              gold: '#d4af37'
+              darkest: 'rgb(var(--mb-darkest-rgb, 5 17 12) / <alpha-value>)',
+              surface: 'rgb(var(--mb-surface-rgb, 13 40 30) / <alpha-value>)',
+              card: 'rgb(var(--mb-card-rgb, 18 53 40) / <alpha-value>)',
+              border: 'rgb(var(--mb-border-rgb, 26 71 53) / <alpha-value>)',
+              gold: 'rgb(var(--mb-gold-rgb, 230 200 117) / <alpha-value>)'
             }
           },
           fontFamily: {
@@ -37,10 +37,10 @@
   <script type="importmap">
   {
     "imports": {
-      "./pets.js": "../js/pets.js?v=7.5.0",
-      "./pets-catalog.js": "../js/pets-catalog.js?v=7.5.0",
-      "./pets-profanity.js": "../js/pets-profanity.js?v=7.5.0",
-      "./security-config.js": "../js/security-config.js?v=7.5.0"
+      "./pets.js": "../js/pets.js?v=8.3.0",
+      "./pets-catalog.js": "../js/pets-catalog.js?v=8.3.0",
+      "./pets-profanity.js": "../js/pets-profanity.js?v=8.3.0",
+      "./security-config.js": "../js/security-config.js?v=8.3.0"
     }
   }
   </script>
@@ -51,22 +51,32 @@
 
   <style>
     body {
-      background:
-        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(16, 185, 129, 0.14), transparent 60%),
-        radial-gradient(ellipse 65% 45% at 88% 10%, rgba(212, 175, 55, 0.10), transparent 55%),
-        linear-gradient(180deg, #05160e 0%, #030e09 55%, #020805 100%);
-      color: #ecfdf5;
+      color: #f8fafc;
       font-family: 'Inter', sans-serif;
       min-height: 100vh;
       -webkit-font-smoothing: antialiased;
     }
 
-    .glass-panel {
-      background: linear-gradient(155deg, rgba(12, 39, 27, 0.78), rgba(5, 20, 13, 0.86));
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
-      border: 1px solid rgba(26, 76, 53, 0.75);
-      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    .glass-panel,
+    .pet-card,
+    header,
+    nav,
+    [class*="bg-[#0"] {
+      background: var(--ui-card-bg, linear-gradient(155deg, rgb(var(--mb-card-rgb, 18 53 40) / var(--ui-card-opacity, 0.62)), rgb(var(--mb-surface-rgb, 13 40 30) / 0.56))) !important;
+      backdrop-filter: var(--ui-card-backdrop, blur(var(--ui-card-blur, 18px)) saturate(1.38)) !important;
+      -webkit-backdrop-filter: var(--ui-card-backdrop, blur(var(--ui-card-blur, 18px)) saturate(1.38)) !important;
+      border: none !important;
+      border-radius: var(--ui-radius-card, 18px);
+      box-shadow: 0 14px 34px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255, 255, 255, var(--ui-sheen-opacity, 0.16)), inset 0 0 0 1px rgba(255, 255, 255, 0.08) !important;
+    }
+
+    body button,
+    body a.rounded-xl,
+    body a.rounded-2xl,
+    body .rounded-full,
+    body .border,
+    body .border-2 {
+      border-color: transparent !important;
     }
 
     .pixel-art {
@@ -231,14 +241,41 @@
       mix-blend-mode: overlay;
       transition: opacity 0.2s ease;
     }
+  
+
   </style>
+
+  <script>
+    (function syncBankThemeToPets() {
+      try {
+        var isMob = window.innerWidth < 768;
+        var themeKey = localStorage.getItem(isMob ? 'mirobyte_site_theme_mobile' : 'mirobyte_site_theme_desktop')
+          || localStorage.getItem('mirobyte_site_theme') || 'imperial_emerald';
+        var root = document.documentElement;
+        root.setAttribute('data-site-theme', themeKey);
+        root.dataset.mbTheme = themeKey;
+
+        var dpRaw = JSON.parse(localStorage.getItem('mb_device_prefs_v1') || 'null');
+        var b = (dpRaw && (isMob ? dpRaw.mobile : dpRaw.desktop)) || {};
+        root.dataset.uiSurface = b.uiSurface || 'glass';
+        root.dataset.uiBg = b.uiBg || 'glow';
+        root.dataset.uiRadius = b.uiRadius || 'balanced';
+        root.dataset.uiDensity = b.uiDensity || 'standard';
+        root.dataset.uiSheen = b.uiSheen === false ? 'off' : 'on';
+        if (b.uiCardOpacity) root.style.setProperty('--ui-card-opacity', String(b.uiCardOpacity));
+        if (b.uiCardBlur !== undefined) root.style.setProperty('--ui-card-blur', String(b.uiCardBlur) + 'px');
+      } catch (e) {}
+    })();
+  </script>
 </head>
 <body class="pb-20 md:pb-16">
+  <div id="mbAmbientOrbs" aria-hidden="true"><span></span><span></span><span></span></div>
+
   <!-- КОМПАКТНАЯ ВЕРХНЯЯ ШАПКА -->
   <header class="sticky top-0 z-40 bg-bank-darkest/88 backdrop-blur-xl border-b border-bank-gold/25">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <a href="../index.html?v=7.5.0" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface/90 border border-bank-border hover:border-bank-gold/50 text-emerald-300 hover:text-white text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+        <a href="../index.html?v=8.3.0" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface/90 border border-bank-border hover:border-bank-gold/50 text-emerald-300 hover:text-white text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
           <i class="fa-solid fa-arrow-left"></i> Банк
         </a>
         <h1 class="font-royal font-black text-xs sm:text-sm text-bank-gold tracking-wider flex items-center gap-1.5">
@@ -275,7 +312,7 @@
         <i class="fa-solid fa-lock text-rose-300 shrink-0"></i>
         <span><b>Требуется вход в счёт:</b> авторизуйтесь в Банке Миробайт, чтобы открывать паки и управлять питомником с реального баланса.</span>
       </div>
-      <a href="../index.html?v=7.5.0" class="tap-btn shrink-0 px-3.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[11px] uppercase">Войти в банк</a>
+      <a href="../index.html?v=8.3.0" class="tap-btn shrink-0 px-3.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[11px] uppercase">Войти в банк</a>
     </div>
 
     <!-- 1. МАГАЗИН (3 ПОДВКЛАДКИ: СТИКЕРПАКИ / КОРМ / ПЬЕДЕСТАЛЫ) -->
@@ -629,6 +666,6 @@
   <!-- Тост-уведомление -->
   <div id="petsToast" class="hidden"></div>
 
-  <script type="module" src="../js/pets.js?v=7.5.0"></script>
+  <script type="module" src="../js/pets.js?v=8.3.0"></script>
 </body>
 </html>
