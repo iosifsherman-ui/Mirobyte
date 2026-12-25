@@ -3093,35 +3093,41 @@ html[data-ui-bg="solid"] #phoneShellWrapper {
 
 /* 6. ЧЕТЫРЕ РЕЖИМА ПОВЕРХНОСТЕЙ: Обычное стекло, Водное стекло (Пузырик), Бархатный мат, Чистый Чёрный (OLED) */
 
-/* 6A. Обычное стекло (glass) — чистое матовое стекло с чётким верхним бликом */
+/* 6A. Обычное стекло (glass) v8.5.0 — заметно прозрачнее с чистым размытием и чётким контрастом */
 html[data-ui-surface="glass"] .guilloche-panel,
 html[data-ui-surface="glass"] .guilloche-gold:not(#citizenMainCard) {
-  background: linear-gradient(155deg, rgb(var(--mb-surface-rgb) / calc(var(--ui-card-opacity, 0.66) * 0.92)), rgb(var(--mb-darkest-rgb) / var(--ui-card-opacity, 0.66))) !important;
-  backdrop-filter: blur(var(--ui-card-blur-eff, 12px)) saturate(1.25) !important;
-  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 12px)) saturate(1.25) !important;
-  border: 1px solid rgba(255, 255, 255, 0.10) !important;
+  background: linear-gradient(155deg, rgb(var(--mb-surface-rgb) / calc(var(--ui-card-opacity, 0.44) * 0.82)), rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.44) * 0.94))) !important;
+  backdrop-filter: blur(var(--ui-card-blur-eff, 16px)) saturate(1.38) !important;
+  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 16px)) saturate(1.38) !important;
+  border: 1px solid rgba(255, 255, 255, 0.17) !important;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.22),
-    inset 0 -1px 0 rgba(0, 0, 0, 0.25),
-    0 12px 32px rgba(0, 0, 0, 0.36) !important;
+    inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.20),
+    0 10px 28px rgba(0, 0, 0, 0.28) !important;
 }
 
-/* 6B. Водное стекло / Liquid Glass Пузырик (liquid) — по референсам 43674, 43675, 43678 */
+/* 6B. Водное стекло / Liquid Glass v8.5.1 — статический объёмный блик без слежения за курсором */
 html[data-ui-surface="liquid"] .guilloche-panel,
 html[data-ui-surface="liquid"] .guilloche-gold:not(#citizenMainCard) {
   position: relative;
+  contain: layout style;
   background:
-    radial-gradient(circle at var(--lg-x, 20%) var(--lg-y, 10%), rgba(255, 255, 255, 0.14) 0%, transparent 56%),
-    linear-gradient(160deg, rgb(var(--mb-card-rgb) / calc(var(--ui-card-opacity, 0.58) * 0.85)) 0%, rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.58) * 0.96)) 100%) !important;
-  backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.48) contrast(1.04) !important;
-  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.48) contrast(1.04) !important;
-  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+    linear-gradient(142deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.04) 36%, transparent 64%),
+    linear-gradient(160deg, rgb(var(--mb-card-rgb) / calc(var(--ui-card-opacity, 0.50) * 0.80)) 0%, rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.50) * 0.92)) 100%) !important;
+  backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.42) contrast(1.03) !important;
+  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.42) contrast(1.03) !important;
+  border: 1px solid rgba(255, 255, 255, 0.24) !important;
   box-shadow:
-    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.44),
-    inset 0 -1.5px 2px rgb(var(--mb-gold-rgb) / 0.26),
-    inset 0 0 22px rgb(var(--mb-emerald-rgb) / 0.18),
-    0 14px 36px rgba(0, 0, 0, 0.44),
-    0 0 1px 1px rgb(var(--mb-emerald-rgb) / 0.18) !important;
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.42),
+    inset 0 -1.5px 2px rgb(var(--mb-gold-rgb) / 0.24),
+    0 12px 30px rgba(0, 0, 0, 0.36) !important;
+}
+@media (hover: none), (pointer: coarse) {
+  html[data-ui-surface="liquid"] .guilloche-panel,
+  html[data-ui-surface="liquid"] .guilloche-gold:not(#citizenMainCard) {
+    backdrop-filter: blur(10px) saturate(1.25) !important;
+    -webkit-backdrop-filter: blur(10px) saturate(1.25) !important;
+  }
 }
 html[data-ui-surface="liquid"] .tap-btn,
 html[data-ui-surface="liquid"] .mb-seg-btn.is-active {
@@ -3302,4 +3308,374 @@ html[data-ui-header="edge"] #phoneShellWrapper > header {
   justify-content: center;
   cursor: pointer;
   margin-top: 2px;
+}
+
+/* === V8.5.0 COMPACT HONORS, IMPERIAL TRACK & PERFORMANCE === */
+.mb-honor-card {
+  padding: 0.65rem 0.75rem !important;
+  border-radius: 1rem !important;
+  min-height: 0 !important;
+}
+.mb-honor-card-icon {
+  width: 2.15rem !important;
+  height: 2.15rem !important;
+  font-size: 0.95rem !important;
+}
+@media (max-width: 640px) {
+  .mb-honor-card {
+    padding: 0.5rem 0.6rem !important;
+  }
+  .mb-honor-card-icon {
+    width: 1.85rem !important;
+    height: 1.85rem !important;
+    font-size: 0.82rem !important;
+  }
+}
+.mb-imperial-track {
+  display: flex;
+  gap: 0.6rem;
+  overflow-x: auto;
+  padding: 0.5rem 0.25rem 0.75rem;
+  scroll-snap-type: x proximity;
+  -webkit-overflow-scrolling: touch;
+}
+.mb-imperial-node {
+  flex: 0 0 108px;
+  scroll-snap-align: start;
+  border-radius: 1rem;
+  padding: 0.6rem 0.55rem;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  background: rgb(var(--mb-darkest-rgb) / 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 0.35rem;
+  transition: transform 0.15s ease, border-color 0.15s ease;
+}
+.mb-imperial-node.is-milestone {
+  flex-basis: 122px;
+  border-color: rgb(var(--mb-gold-rgb) / 0.55);
+  background: linear-gradient(160deg, rgb(var(--mb-card-rgb) / 0.9), rgb(var(--mb-darkest-rgb) / 0.95));
+}
+.mb-imperial-node.is-claimable {
+  border-color: rgb(var(--mb-gold-rgb));
+  box-shadow: 0 0 18px rgb(var(--mb-gold-rgb) / 0.32);
+}
+.mb-imperial-node.is-claimed {
+  border-color: rgba(16, 185, 129, 0.45);
+  opacity: 0.82;
+}
+.mb-polygon-ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 0.5rem;
+  content-visibility: auto;
+}
+
+/* ==========================================================================
+   BANK OF MIROBYTE v9.0.0 — ACHIEVEMENTS GRID & IMPERIAL THEMES REWORK
+   ========================================================================== */
+
+/* 1. ДОСТИЖЕНИЯ — ЧИСТАЯ РАВНОМЕРНАЯ СЕТКА БЕЗ НАЛОЖЕНИЙ */
+.mb-ach-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+  align-content: start;
+  width: 100%;
+  -webkit-overflow-scrolling: touch;
+}
+.mb-ach-grid.mb-ach-grid-polygon {
+  grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+  gap: 12px;
+}
+@media (max-width: 640px) {
+  .mb-ach-grid,
+  .mb-ach-grid.mb-ach-grid-polygon {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+}
+
+.mb-ach-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 176px;
+  padding: 14px 15px;
+  border-radius: 18px;
+  background: color-mix(in srgb, var(--mb-surface-card, #0a1f16) 92%, #000 8%);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+  overflow: hidden;
+  isolation: isolate;
+}
+.mb-ach-card.is-compact {
+  min-height: 156px;
+  padding: 12px 13px;
+}
+.mb-ach-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(230, 200, 117, 0.42);
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.36);
+}
+.mb-ach-card.is-unlocked {
+  border-color: rgba(230, 200, 117, 0.48);
+  background: linear-gradient(155deg,
+    color-mix(in srgb, var(--mb-surface-card, #0d2a1e) 94%, #e6c875 6%) 0%,
+    color-mix(in srgb, var(--mb-bg-darkest, #06150f) 96%, #000 4%) 100%);
+}
+.mb-ach-card.is-locked {
+  opacity: 0.78;
+  filter: saturate(0.72);
+  border-color: rgba(255, 255, 255, 0.08);
+}
+.mb-ach-card.is-locked:hover {
+  opacity: 0.94;
+}
+
+.mb-ach-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 11px;
+  min-width: 0;
+}
+.mb-ach-icon {
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+  flex-shrink: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: var(--mb-gold, #e6c875);
+  background: rgba(230, 200, 117, 0.12);
+  border: 1px solid rgba(230, 200, 117, 0.30);
+}
+.mb-ach-card.is-locked .mb-ach-icon {
+  color: rgba(255, 255, 255, 0.55);
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 255, 255, 0.12);
+}
+.mb-ach-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+.mb-ach-pills {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 4px;
+}
+.mb-ach-status {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.3;
+}
+.mb-ach-status.is-done {
+  background: rgba(16, 185, 129, 0.18);
+  color: #6ee7b7;
+  border: 1px solid rgba(52, 211, 153, 0.42);
+}
+.mb-ach-status.is-lock {
+  background: rgba(255, 255, 255, 0.06);
+  color: rgba(255, 255, 255, 0.62);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+.mb-ach-title {
+  margin: 0;
+  font-family: 'Cinzel', 'Playfair Display', serif;
+  font-weight: 800;
+  font-size: 13px;
+  line-height: 1.3;
+  color: #ffffff;
+  word-break: break-word;
+}
+.mb-ach-pin-btn {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  border-radius: 9px;
+  font-size: 9px;
+  font-weight: 700;
+  text-transform: uppercase;
+  background: rgba(0, 0, 0, 0.45);
+  border: 1px solid rgba(230, 200, 117, 0.4);
+  color: #e6c875;
+  white-space: nowrap;
+}
+.mb-ach-pin-btn.is-pinned {
+  background: #e6c875;
+  color: #06140d;
+}
+
+.mb-ach-body {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+}
+.mb-ach-desc {
+  margin: 0;
+  font-size: 11.5px;
+  line-height: 1.45;
+  color: rgba(236, 253, 245, 0.88);
+}
+.mb-ach-cond {
+  font-size: 10.5px;
+  line-height: 1.35;
+  color: rgba(167, 243, 208, 0.78);
+}
+
+.mb-ach-footer {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding-top: 8px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mb-ach-meta-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-size: 10px;
+}
+.mb-ach-reward {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(230, 200, 117, 0.14);
+  border: 1px solid rgba(230, 200, 117, 0.34);
+  color: #f3d98b;
+  font-weight: 700;
+}
+.mb-ach-pct {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-weight: 800;
+  color: #e6c875;
+}
+.mb-ach-progress-track {
+  height: 6px;
+  width: 100%;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(255, 255, 255, 0.10);
+  overflow: hidden;
+}
+.mb-ach-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, #10b981 0%, #e6c875 100%);
+  transition: width 0.3s ease;
+}
+.mb-ach-subline {
+  font-size: 9.5px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  color: rgba(209, 250, 229, 0.72);
+}
+
+/* 2. VELVET MATTE (ПО УМОЛЧАНИЮ В v9.0.0) — ОБЪЁМНЫЙ ГРАДИЕНТ + ПЛОТНЫЙ МАТ */
+html[data-ui-surface="matte"] body {
+  background-image:
+    radial-gradient(ellipse 85% 55% at 14% 8%, color-mix(in srgb, var(--mb-accent, #10b981) 18%, transparent), transparent 62%),
+    radial-gradient(ellipse 75% 50% at 88% 18%, color-mix(in srgb, var(--mb-gold, #e6c875) 14%, transparent), transparent 58%),
+    radial-gradient(ellipse 90% 60% at 50% 100%, color-mix(in srgb, var(--mb-surface-card, #0a2017) 35%, transparent), transparent 70%);
+  background-attachment: fixed;
+}
+html[data-ui-surface="matte"] header,
+html[data-ui-surface="matte"] #topMainHeader {
+  background: linear-gradient(180deg,
+    color-mix(in srgb, var(--mb-surface-card, #0d241b) 97%, #ffffff 3%) 0%,
+    color-mix(in srgb, var(--mb-bg-darkest, #06140e) 98%, #000000 2%) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border-radius: 0 0 22px 22px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.10) !important;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
+}
+html[data-ui-surface="matte"] .bg-bank-surface,
+html[data-ui-surface="matte"] .bg-bank-card,
+html[data-ui-surface="matte"] .guilloche-panel {
+  background: linear-gradient(160deg,
+    color-mix(in srgb, var(--mb-surface-card, #0e261c) 96%, #ffffff 4%) 0%,
+    color-mix(in srgb, var(--mb-bg-darkest, #071710) 98%, #000000 2%) 100%) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.11) !important;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.38), inset 0 1px 0 rgba(255, 255, 255, 0.07) !important;
+}
+
+/* 3. AMOLED PURE BLACK (void) & GUTS / BERSERK (imperial_obsidian) — ЧИСТЫЙ ЧЁРНО-БЕЛЫЙ КОНТРАСТ */
+html[data-ui-surface="void"] body,
+html[data-site-theme="imperial_obsidian"] body {
+  background-color: #000000 !important;
+  background-image:
+    radial-gradient(ellipse 80% 45% at 50% 0%, rgba(255, 255, 255, 0.06), transparent 62%) !important;
+  color: #f4f4f5 !important;
+}
+html[data-ui-surface="void"] .bg-bank-surface,
+html[data-ui-surface="void"] .bg-bank-card,
+html[data-ui-surface="void"] .guilloche-panel,
+html[data-site-theme="imperial_obsidian"] .bg-bank-surface,
+html[data-site-theme="imperial_obsidian"] .bg-bank-card,
+html[data-site-theme="imperial_obsidian"] .guilloche-panel {
+  background: #0a0a0c !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.85), inset 0 1px 0 rgba(255, 255, 255, 0.12) !important;
+}
+html[data-ui-surface="void"] .bg-bank-darkest,
+html[data-site-theme="imperial_obsidian"] .bg-bank-darkest {
+  background: #040405 !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+html[data-ui-surface="void"] .mb-ach-card,
+html[data-site-theme="imperial_obsidian"] .mb-ach-card {
+  background: #0b0b0d !important;
+  border: 1px solid rgba(255, 255, 255, 0.22) !important;
+}
+html[data-ui-surface="void"] .mb-ach-card.is-unlocked,
+html[data-site-theme="imperial_obsidian"] .mb-ach-card.is-unlocked {
+  border-color: rgba(255, 255, 255, 0.58) !important;
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18), 0 10px 24px rgba(0, 0, 0, 0.85) !important;
+}
+html[data-ui-surface="void"] .mb-ach-icon,
+html[data-site-theme="imperial_obsidian"] .mb-ach-icon {
+  color: #ffffff !important;
+  background: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.28) !important;
+}
+html[data-ui-surface="void"] .mb-ach-progress-fill,
+html[data-site-theme="imperial_obsidian"] .mb-ach-progress-fill {
+  background: linear-gradient(90deg, #a1a1aa 0%, #ffffff 100%) !important;
+}
+html[data-site-theme="imperial_obsidian"] .text-bank-gold,
+html[data-site-theme="imperial_obsidian"] .gold-gradient-text {
+  color: #ffffff !important;
+  background: none !important;
+  -webkit-text-fill-color: #ffffff !important;
+}
+html[data-site-theme="imperial_obsidian"] .text-emerald-300,
+html[data-site-theme="imperial_obsidian"] .text-emerald-400,
+html[data-site-theme="imperial_obsidian"] .text-emerald-200 {
+  color: #e4e4e7 !important;
+}
+html[data-site-theme="imperial_obsidian"] .mb-seg-btn.is-active,
+html[data-ui-surface="void"] .mb-seg-btn.is-active {
+  background: #ffffff !important;
+  color: #000000 !important;
+  border-color: #ffffff !important;
 }

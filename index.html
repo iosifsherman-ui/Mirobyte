@@ -38,31 +38,31 @@
   <link rel="preconnect" href="https://mirobyte-bank-default-rtdb.firebaseio.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="preload" href="./css/theme.css?v=8.4.0" as="style">
-  <link rel="stylesheet" href="./css/theme.css?v=8.4.0">
-  <link rel="modulepreload" href="./js/core.js?v=8.4.0">
+  <link rel="preload" href="./css/theme.css?v=9.1.2" as="style">
+  <link rel="stylesheet" href="./css/theme.css?v=9.1.2">
+  <link rel="modulepreload" href="./js/core.js?v=9.1.2">
 
   <!-- Централизованное версионирование ES-модулей (BANK OF MIROBYTE v7.5.0) -->
   <script type="importmap">
   {
     "imports": {
-      "./js/core.js": "./js/core.js?v=8.4.0",
-      "./js/ui.js": "./js/ui.js?v=8.4.0",
-      "./js/enhancements.js": "./js/enhancements.js?v=8.4.0",
-      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=8.4.0",
-      "./js/honors.js": "./js/honors.js?v=8.4.0",
-      "./js/notifications.js": "./js/notifications.js?v=8.4.0",
-      "./js/profile.js": "./js/profile.js?v=8.4.0",
-      "./js/themes.js": "./js/themes.js?v=8.4.0",
-      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=8.4.0",
-      "./js/math.js": "./js/math.js?v=8.4.0",
-      "./js/math.js?v=20261215r4": "./js/math.js?v=8.4.0",
-      "./js/security-config.js": "./js/security-config.js?v=8.4.0",
-      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=8.4.0",
-      "./js/accounts-security.js": "./js/accounts-security.js?v=8.4.0",
-      "./js/pets-catalog.js": "./js/pets-catalog.js?v=8.4.0",
-      "./js/pets-profanity.js": "./js/pets-profanity.js?v=8.4.0",
-      "./js/pets-admin.js": "./js/pets-admin.js?v=8.4.0"
+      "./js/core.js": "./js/core.js?v=9.1.2",
+      "./js/ui.js": "./js/ui.js?v=9.1.2",
+      "./js/enhancements.js": "./js/enhancements.js?v=9.1.2",
+      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=9.1.2",
+      "./js/honors.js": "./js/honors.js?v=9.1.2",
+      "./js/notifications.js": "./js/notifications.js?v=9.1.2",
+      "./js/profile.js": "./js/profile.js?v=9.1.2",
+      "./js/themes.js": "./js/themes.js?v=9.1.2",
+      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=9.1.2",
+      "./js/math.js": "./js/math.js?v=9.1.2",
+      "./js/math.js?v=20261215r4": "./js/math.js?v=9.1.2",
+      "./js/security-config.js": "./js/security-config.js?v=9.1.2",
+      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=9.1.2",
+      "./js/accounts-security.js": "./js/accounts-security.js?v=9.1.2",
+      "./js/pets-catalog.js": "./js/pets-catalog.js?v=9.1.2",
+      "./js/pets-profanity.js": "./js/pets-profanity.js?v=9.1.2",
+      "./js/pets-admin.js": "./js/pets-admin.js?v=9.1.2"
     }
   }
   </script>
@@ -190,6 +190,20 @@
       100% { transform: translateX(260%); }
     }
   </style>
+
+  <script>
+    (function () {
+      if (window.location.protocol === 'file:') {
+        window.addEventListener('DOMContentLoaded', function () {
+          var bar = document.createElement('div');
+          bar.id = 'mbFileProtocolBanner';
+          bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fef2f2;padding:10px 16px;font-family:system-ui,sans-serif;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #f87171;box-shadow:0 4px 20px rgba(0,0,0,0.45);';
+          bar.innerHTML = '<span><b>Открыто через file://</b> — браузер блокирует ES-модули при прямом открытии файла, поэтому кнопки не активны. Запустите проект через <b>VS Code Live Server</b> (HTTP) — см. <code>LOCAL_TESTING.md</code>.</span><button type="button" onclick="this.parentNode.remove()" style="background:#991b1b;color:#fff;border:1px solid #fca5a5;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">OK</button>';
+          document.body.prepend(bar);
+        });
+      }
+    })();
+  </script>
 </head>
 <body class="text-emerald-100 selection:bg-emerald-800 selection:text-white antialiased overflow-x-hidden">
   <!-- Мгновенная брендированная оболочка загрузки (убирает вспышку пустого index.html) -->
@@ -281,7 +295,7 @@
           <div class="truncate">
             <div class="flex items-center gap-1 sm:gap-2">
               <span id="mobileHeaderBrandTitle" class="font-royal text-xs sm:text-lg font-black tracking-wider gold-gradient-text truncate">BANK OF MIROBYTE</span>
-              <span id="currentSlashRouteBadge" class="px-1.5 py-0.5 rounded-md bg-bank-surface border border-bank-gold/40 text-[8px] sm:text-[10px] font-mono font-bold text-bank-gold">/</span>
+              <span id="currentSlashRouteBadge" class="hidden" aria-hidden="true">/</span>
             </div>
             <div class="text-[8px] sm:text-[10px] text-emerald-400/80 uppercase tracking-widest font-semibold flex items-center gap-1">
               <span id="cloudSyncIndicator" class="w-1.5 h-1.5 sm:w-2 sm:h-2 rounded-full bg-emerald-400 animate-pulse flex-shrink-0"></span>
@@ -381,6 +395,14 @@
             </div>
             <p class="text-[9px] text-emerald-500/60 mt-0.5">Регистр букв не имеет значения (iosif = Iosif)</p>
           </div>
+          <div id="authEmailGroup" class="hidden">
+            <label class="block text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mb-1">Электронная почта <span class="text-rose-400">*</span></label>
+            <div class="relative">
+              <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-emerald-500/60 text-xs"><i class="fa-solid fa-envelope"></i></span>
+              <input type="email" id="inputEmail" placeholder="name@mail.ru" autocomplete="email" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2 pl-9 pr-3 text-emerald-100 placeholder-emerald-800 text-xs sm:text-sm focus:outline-none transition-all">
+            </div>
+            <p class="text-[9px] text-emerald-500/60 mt-0.5">Хранится приватно и не отображается в публичном профиле</p>
+          </div>
           <div>
             <label class="block text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mb-1">Пароль доступа</label>
             <div class="relative">
@@ -461,7 +483,7 @@
             <button onclick="navigateTab('mail')" id="slashBtn-mail" title="Телеграф (Чаты)" data-tooltip="Телеграф" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-paper-plane"></i><span class="mb-desk-nav-label">Телеграф</span>
             </button>
-            <a href="./pets/index.html?v=8.4.0" id="slashBtn-pets" title="Питомцы и Стикерпаки" data-tooltip="Питомцы" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-200 border border-emerald-400/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
+            <a href="./pets/#kennel" id="slashBtn-pets" title="Питомцы и Стикерпаки" data-tooltip="Питомцы" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-emerald-200 border border-emerald-400/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
               <i class="fa-solid fa-paw text-bank-gold"></i><span class="mb-desk-nav-label">Питомцы</span>
             </a>
             <button onclick="navigateRoute('/club')" id="slashBtn-club" title="Кибер-Полигон" data-tooltip="Полигон" class="mb-desk-icon-btn tap-btn px-3 sm:px-3.5 py-2 rounded-xl text-[11px] sm:text-xs font-royal font-bold uppercase tracking-wider bg-bank-surface text-purple-300 border border-purple-500/40 hover:bg-bank-card transition-all flex items-center justify-center gap-1.5 whitespace-nowrap">
@@ -471,9 +493,7 @@
               <i class="fa-solid fa-crown"></i><span class="mb-desk-nav-label">Админ+</span>
             </button>
           </div>
-          <div class="text-[10px] font-mono text-emerald-400/80 hidden xl:flex items-center gap-2 pr-2 flex-shrink-0">
-            <span id="activeRoutePathText" class="text-bank-gold font-bold">mirobyte.bank/</span>
-          </div>
+          <span id="activeRoutePathText" class="hidden" aria-hidden="true"></span>
         </div>
 
         <!-- ========================================================================= -->
@@ -510,7 +530,30 @@
 
           <!-- TAB 1: DASHBOARD -->
           <section id="tabContent-dashboard" class="space-y-2.5 sm:space-y-5">
-          <a data-home-widget="petsBanner" href="./pets/index.html?v=8.4.0" class="block rounded-2xl bg-gradient-to-r from-[#07261a] via-[#0c3525] to-[#1a1330] p-3.5 sm:p-4 transition-all shadow-lg group">
+          <div id="emailReminderBanner" class="hidden rounded-2xl bg-bank-surface/95 border border-bank-gold/45 p-3.5 sm:p-4 shadow-lg">
+            <div class="flex items-start justify-between gap-3">
+              <div class="flex items-start gap-2.5 min-w-0">
+                <div class="w-9 h-9 rounded-xl bg-bank-gold/15 border border-bank-gold/40 flex items-center justify-center text-bank-gold shrink-0 mt-0.5">
+                  <i class="fa-solid fa-envelope-shield"></i>
+                </div>
+                <div class="min-w-0">
+                  <div class="font-royal font-bold text-xs sm:text-sm text-bank-gold">Добавьте электронную почту для дополнительной безопасности аккаунта</div>
+                  <p class="text-[11px] text-emerald-200/80 mt-0.5">Почта хранится приватно и не отображается в публичном профиле.</p>
+                </div>
+              </div>
+              <button type="button" onclick="closeEmailReminderSession()" aria-label="Закрыть" title="Закрыть на эту сессию" class="tap-btn w-7 h-7 rounded-lg bg-bank-darkest/80 hover:bg-bank-card text-emerald-300/80 hover:text-white flex items-center justify-center shrink-0 text-xs">
+                <i class="fa-solid fa-xmark"></i>
+              </button>
+            </div>
+            <form onsubmit="submitEmailReminder(event)" class="mt-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+              <input type="email" id="emailReminderInput" required placeholder="Введите вашу электронную почту..." autocomplete="email" class="tap-btn flex-1 bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2 px-3 text-emerald-100 placeholder-emerald-700 text-xs focus:outline-none">
+              <div class="flex items-center gap-2">
+                <button type="submit" class="tap-btn px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-emerald-950 font-royal font-black text-[11px] uppercase whitespace-nowrap">Добавить</button>
+                <button type="button" onclick="dismissEmailReminderForever()" class="tap-btn px-3 py-2 rounded-xl bg-bank-darkest/90 hover:bg-bank-card border border-bank-border text-emerald-300/80 text-[11px] font-semibold whitespace-nowrap">Не напоминать больше</button>
+              </div>
+            </form>
+          </div>
+          <a data-home-widget="petsBanner" href="./pets/#kennel" class="block rounded-2xl bg-gradient-to-r from-[#07261a] via-[#0c3525] to-[#1a1330] p-3.5 sm:p-4 transition-all shadow-lg group">
             <div class="flex items-center justify-between gap-3">
               <div class="flex items-center gap-3 min-w-0">
                 <div class="w-11 h-11 rounded-2xl bg-black/60 border border-bank-gold/40 flex items-center justify-center shrink-0 overflow-hidden">
@@ -519,7 +562,7 @@
                 <div class="min-w-0">
                   <div class="font-royal font-black text-xs sm:text-sm text-bank-gold flex items-center gap-1.5">
                     <span>Питомцы и Стикерпаки</span>
-                    <span class="px-1.5 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 text-[9px] font-mono">V8.4 LIVE</span>
+                    
                   </div>
                   <p class="text-[11px] text-emerald-200/80 truncate">20 питомцев • 4 фольгированных пака • крафт 2→1 • P2P-рынок</p>
                 </div>
@@ -637,7 +680,9 @@
                         <input type="text" id="transferComment" placeholder="За товар или подарок..." class="tap-btn w-full bg-bank-darkest border border-bank-border rounded-xl py-1.5 px-3 text-emerald-100 text-xs focus:outline-none">
                       </div>
                     </div>
-
+                    <div id="dashboardPetBonusBadge" class="px-2.5 py-1 rounded-xl bg-bank-darkest/60 border border-amber-500/20 text-[10px] text-amber-200/90">
+                      <i class="fa-solid fa-paw text-amber-300 mr-1"></i>Бонус питомцев к доходу активен
+                    </div>
                     <div class="pt-1 border-t border-bank-border/70">
                       <label class="text-[10px] text-emerald-300 font-semibold cursor-pointer flex items-center gap-1.5" for="proxyTransferCheck">
                         <input type="checkbox" id="proxyTransferCheck" onchange="toggleProxySection()" class="mb-switch">
@@ -1466,13 +1511,17 @@
               <div class="flex items-center justify-between border-b border-bank-border pb-2 gap-2">
                 <div>
                   <h3 class="font-royal text-xs sm:text-base font-bold text-bank-gold flex items-center gap-1.5">
-                    <i class="fa-solid fa-award text-emerald-400"></i> Ежедневные Императорские Поручения
+                    <i class="fa-solid fa-crown text-amber-300"></i> Императорские поручения
                   </h3>
-                  <p class="text-[10px] text-emerald-400/75 hidden sm:block">Выполняйте задания дня, копите серию и получайте до x2 награды в Байти и Престиже</p>
+                  <p class="text-[10px] text-emerald-400/75 hidden sm:block">Единые поручения дня (~12% от вашего дохода за 24ч и баланса) + бесконечная серия подарков</p>
                 </div>
-                <span id="dailyQuestStreakBadge" class="text-[9px] sm:text-[10px] font-mono px-2.5 py-1 rounded-full bg-bank-darkest border border-bank-gold/50 text-bank-gold whitespace-nowrap">🔥 Серия: 0 дн. (x1.0)</span>
+                <div class="flex items-center gap-1.5 flex-wrap justify-end">
+                  <span id="dailyQuestStreakBadge" class="text-[9px] sm:text-[10px] font-mono px-2.5 py-1 rounded-full bg-bank-darkest border border-bank-gold/50 text-bank-gold whitespace-nowrap">🔥 Серия: День 1 (x1.00)</span>
+                  <button type="button" onclick="openImperialQuestsModal()" class="tap-btn text-[9px] sm:text-[10px] font-royal font-black uppercase px-2.5 py-1 rounded-full bg-gradient-to-r from-bank-gold to-yellow-600 text-black shadow-md whitespace-nowrap">👑 Бесконечный трек</button>
+                </div>
               </div>
-              <div id="dailyQuestsContainer" class="grid grid-cols-1 sm:grid-cols-3 gap-2.5"></div>
+              <div id="dailyQuestPoolInfoBadge" class="text-[10px] font-mono text-emerald-300/85 bg-bank-darkest/70 border border-emerald-500/25 rounded-xl px-3 py-1.5">База (24ч / баланс): 0 ฿ • Пул 5 поручений (~12%): 0 ฿</div>
+              <div id="dailyQuestsContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
             </div>
 
             <!-- Налоговая Декларация (72ч) и Долговая Расписка -->
@@ -1759,6 +1808,14 @@
                   </button>
                 </div>
               </div>
+            </div>
+
+            <div class="bg-bank-surface/90 border border-bank-border rounded-3xl p-3 sm:p-4 guilloche-panel space-y-2">
+              <div class="flex items-center justify-between">
+                <h4 class="font-royal text-xs font-bold text-bank-gold flex items-center gap-1.5"><i class="fa-solid fa-medal text-emerald-400"></i> Достижения Кибер-Полигона</h4>
+                <button type="button" onclick="openHonorsCatalogModal()" class="text-[10px] text-emerald-400 hover:text-bank-gold font-bold">Все титулы →</button>
+              </div>
+              <div id="polygonAchievementsContainer" class="mb-polygon-ach-grid"></div>
             </div>
 
             <div id="casinoGameView-mining" class="hidden bg-bank-surface/95 border-2 border-amber-500/50 rounded-3xl p-3.5 sm:p-7 guilloche-gold space-y-3.5">
@@ -2907,6 +2964,25 @@
                 <button type="submit" class="tap-btn w-full py-2 bg-gradient-to-r from-emerald-500 to-emerald-700 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase">Сохранить</button>
               </form>
 
+              <form onsubmit="saveAdminEconomyConfigV85(event)" class="bg-bank-surface border border-bank-gold/40 rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2.5 lg:col-span-2">
+                <div class="flex items-center justify-between border-b border-bank-border pb-1.5">
+                  <h3 class="font-royal text-xs sm:text-sm font-bold text-bank-gold"><i class="fa-solid fa-sliders mr-1.5"></i>Экономика v9.1.2 (Биржа, Переводы, Поручения)</h3>
+                  <span class="text-[9px] font-mono text-emerald-400">Серверная синхронизация</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-[10px]">
+                  <div><label class="block text-emerald-400 mb-0.5">Мин. пол акций (x)</label><input id="admExMinFloor" type="number" step="0.05" min="0.2" max="0.95" value="0.55" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <div><label class="block text-emerald-400 mb-0.5">Комиссия биржи (%)</label><input id="admExFeeRate" type="number" step="0.1" min="0" max="10" value="1.5" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <div><label class="block text-emerald-400 mb-0.5">Налог прибыли (%)</label><input id="admExProfitTax" type="number" step="0.5" min="0" max="50" value="13" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <div><label class="block text-emerald-400 mb-0.5">Глубина AMM</label><input id="admExBaseDepth" type="number" step="10" min="20" max="50000" value="220" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <div><label class="block text-emerald-400 mb-0.5">Нелинейн. степ.</label><input id="admExSlippageExp" type="number" step="0.05" min="1" max="2.5" value="1.35" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <div><label class="block text-emerald-400 mb-0.5">Плавный возврат (%)</label><input id="admExReversion" type="number" step="0.5" min="0.5" max="15" value="3.5" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <div><label class="block text-bank-gold mb-0.5">Поруч. % дохода</label><input id="admIqPct" type="number" step="0.5" min="0.5" max="30" value="5" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <div><label class="block text-bank-gold mb-0.5">Поруч. макс (0 = без лимита)</label><input id="admIqMax" type="number" step="10000" min="0" value="0" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                  <input id="admIqMin" type="hidden" value="1500">
+                </div>
+                <button type="submit" class="tap-btn w-full py-2 bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black rounded-xl text-xs uppercase">Сохранить параметры v9.1.2</button>
+              </form>
+
               <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel space-y-2.5 flex flex-col justify-between">
                 <div>
                   <div class="flex items-center justify-between gap-1 mb-2">
@@ -3108,7 +3184,19 @@
                 <label class="block text-[10px] uppercase font-bold text-emerald-300/80 mb-1">Множитель воскреш.</label>
                 <input type="number" id="admPetsReviveMult" value="5" min="1" max="20" class="w-full bg-bank-darkest border border-bank-border rounded-xl px-3 py-2 font-mono text-white">
               </div>
-            </div>
+            
+                  <div class="col-span-full grid grid-cols-2 sm:grid-cols-4 gap-2 pt-2 border-t border-bank-border/60 text-[10px]">
+                    <div><label class="block text-amber-300 mb-0.5">Бонус Легенд. (%)</label><input id="admPetsBonusLeg" type="number" step="0.1" min="0" max="20" value="1.5" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <div><label class="block text-rose-300 mb-0.5">Бонус Секрет. (%)</label><input id="admPetsBonusSec" type="number" step="0.1" min="0" max="50" value="5.0" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <div><label class="block text-indigo-300 mb-0.5">Возврат в карту (x)</label><input id="admPetsReturnMult" type="number" step="0.5" min="1.5" max="10" value="3.5" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <div><label class="block text-emerald-300 mb-0.5">Эпик-пак: Эпик %</label><input id="admOddsEpicPackEpic" type="number" step="0.5" min="1" max="60" value="13" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <div><label class="block text-emerald-300 mb-0.5">Автокорм 7д (฿)</label><input id="admPetsAutoTempPrice" type="number" step="1000000" value="100000000" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <div><label class="block text-emerald-300 mb-0.5">Автокорм навсегда</label><input id="admPetsAutoPermPrice" type="number" step="10000000" value="1000000000" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <div><label class="block text-emerald-300 mb-0.5">Эпик-пак: Лег. %</label><input id="admOddsEpicPackLeg" type="number" step="0.1" min="0.1" max="20" value="1.4" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <div><label class="block text-emerald-300 mb-0.5">Эпик-пак: Секр. %</label><input id="admOddsEpicPackSec" type="number" step="0.05" min="0.01" max="5" value="0.1" class="w-full bg-bank-darkest border border-bank-border rounded-lg px-2 py-1 text-white"></div>
+                    <input id="admPetsAutoTempHours" type="hidden" value="168">
+                    <input id="admPetsAutoTempFeeds" type="hidden" value="50">
+                  </div></div>
 
             <!-- Цены 4 базовых паков + живой расчёт маржи -->
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 text-xs">
@@ -3395,6 +3483,9 @@
             </div>
             <div id="settingsSecurityAccountInfo" class="space-y-3"></div>
 
+            <!-- Электронная почта аккаунта (v9.1.2) -->
+            <div id="accountEmailSecuritySection" class="p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border space-y-2.5 max-w-2xl"></div>
+
             <!-- Смена пароля с проверкой текущего пароля -->
             <div class="p-4 rounded-2xl bg-bank-darkest/90 border border-bank-border space-y-2.5 max-w-2xl">
               <div class="flex items-center justify-between">
@@ -3491,7 +3582,7 @@
               <div class="flex items-center gap-2 text-xs font-royal font-bold text-bank-gold">
                 <i class="fa-solid fa-paw"></i> <span>Витрина питомцев</span>
               </div>
-              <a href="./pets/index.html?v=8.4.0" class="tap-btn px-3 py-1 rounded-xl bg-bank-darkest border border-bank-gold/40 hover:bg-bank-card text-emerald-200 text-[11px] font-bold">
+              <a href="./pets/#kennel" class="tap-btn px-3 py-1 rounded-xl bg-bank-darkest border border-bank-gold/40 hover:bg-bank-card text-emerald-200 text-[11px] font-bold">
                 Открыть питомник →
               </a>
             </div>
@@ -4481,6 +4572,35 @@
         </button>
       </div>
       <div id="profileHeaderPreviewBody"></div>
+    </div>
+  </div>
+
+  <!-- V9.1.2: ЕДИНАЯ МОДАЛКА «ИМПЕРАТОРСКИЕ ПОРУЧЕНИЯ» (БЕСКОНЕЧНЫЙ ТРЕК + 5 ПОРУЧЕНИЙ ДНЯ) -->
+  <div id="imperialQuestsModal" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-2.5 sm:p-4" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto custom-scrollbar bg-bank-surface border-2 border-bank-gold/50 rounded-3xl p-4 sm:p-6 guilloche-panel space-y-4 shadow-2xl">
+      <div class="flex items-start justify-between gap-2 border-b border-bank-border pb-3">
+        <div>
+          <h3 class="font-royal text-base sm:text-lg font-black text-bank-gold flex items-center gap-2">
+            <i class="fa-solid fa-crown text-amber-300"></i> Императорские поручения
+          </h3>
+          <p class="text-[11px] text-emerald-300/80">Бесконечная серия подарков и 5 поручений дня — награды рассчитываются по вашему доходу за 24ч и балансу</p>
+        </div>
+        <button type="button" onclick="document.getElementById('imperialQuestsModal').classList.add('hidden')" class="tap-btn w-8 h-8 rounded-xl bg-bank-darkest border border-bank-border text-emerald-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 text-[10px] font-mono">
+        <span id="imperialModalStreakBadge" class="px-2.5 py-1 rounded-full bg-bank-darkest border border-bank-gold/50 text-bank-gold">🔥 Бесконечная серия: День 1</span>
+        <span id="imperialModalRealIncomeBadge" class="px-2.5 py-1 rounded-full bg-bank-darkest border border-emerald-500/30 text-emerald-300">База (24ч / баланс): 0 ฿</span>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-royal font-bold text-white uppercase tracking-wider">Бесконечный трек подарков</div>
+        <div id="imperialRewardTrackList" class="mb-imperial-track custom-scrollbar"></div>
+      </div>
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-royal font-bold text-white uppercase tracking-wider">Поручения дня (5 шт.)</div>
+        <div id="imperialModalQuestsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
     </div>
   </div>
 </body>

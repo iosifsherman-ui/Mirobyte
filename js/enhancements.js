@@ -973,7 +973,7 @@ export function updateDecorationEditorLivePreview() {
   const u = getActiveUser();
   const sampleFrameStyle = buildFrameInlineStyle(Core?.appData?.settings?.frameStyles?.[u?.avatarFrame || 'default'] || DEFAULT_FRAME_STYLE_CONFIG);
   const userAvatarHtml = u?.avatarUrl
-    ? `<img src="${escapeHtml(u.avatarUrl)}" class="w-full h-full object-cover">`
+    ? `<img src="${escapeHtml(u.avatarUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
     : `<i class="fa-solid fa-user-astronaut text-2xl text-bank-gold"></i>`;
 
   const avatarRealWidget = `
@@ -1389,7 +1389,7 @@ export function renderAdminOverviewDashboard() {
 // -------------------------------------------------------------------------
 let currentSettingsTab = 'profile';
 let currentProfileSubTab = 'editor';
-let activeDeviceEditorMode = 'desktop';
+let activeDeviceEditorMode = null;
 
 export function switchProfileSettingsSubTab(subKey) {
   const validSub = ['editor', 'headers', 'collection'];
@@ -1511,27 +1511,35 @@ export function renderSettingsPage() {
   if (cOldRus) cOldRus.checked = !!Core.userPrefs.autoOldRus;
   if (cXY) cXY.checked = Core.userPrefs.showXYGrid !== false;
 
-  // 3. Темы сайта + Интерфейс и устройство (ПК / Телефон)
-  if (typeof window !== 'undefined' && typeof window.renderSiteThemeSelector === 'function') {
-    window.renderSiteThemeSelector('siteThemeSelectorRoot');
+  // 2. Темы сайта + Интерфейс и устройство (ПК / Телефон)
+  try {
+    if (typeof window !== 'undefined' && typeof window.renderSiteThemeSelector === 'function') {
+      window.renderSiteThemeSelector('siteThemeSelectorRoot');
+    }
+    renderSettingsDeviceTab(dp);
+  } catch (err) {
+    console.error('[Settings] Ошибка рендера раздела «Интерфейс и темы»:', err);
   }
-  renderSettingsDeviceTab(dp);
 
-  // 6. Безопасность
-  const secInfo = document.getElementById('settingsSecurityAccountInfo');
-  if (secInfo) {
-    const roleText = u.isOwner ? 'Владелец Банка' : (u.isSuperAdmin ? 'Главный Админ' : (u.isAdmin ? 'Казначей' : 'Гражданин'));
-    secInfo.innerHTML = `
-      <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
-        <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Логин</span><b class="text-white">@${escapeHtml(u.username)}</b></div>
-        <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Статус</span><b class="text-bank-gold">${escapeHtml(roleText)}</b></div>
-        <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Регистрация</span><b class="text-emerald-200">${escapeHtml(u.registeredAt || 'Основатель')}</b></div>
-        <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Хеширование</span><b class="text-emerald-400 font-mono">PBKDF2-SHA256</b></div>
-      </div>
-    `;
-  }
-  if (typeof window !== 'undefined' && typeof window.renderSecurityExtendedPanels === 'function') {
-    window.renderSecurityExtendedPanels();
+  // 3. Безопасность
+  try {
+    const secInfo = document.getElementById('settingsSecurityAccountInfo');
+    if (secInfo) {
+      const roleText = u.isOwner ? 'Владелец Банка' : (u.isSuperAdmin ? 'Главный Админ' : (u.isAdmin ? 'Казначей' : 'Гражданин'));
+      secInfo.innerHTML = `
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs">
+          <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Логин</span><b class="text-white">@${escapeHtml(u.username)}</b></div>
+          <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Статус</span><b class="text-bank-gold">${escapeHtml(roleText)}</b></div>
+          <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Регистрация</span><b class="text-emerald-200">${escapeHtml(u.registeredAt || 'Основатель')}</b></div>
+          <div class="p-2.5 rounded-xl bg-bank-surface border border-bank-border"><span class="text-[9px] text-emerald-400 uppercase block">Хеширование</span><b class="text-emerald-400 font-mono">PBKDF2-SHA256</b></div>
+        </div>
+      `;
+    }
+    if (typeof window !== 'undefined' && typeof window.renderSecurityExtendedPanels === 'function') {
+      window.renderSecurityExtendedPanels();
+    }
+  } catch (err) {
+    console.error('[Settings] Ошибка рендера раздела «Безопасность»:', err);
   }
 }
 
@@ -1908,7 +1916,7 @@ function renderPersonalizationLivePreviewHtml(u, activeBucket, isMobPreview) {
   const eq = getEquippedDecorationsResolved(u);
   const frameStyle = buildFrameInlineStyle(Core?.appData?.settings?.frameStyles?.[u?.avatarFrame || 'default'] || DEFAULT_FRAME_STYLE_CONFIG);
   const avatarHtml = u?.avatarUrl
-    ? `<img src="${escapeHtml(u.avatarUrl)}" class="w-full h-full object-cover">`
+    ? `<img src="${escapeHtml(u.avatarUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
     : `<i class="fa-solid fa-user-astronaut text-lg text-bank-gold"></i>`;
   const badgeSnap = eq.avatar_badge?.snapshot;
   const crestSnap = (eq.avatar_crest || eq.avatar_frame)?.snapshot;
@@ -1956,12 +1964,18 @@ function renderSettingsDeviceTab(dp) {
   const box = document.getElementById('settingsDevicePrefsContainer');
   if (!box) return;
   const u = getActiveUser();
+  const detectedMode = isCurrentlyMobileLayout() ? 'mobile' : 'desktop';
+  if (activeDeviceEditorMode !== 'desktop' && activeDeviceEditorMode !== 'mobile') {
+    activeDeviceEditorMode = detectedMode;
+  }
   const isMob = activeDeviceEditorMode === 'mobile';
-  const curActiveDevice = isCurrentlyMobileLayout() ? '📱 Телефон / Phone Shell' : '🖥️ Компьютер (Desktop)';
-  const d = dp.desktop;
-  const m = dp.mobile;
-  const cur = isMob ? m : d;
+  const curActiveDevice = detectedMode === 'mobile' ? '📱 Телефон / Phone Shell' : '🖥️ Компьютер (Desktop)';
+  // Оптимизация v9.1.0: рендерим только активную ветку устройства (вторая подгружается лениво при переключении)
+  const d = dp.desktop || DEFAULT_DEVICE_PREFS.desktop;
+  const m = dp.mobile || DEFAULT_DEVICE_PREFS.mobile;
   const bucketKey = isMob ? 'mobile' : 'desktop';
+  const cur = isMob ? m : d;
+  box.textContent = '';
   const hw = cur.homeWidgets || DEFAULT_HOME_WIDGETS;
 
   const activeThemeKey = normalizeSiteThemeId(cur.accentTheme || getSavedDeviceTheme(bucketKey));
@@ -2033,7 +2047,7 @@ function renderSettingsDeviceTab(dp) {
             <span>🖤 Чистый Чёрный</span>
             ${cur.uiPreset === 'oled_void' ? '<span class="text-bank-gold text-[10px]">✓</span>' : ''}
           </div>
-          <div class="text-[9.5px] text-emerald-300/75 mt-1">Абсолютный OLED-чёрный без рамок и обводок — только текст.</div>
+          <div class="text-[9.5px] text-emerald-300/75 mt-1">Контрастный AMOLED-чёрный с чёткими контурами и белыми акцентами.</div>
         </button>
       </div>
     </div>
@@ -2414,9 +2428,9 @@ export function applyActiveDevicePrefsToDOM() {
   const body = document.body;
   if (!body || !rootEl) return;
 
-  // V8.4.0 Design System tokens on <html> (zero-lag atomic swap)
+  // V8.5.1 Design System tokens on <html> (zero-lag atomic swap)
   rootEl.classList.add('mb-theme-switching');
-  rootEl.dataset.uiSurface = active.uiSurface || 'glass';
+  rootEl.dataset.uiSurface = active.uiSurface || 'matte';
   rootEl.dataset.uiBg = active.uiBg || 'glow';
   rootEl.dataset.uiRadius = active.uiRadius || 'balanced';
   rootEl.dataset.uiDensity = active.uiDensity || 'standard';
@@ -2504,7 +2518,7 @@ export function updateFrameEditorLivePreview() {
   const styleStr = buildFrameInlineStyle(cfg);
   const u = getActiveUser();
   const avHtml = u?.avatarUrl
-    ? `<img src="${escapeHtml(u.avatarUrl)}" class="w-full h-full object-cover">`
+    ? `<img src="${escapeHtml(u.avatarUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
     : `<i class="fa-solid fa-user-astronaut text-2xl text-bank-gold"></i>`;
 
   box.innerHTML = `
@@ -2796,32 +2810,5 @@ export function filterLawsBySeverity(level) {
 }
 
 
-// === V8.4.0 LIGHTWEIGHT LIQUID GLASS SPECULAR ENGINE (DESKTOP POINTER ONLY, ZERO MOBILE LAG) ===
-(function initLiquidGlassSpecularEngine() {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const isFinePointer = window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches;
-  if (!isFinePointer) return;
-  let rafId = 0;
-  let lastTarget = null;
-  let px = 50, py = 50;
-  document.addEventListener('pointermove', (e) => {
-    const root = document.documentElement;
-    if (root.dataset.uiSurface !== 'liquid' || root.dataset.uiPerf === 'lite') return;
-    const card = e.target && e.target.closest ? e.target.closest('.guilloche-panel, .guilloche-gold') : null;
-    if (!card) return;
-    lastTarget = card;
-    const rect = card.getBoundingClientRect();
-    if (!rect.width || !rect.height) return;
-    px = Math.max(0, Math.min(100, ((e.clientX - rect.left) / rect.width) * 100));
-    py = Math.max(0, Math.min(100, ((e.clientY - rect.top) / rect.height) * 100));
-    if (!rafId) {
-      rafId = requestAnimationFrame(() => {
-        rafId = 0;
-        if (lastTarget) {
-          lastTarget.style.setProperty('--lg-x', px.toFixed(1) + '%');
-          lastTarget.style.setProperty('--lg-y', py.toFixed(1) + '%');
-        }
-      });
-    }
-  }, { passive: true });
-})();
+// === V8.5.1: Dynamic cursor-tracking Liquid Glass glow removed for zero CPU overhead ===
+

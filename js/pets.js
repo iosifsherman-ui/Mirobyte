@@ -22,9 +22,12 @@ import {
   calcTrainCost,
   calcTrainDurationMs,
   calcShelterRefund,
+  calcReturnToCardCost,
+  calcActivePetBonusPct,
   getCraftCost,
   getFeedCost,
   getSlotCostByRarity,
+  getSlotSellRefundByRarity,
   getReviveCost,
   formatBaityShort
 } from './pets-catalog.js';
@@ -68,6 +71,9 @@ const state = {
   mktFilterRarity: 'all',
   mktSort: 'newest',
   mktOnlyMine: false,
+  mktFilterType: 'all',
+  autoFeed: null,
+  freePacks: {},
   serverMode: false,
   mobileMoreOpen: false,
   pendingRenamePetId: null,
@@ -279,6 +285,7 @@ function subscribeFirebaseLive() {
       state.cards = (raw.cards && typeof raw.cards === 'object') ? raw.cards : {};
       state.pets = Array.isArray(raw.pets) ? raw.pets : (raw.pets && typeof raw.pets === 'object' ? Object.values(raw.pets) : []);
       state.slots = normalizeSlots(raw.slots);
+      state.autoFeed = data.autoFeed || state.autoFeed || null;
       state.foodInventory = (raw.foodInventory && typeof raw.foodInventory === 'object') ? raw.foodInventory : {};
       state.ownedPedestals = Array.isArray(raw.ownedPedestals) && raw.ownedPedestals.length ? raw.ownedPedestals : ['pedestal_emerald'];
       state.showcase = raw.showcase || { petInstanceId: state.pets[0]?.id || null, pedestalId: 'pedestal_emerald' };
@@ -298,6 +305,7 @@ function subscribeFirebaseLive() {
     syncHonorsSummary();
     saveStateCache();
     renderAll();
+    if (!state.serverMode) setTimeout(() => runLocalAutoFeedCycle({ silent: true }), 1200);
   });
 }
 
@@ -938,30 +946,180 @@ async function craftPet(petId) {
   showToast(`🎉 «${def.name}» поселился в питомнике!`, 'success');
 }
 
+let _slotSellInFlight = false;
+
+function getStartSlotsCount() {
+  return Array.isArray(state.config.startSlotsConfig) && state.config.startSlotsConfig.length
+    ? state.config.startSlotsConfig.length
+    : 3;
+}
+
+function canFitPetsInSlotsClient(petsArr, slotsArr) {
+  const list = Array.isArray(petsArr) ? petsArr : [];
+  if (!list.length) return true;
+  const rankOf = (rar) => {
+    const idx = RARITY_ORDER_LIST.indexOf(rar);
+    return idx >= 0 ? idx + 1 : 1;
+  };
+  const avail = (Array.isArray(slotsArr) ? slotsArr : []).map(rankOf).sort((a, b) => b - a);
+  const needed = list.map(p => {
+    const def = PETS_BY_ID[p.petId];
+    return rankOf(def?.rarity || 'common');
+  }).sort((a, b) => b - a);
+  if (needed.length > avail.length) return false;
+  for (let i = 0; i < needed.length; i++) {
+    if (avail[i] < needed[i]) return false;
+  }
+  return true;
+}
+
 function openBuySlotModal() {
   const list = document.getElementById('buySlotOptionsList');
   const maxSlots = Number(state.config.maxSlots || 12);
-  if (state.slots.length >= maxSlots) { showToast(`Максимум слотов (${maxSlots}).`, 'info'); return; }
+  const startLen = getStartSlotsCount();
+  const freeCount = Math.max(0, state.slots.length - state.pets.length);
+  const purchasedCount = Math.max(0, state.slots.length - startLen);
+  const refundPct = Math.max(10, Math.min(95, Number(state.config.slotRefundPercent ?? 60)));
+
   if (list) {
-    list.innerHTML = RARITY_ORDER_LIST.map(rarId => {
+    const summaryHtml = `
+      <div class="p-3 rounded-2xl bg-bank-surface/80 border border-bank-border text-[11px] flex flex-wrap items-center justify-between gap-2 mb-3">
+        <span>Всего слотов: <b class="text-white font-mono">${state.slots.length}/${maxSlots}</b> • Свободно: <b class="text-emerald-300 font-mono">${freeCount}</b></span>
+        <span class="text-emerald-300/80">Базовых: ${startLen} • Купленных: ${purchasedCount}</span>
+      </div>
+    `;
+
+    const buySectionHtml = state.slots.length < maxSlots
+      ? `<div class="text-[10px] uppercase tracking-wider font-bold text-bank-gold mb-1.5">Купить дополнительный слот</div>
+         <div class="space-y-2 mb-4">` + RARITY_ORDER_LIST.map(rarId => {
+          const r = getRarity(rarId);
+          const cost = getSlotCostByRarity(rarId, state.config);
+          return `
+            <button type="button" onclick="window.__petsBuySlotByRarity('${rarId}')"
+                    class="w-full p-3 rounded-2xl bg-bank-darkest border border-bank-border hover:border-bank-gold/70 flex items-center justify-between gap-3 text-left transition-all tap-btn">
+              <div>
+                <div class="flex items-center gap-2">
+                  <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${r.badgeClass}">${escapeHtml(r.label)}</span>
+                  <span class="text-xs font-bold text-white">Слот уровня «${escapeHtml(r.label)}»</span>
+                </div>
+                <div class="text-[10px] text-emerald-300/70 mt-1">Вмещает питомцев до редкости «${escapeHtml(r.label)}» включительно</div>
+              </div>
+              <span class="font-mono font-black text-xs text-bank-gold whitespace-nowrap">${formatBaityShort(cost)}</span>
+            </button>
+          `;
+        }).join('') + `</div>`
+      : `<div class="p-2.5 rounded-xl bg-emerald-950/40 border border-emerald-500/30 text-[11px] text-emerald-300 mb-4">Достигнут максимум слотов (${maxSlots}). Вы можете продать неиспользуемые купленные слоты ниже.</div>`;
+
+    const sellRows = [];
+    for (let i = startLen; i < state.slots.length; i++) {
+      const rarId = state.slots[i];
       const r = getRarity(rarId);
-      const cost = getSlotCostByRarity(rarId, state.config);
-      return `
-        <button type="button" onclick="window.__petsBuySlotByRarity('${rarId}')"
-                class="w-full p-3 rounded-2xl bg-bank-darkest border border-bank-border hover:border-bank-gold/70 flex items-center justify-between gap-3 text-left transition-all tap-btn">
-          <div>
-            <div class="flex items-center gap-2">
+      const { refund } = getSlotSellRefundByRarity(rarId, state.config);
+      const nextSlots = state.slots.slice(0, i).concat(state.slots.slice(i + 1));
+      const canSell = canFitPetsInSlotsClient(state.pets, nextSlots);
+      sellRows.push(`
+        <div class="p-3 rounded-2xl bg-bank-darkest border ${canSell ? 'border-bank-border' : 'border-amber-500/30 opacity-75'} flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="text-[10px] font-mono text-emerald-400/75">#${i + 1}</span>
               <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${r.badgeClass}">${escapeHtml(r.label)}</span>
-              <span class="text-xs font-bold text-white">Слот уровня «${escapeHtml(r.label)}»</span>
+              ${canSell
+                ? '<span class="text-[10px] text-emerald-300 font-semibold">Свободен</span>'
+                : '<span class="text-[10px] text-amber-300 font-semibold">Занят питомцем</span>'}
             </div>
-            <div class="text-[10px] text-emerald-300/70 mt-1">Вмещает питомцев до редкости «${escapeHtml(r.label)}» включительно</div>
+            <div class="text-[10px] text-emerald-300/70 mt-1">Возврат ${refundPct}% от стоимости слота</div>
           </div>
-          <span class="font-mono font-black text-xs text-bank-gold whitespace-nowrap">${formatBaityShort(cost)}</span>
-        </button>
-      `;
-    }).join('');
+          <button type="button" ${canSell ? '' : 'disabled'} onclick="window.__petsSellSlotByIndex(${i})"
+                  class="tap-btn px-3 py-1.5 rounded-xl text-[11px] font-royal font-bold whitespace-nowrap ${canSell ? 'bg-rose-600/90 hover:bg-rose-500 text-white' : 'bg-white/5 text-white/40 cursor-not-allowed'}">
+            ${canSell ? `Продать (+${formatBaityShort(refund)})` : 'Освободите'}
+          </button>
+        </div>
+      `);
+    }
+
+    const sellSectionHtml = `
+      <div class="border-t border-bank-border pt-3">
+        <div class="flex items-center justify-between gap-2 mb-2">
+          <span class="text-[10px] uppercase tracking-wider font-bold text-rose-300">Продать купленный слот</span>
+          <span class="text-[10px] text-emerald-400/70">Базовые ${startLen} слота не продаются</span>
+        </div>
+        ${sellRows.length
+          ? `<div class="space-y-2">${sellRows.join('')}</div>`
+          : `<div class="text-[11px] text-emerald-400/65 p-3 rounded-xl bg-bank-darkest/60 border border-bank-border/60">У вас пока нет купленных слотов для продажи.</div>`}
+      </div>
+    `;
+
+    list.innerHTML = summaryHtml + buySectionHtml + sellSectionHtml;
   }
   openModal('buySlotModal');
+}
+
+async function sellSlotByIndex(slotIndex) {
+  if (_slotSellInFlight) return;
+  const idx = Number(slotIndex);
+  const startLen = getStartSlotsCount();
+  if (!Number.isInteger(idx) || idx < startLen || idx >= state.slots.length) {
+    showToast('Базовые бесплатные слоты питомника нельзя продать.', 'error');
+    return;
+  }
+  const rarId = state.slots[idx];
+  const nextSlots = state.slots.slice(0, idx).concat(state.slots.slice(idx + 1));
+  if (!canFitPetsInSlotsClient(state.pets, nextSlots)) {
+    showToast('Нельзя продать занятый слот! Сначала освободите место в питомнике.', 'error');
+    return;
+  }
+  const r = getRarity(rarId);
+  const { refund, percent } = getSlotSellRefundByRarity(rarId, state.config);
+  const confirmed = typeof window !== 'undefined' && typeof window.confirm === 'function'
+    ? window.confirm(`Продать слот #${idx + 1} («${r.label}»)?
+На ваш счёт вернётся +${formatBaityShort(refund)} (${percent}% от стоимости).`)
+    : true;
+  if (!confirmed) return;
+
+  _slotSellInFlight = true;
+  try {
+    if (state.serverMode) {
+      const data = await apiCall('/pets/sell-slot', { method: 'POST', body: { slotIndex: idx } });
+      applyServerSnapshot(data.snapshot);
+      closeModal('buySlotModal');
+      showToast(`Слот «${r.label}» продан! Возвращено +${formatBaityShort(data.refund ?? refund)}.`, 'success');
+      return;
+    }
+
+    // RTDB-only mode: atomic slot removal to prevent double-refund
+    const dbRef = window.firebase?.database ? window.firebase.database() : null;
+    if (dbRef && state.userKey) {
+      const slotsRef = dbRef.ref(`petsData/${state.userKey}/slots`);
+      let removedOk = false;
+      await slotsRef.transaction((rawSlots) => {
+        const cur = Array.isArray(rawSlots) && rawSlots.length ? rawSlots.slice() : state.slots.slice();
+        if (idx < startLen || idx >= cur.length || cur[idx] !== rarId) return;
+        const cand = cur.slice(0, idx).concat(cur.slice(idx + 1));
+        if (!canFitPetsInSlotsClient(state.pets, cand)) return;
+        removedOk = true;
+        return cand;
+      });
+      if (!removedOk) {
+        showToast('Слот уже продан или занят питомцем.', 'error');
+        return;
+      }
+    }
+
+    state.slots = nextSlots;
+    const tx = await atomicAdjustBalance(refund, 0);
+    if (!tx.ok) {
+      showToast(tx.error || 'Ошибка зачисления возврата.', 'error');
+      return;
+    }
+    await persistPetsState();
+    closeModal('buySlotModal');
+    renderAll();
+    showToast(`Слот «${r.label}» продан! Возвращено +${formatBaityShort(refund)} (${percent}%).`, 'success');
+  } catch (e) {
+    showToast(e.message || 'Ошибка продажи слота.', 'error');
+  } finally {
+    _slotSellInFlight = false;
+  }
 }
 
 async function buySlotByRarity(rarity) {
@@ -1516,8 +1674,30 @@ function closeModal(id) {
 }
 
 // -------------------- НАВИГАЦИЯ --------------------
-function switchTab(tab) {
-  state.tab = tab;
+const PETS_CLEAN_TABS = new Set(['shop', 'kennel', 'inventory', 'craft', 'market', 'top20', 'catalog']);
+function syncPetsCleanUrl(tab) {
+  try {
+    if (typeof window === 'undefined' || !window.history?.replaceState || window.location.protocol === 'file:') return;
+    const targetHash = '#' + (PETS_CLEAN_TABS.has(tab) ? tab : 'kennel');
+    let cleanPath = window.location.pathname.replace(/index\.html$/i, '');
+    if (!cleanPath.endsWith('/')) cleanPath += '/';
+    if (window.location.search || /index\.html$/i.test(window.location.pathname) || window.location.hash !== targetHash) {
+      window.history.replaceState(null, '', cleanPath + targetHash);
+    }
+  } catch (_) {}
+}
+function readPetsTabFromHash() {
+  try {
+    const h = String(window.location.hash || '').replace(/^#\/?/, '').split(/[/?#]/)[0].toLowerCase();
+    if (h === 'packs') return 'shop';
+    return PETS_CLEAN_TABS.has(h) ? h : null;
+  } catch (_) { return null; }
+}
+
+function switchTab(tab, opts = {}) {
+  const safeTab = PETS_CLEAN_TABS.has(tab) ? tab : 'shop';
+  state.tab = safeTab;
+  if (!opts.skipHash) syncPetsCleanUrl(safeTab);
   state.mobileMoreOpen = false;
   document.getElementById('petsMobileMoreSheet')?.classList.add('hidden');
   document.querySelectorAll('[data-pets-tab]').forEach(btn => btn.classList.toggle('is-active', btn.getAttribute('data-pets-tab') === tab));
@@ -1667,11 +1847,42 @@ function renderKennel() {
   const totalPending = state.pets.reduce((s, p) => { const l = computePetLiveStats(p); return s + (!l.isDead ? l.pendingIncome : 0); }, 0);
   const maxSlots = Number(state.config.maxSlots || 12);
 
+  const bonusBanner = document.getElementById('petsEconBonusBanner');
+  if (bonusBanner) {
+    const bonusInfo = calcActivePetBonusPct(state.pets, state.config);
+    const pct = typeof bonusInfo === 'number' ? bonusInfo : Number(bonusInfo?.totalBonusPct || 0);
+    const af = state.autoFeed || {};
+    const nowMs = Date.now();
+    const afActive = af.mode === 'perm' || (af.mode === 'temp' && Number(af.expiresAt || 0) > nowMs && Number(af.feedingsLeft || 0) > 0);
+    const afText = af.mode === 'perm'
+      ? '🤖 Автокорм: Навсегда (активен)'
+      : afActive
+        ? `🤖 Автокорм: до ${new Date(af.expiresAt).toLocaleDateString('ru-RU')} (ост. ${af.feedingsLeft})`
+        : '🤖 Автокорм: не активен';
+    bonusBanner.innerHTML = `
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="text-xs text-emerald-100">
+          <i class="fa-solid fa-sparkles text-amber-300 mr-1"></i>Экономический бонус Банка:
+          <b class="text-amber-300 font-mono">+${pct.toFixed(1)}%</b>
+          <span class="text-[10px] text-emerald-300/70 ml-1">(Легендарный +${state.config.incomeBonuses?.legendary ?? 1.5}%, Секретный +${state.config.incomeBonuses?.secret ?? 5}%)</span>
+        </div>
+        <div class="flex flex-wrap items-center gap-1.5">
+          <span class="text-[10px] font-mono px-2 py-1 rounded-lg bg-bank-darkest border ${afActive ? 'border-emerald-400/50 text-emerald-300' : 'border-bank-border text-emerald-400/70'}">${afText}</span>
+          ${afActive
+            ? `<button type="button" onclick="window.__petsRunAutoFeed()" class="tap-btn px-2.5 py-1 rounded-lg bg-emerald-600/80 hover:bg-emerald-500 text-emerald-950 font-bold text-[10px] uppercase">Проверить сейчас</button>`
+            : `<button type="button" onclick="window.__petsBuyAutoFeed('temp')" class="tap-btn px-2.5 py-1 rounded-lg bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-[10px]">Автокорм 7д • ${formatBaityShort(state.config.autoFeed?.tempPrice ?? 100000000)}</button>
+               <button type="button" onclick="window.__petsBuyAutoFeed('perm')" class="tap-btn px-2.5 py-1 rounded-lg bg-bank-gold text-black font-royal font-black text-[10px]">Навсегда • ${formatBaityShort(state.config.autoFeed?.permPrice ?? 1000000000)}</button>`
+          }
+        </div>
+      </div>
+    `;
+  }
+
   if (nextSlotWrap) {
     nextSlotWrap.innerHTML = `
       <div class="flex flex-wrap items-center gap-2">
         ${totalPending > 0 ? `<button type="button" onclick="window.__petsClaimIncome(null)" class="tap-btn px-3.5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-emerald-950 text-xs font-royal font-black uppercase shadow"><i class="fa-solid fa-coins mr-1"></i> Собрать всё (+${formatBaityShort(totalPending)})</button>` : ''}
-        ${state.slots.length < maxSlots ? `<button type="button" onclick="window.__petsOpenBuySlot()" class="tap-btn px-3.5 py-2 rounded-xl bg-bank-darkest border border-bank-gold/55 hover:bg-bank-card text-bank-gold text-xs font-royal font-bold uppercase"><i class="fa-solid fa-plus mr-1"></i> Купить слот (${state.slots.length}/${maxSlots})</button>` : `<span class="text-xs text-emerald-400 font-semibold">Все ${maxSlots} слотов</span>`}
+        <button type="button" onclick="window.__petsOpenBuySlot()" class="tap-btn px-3.5 py-2 rounded-xl bg-bank-darkest border border-bank-gold/55 hover:bg-bank-card text-bank-gold text-xs font-royal font-bold uppercase"><i class="fa-solid fa-sliders mr-1"></i> Управление слотами (${state.slots.length}/${maxSlots})</button>
       </div>
     `;
   }
@@ -1679,12 +1890,18 @@ function renderKennel() {
   grid.innerHTML = alloc.map((slot, i) => {
     const slotR = getRarity(slot.rar);
     if (!slot.pet) {
+      const startLen = getStartSlotsCount();
+      const isPurchased = i >= startLen;
+      const refundInfo = isPurchased ? getSlotSellRefundByRarity(slot.rar, state.config) : null;
       return `
         <div class="border-2 border-dashed border-bank-border rounded-2xl p-5 flex flex-col items-center justify-center text-center gap-2 text-emerald-300/70 min-h-[260px] bg-bank-darkest/30">
           <span class="px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${slotR.badgeClass}">Слот #${i + 1} • до «${escapeHtml(slotR.label)}»</span>
           <i class="fa-solid fa-paw text-2xl opacity-35 mt-1"></i>
           <div class="text-xs font-semibold">Свободное место</div>
           <button type="button" onclick="window.__petsSwitchTab('craft')" class="text-[11px] text-bank-gold underline">Скрафтить питомца</button>
+          ${isPurchased
+            ? `<button type="button" onclick="window.__petsSellSlotByIndex(${i})" class="tap-btn mt-1 px-3 py-1 rounded-xl bg-rose-600/20 hover:bg-rose-600/35 border border-rose-400/45 text-rose-200 text-[10px] font-bold">Продать слот (+${formatBaityShort(refundInfo.refund)})</button>`
+            : `<span class="text-[9px] text-emerald-400/50">Базовый слот</span>`}
         </div>
       `;
     }
@@ -1716,7 +1933,7 @@ function renderKennel() {
           </div>
         </div>
 
-        <div class="relative aspect-square w-full max-w-[140px] mx-auto rounded-2xl bg-gradient-to-b from-emerald-950/60 to-bank-darkest/80 border border-white/5 overflow-hidden flex items-center justify-center p-2">
+        <div onclick="window.__petsOpenDetail('${escapeHtml(pet.id)}')" title="Подробнее о питомце" class="cursor-pointer relative aspect-square w-full max-w-[140px] mx-auto rounded-2xl bg-gradient-to-b from-emerald-950/60 to-bank-darkest/80 border border-white/10 hover:border-bank-gold/60 overflow-hidden flex items-center justify-center p-2 transition-all">
           <img src="${escapeHtml(def.sprite)}" alt="${escapeHtml(def.name)}" class="w-full h-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.55)] ${live.isDead ? 'grayscale opacity-50' : ''}" loading="lazy">
           ${live.isDead ? '<span class="absolute inset-x-2 bottom-2 text-center py-1 rounded-lg bg-rose-900/90 text-rose-100 text-[10px] font-black uppercase">HP 0 • Воскрешение</span>' : ''}
         </div>
@@ -1732,6 +1949,9 @@ function renderKennel() {
         ${live.isDead ? `
           <button type="button" onclick="window.__petsRevive('${escapeHtml(pet.id)}')" class="tap-btn w-full py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-royal font-bold text-xs uppercase">
             <i class="fa-solid fa-heart-pulse mr-1"></i> Воскресить • ${formatBaityShort(reviveCost)}
+          </button>
+          <button type="button" onclick="window.__petsOpenDetail('${escapeHtml(pet.id)}')" class="tap-btn w-full py-1.5 px-2 rounded-xl bg-bank-darkest border border-bank-gold/40 hover:border-bank-gold text-bank-gold text-[10px] font-royal font-bold uppercase flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-circle-info"></i> Подробнее • Рынок • В карту
           </button>
           <button type="button" onclick="window.__petsShelter('${escapeHtml(pet.id)}')" class="tap-btn w-full py-1 px-2 rounded-lg bg-bank-darkest/80 border border-rose-500/30 hover:border-rose-400/60 text-rose-300/85 text-[10px] font-semibold flex items-center justify-between">
             <span><i class="fa-solid fa-house-heart mr-1"></i> Отдать в приют</span>
@@ -1909,6 +2129,8 @@ function renderMarket() {
   if (!grid) return;
 
   let list = (state.marketListings || []).filter(l => PETS_BY_ID[l.petId]);
+  if (state.mktFilterType === 'pet') list = list.filter(l => l.listingType === 'pet');
+  else if (state.mktFilterType === 'card') list = list.filter(l => l.listingType !== 'pet');
   if (state.mktFilterFamily !== 'all') list = list.filter(l => PETS_BY_ID[l.petId].family === state.mktFilterFamily);
   if (state.mktFilterRarity !== 'all') list = list.filter(l => PETS_BY_ID[l.petId].rarity === state.mktFilterRarity);
   if (state.mktOnlyMine && state.username) list = list.filter(l => l.seller === state.username);
@@ -1926,13 +2148,21 @@ function renderMarket() {
     const def = PETS_BY_ID[lot.petId];
     const r = getRarity(def.rarity);
     const isMine = lot.seller === state.username;
+    const isGrown = lot.listingType === 'pet' && lot.petSnapshot;
+    const pSnap = lot.petSnapshot || {};
+    const imgSrc = isGrown ? def.sprite : def.card;
+    const titleStr = isGrown ? `${pSnap.name || def.name} (Ур.${pSnap.level || 1})` : def.name;
     return `
-      <div class="bg-bank-surface/90 border border-bank-border rounded-xl p-2 flex items-center gap-2">
-        <img src="${escapeHtml(def.card)}" alt="${escapeHtml(def.name)}" class="w-11 h-14 object-contain rounded-lg shrink-0" loading="lazy">
+      <div class="bg-bank-surface/90 border ${isGrown ? 'border-bank-gold/50' : 'border-bank-border'} rounded-xl p-2 flex items-center gap-2">
+        <img src="${escapeHtml(imgSrc)}" alt="${escapeHtml(def.name)}" class="w-11 h-14 object-contain rounded-lg shrink-0" loading="lazy">
         <div class="min-w-0 flex-1 space-y-0.5">
-          <div class="text-[11px] font-bold text-white truncate">${escapeHtml(def.name)}</div>
-          <div class="flex items-center gap-1">
+          <div class="text-[11px] font-bold text-white truncate flex items-center gap-1">
+            ${isGrown ? '<span class="px-1 py-0.2 rounded bg-amber-500/20 text-amber-300 text-[8px] uppercase">Питомец</span>' : '<span class="px-1 py-0.2 rounded bg-emerald-500/15 text-emerald-300 text-[8px] uppercase">Карта</span>'}
+            <span class="truncate">${escapeHtml(titleStr)}</span>
+          </div>
+          <div class="flex items-center gap-1 flex-wrap">
             <span class="px-1.5 py-0.5 rounded-full text-[8px] font-bold border ${r.badgeClass}">${escapeHtml(r.labelShort)}</span>
+            ${isGrown ? `<span class="text-[8px] font-mono text-emerald-300">HP ${pSnap.hp ?? 100}/${pSnap.maxHp ?? 100}</span>` : ''}
             <span class="text-[9px] text-emerald-300/70 truncate">@${escapeHtml(lot.seller)}</span>
           </div>
           <div class="flex items-center justify-between gap-1 pt-0.5">
@@ -2048,6 +2278,7 @@ window.__petsCraft = craftPet;
 window.__petsToggleCraftReady = (checked) => { state.craftOnlyReady = Boolean(checked); renderCraft(); };
 window.__petsOpenBuySlot = openBuySlotModal;
 window.__petsBuySlotByRarity = buySlotByRarity;
+window.__petsSellSlotByIndex = sellSlotByIndex;
 window.__petsFeed = feedPet;
 window.__petsClaimIncome = claimPetIncome;
 window.__petsRevive = revivePet;
@@ -2141,8 +2372,13 @@ async function init() {
     subscribeFirebaseLive();
   }
   switchShopSubTab('packs');
-  switchTab('shop');
-  setInterval(() => { if (state.tab === 'kennel') renderKennel(); renderHeaderStats(); }, 60000);
+  const initialHashTab = readPetsTabFromHash() || 'kennel';
+  switchTab(initialHashTab);
+  window.addEventListener('hashchange', () => {
+    const hTab = readPetsTabFromHash();
+    if (hTab && hTab !== state.tab) switchTab(hTab, { skipHash: true });
+  });
+  setInterval(() => { if (!state.serverMode) runLocalAutoFeedCycle({ silent: true }); if (state.tab === 'kennel') renderKennel(); renderHeaderStats(); }, 60000);
 }
 
 document.addEventListener('DOMContentLoaded', init);
@@ -2208,3 +2444,269 @@ setInterval(() => {
     if (left <= 0 && state.tab === 'kennel') renderKennel();
   });
 }, 1000);
+
+// =========================================================================
+// V8.5.0: КАРТОЧКА ПИТОМЦА, ПРОДАЖА ВЫРАЩЕННЫХ ПИТОМЦЕВ, ВОЗВРАТ В КАРТУ, АВТОКОРМ
+// =========================================================================
+
+function openPetDetailModal(petInstanceId) {
+  const pet = state.pets.find(p => p.id === petInstanceId);
+  const modal = document.getElementById('petDetailModal');
+  const body = document.getElementById('petDetailModalBody');
+  if (!pet || !modal || !body) return;
+  const def = PETS_BY_ID[pet.petId];
+  if (!def) return;
+  const r = getRarity(def.rarity);
+  const live = computePetLiveStats(pet);
+  const returnCost = calcReturnToCardCost(def, state.config);
+  const econBonus = Number(state.config.incomeBonuses?.[def.rarity] || 0);
+  const history = Array.isArray(pet.trainingHistory) ? pet.trainingHistory.slice(-5).reverse() : [];
+  const feePct = Number(state.config.marketFeePercent ?? 5);
+
+  body.innerHTML = `
+    <div class="flex flex-col sm:flex-row gap-4 items-center sm:items-start">
+      <div class="w-32 h-32 rounded-2xl bg-bank-darkest border border-bank-gold/40 flex items-center justify-center p-2 shrink-0">
+        <img src="${escapeHtml(def.sprite)}" alt="${escapeHtml(def.name)}" class="w-full h-full object-contain ${live.isDead ? 'grayscale opacity-50' : ''}">
+      </div>
+      <div class="flex-1 min-w-0 space-y-1.5 text-xs w-full">
+        <div class="flex items-center justify-between gap-2">
+          <h4 class="font-royal font-black text-base text-white truncate">${escapeHtml(pet.name || def.name)}</h4>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-bold border ${r.badgeClass}">${escapeHtml(r.label)}</span>
+        </div>
+        <div class="text-[11px] text-emerald-300/80">${escapeHtml(def.name)} • Уровень <b class="text-white">${live.level}</b> / ${MAX_PET_LEVEL}</div>
+        <div class="grid grid-cols-2 gap-1.5 text-[11px] font-mono pt-1">
+          <div class="p-2 rounded-xl bg-bank-darkest border border-bank-border">HP: <b class="text-white">${live.hp}/${live.maxHp}</b></div>
+          <div class="p-2 rounded-xl bg-bank-darkest border border-bank-border">Доход: <b class="text-bank-gold">${formatBaityShort(live.hourlyIncome)}/ч</b></div>
+          <div class="p-2 rounded-xl bg-bank-darkest border border-bank-border">Бонус Банка: <b class="text-amber-300">${econBonus > 0 ? `+${econBonus}%` : '—'}</b></div>
+          <div class="p-2 rounded-xl bg-bank-darkest border border-bank-border">Статус: <b class="${live.isDead ? 'text-rose-400' : live.isFed ? 'text-emerald-300' : 'text-amber-300'}">${live.isDead ? 'Мёртв' : live.isFed ? 'Сыт' : 'Голоден'}</b></div>
+        </div>
+      </div>
+    </div>
+
+    ${history.length ? `
+      <div class="p-2.5 rounded-2xl bg-bank-darkest/80 border border-bank-border space-y-1">
+        <div class="text-[10px] uppercase font-bold text-emerald-400">История тренировок</div>
+        ${history.map(h => `<div class="text-[10px] font-mono text-emerald-200/85 flex justify-between"><span>Ур. ${h.fromLevel} → ${h.toLevel}</span><span>${new Date(h.at).toLocaleDateString('ru-RU')}</span></div>`).join('')}
+      </div>
+    ` : ''}
+
+    <div class="space-y-2 pt-2 border-t border-bank-border">
+      <div class="p-3 rounded-2xl bg-bank-darkest/90 border border-bank-gold/40 space-y-2">
+        <div class="text-xs font-royal font-bold text-bank-gold"><i class="fa-solid fa-store mr-1"></i> Выставить выращенного питомца на рынок</div>
+        <p class="text-[10px] text-emerald-300/75">Сохраняются имя, уровень, HP и история тренировок. Слот питомника освободится сразу. Комиссия рынка: ${feePct}%.</p>
+        <div class="flex gap-2">
+          <input type="number" id="listGrownPetPriceInput" min="1000" step="1000" value="${Math.max(10000, Math.round(returnCost * 1.5))}" class="flex-1 bg-bank-surface border border-bank-border rounded-xl px-3 py-1.5 text-xs font-mono font-bold text-white" placeholder="Цена в Байти">
+          <button type="button" onclick="window.__petsListGrownPet('${escapeHtml(pet.id)}')" class="tap-btn px-4 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-xs uppercase">Выставить</button>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+        <button type="button" onclick="window.__petsReturnToCard('${escapeHtml(pet.id)}')" class="tap-btn py-2 px-3 rounded-xl bg-indigo-950/80 border border-indigo-400/50 hover:bg-indigo-900/70 text-indigo-200 text-xs font-royal font-bold flex items-center justify-between">
+          <span><i class="fa-solid fa-id-card mr-1"></i> Вернуть в карту</span>
+          <span class="font-mono text-amber-300">-${formatBaityShort(returnCost)}</span>
+        </button>
+        <button type="button" onclick="document.getElementById('petDetailModal').classList.add('hidden'); window.__petsShelter('${escapeHtml(pet.id)}')" class="tap-btn py-2 px-3 rounded-xl bg-rose-950/70 border border-rose-500/40 hover:bg-rose-900/70 text-rose-200 text-xs font-royal font-bold flex items-center justify-between">
+          <span><i class="fa-solid fa-house-heart mr-1"></i> В приют</span>
+          <span class="font-mono text-emerald-300">+${formatBaityShort(calcShelterRefund(pet, state.config))}</span>
+        </button>
+      </div>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+}
+
+async function listGrownPetOnMarket(petInstanceId) {
+  const priceEl = document.getElementById('listGrownPetPriceInput');
+  const price = Math.round(Number(priceEl?.value || 0));
+  if (!Number.isFinite(price) || price < 1000) return showToast('Минимальная цена: 1 000 ฿', 'error');
+  if (!state.serverMode) return showToast('Продажа выращенных питомцев требует подключённого сервера Cloud Functions (настройте apiBaseUrl в js/security-config.js).', 'info');
+  try {
+    const res = await apiCall('/pets/market/list-pet', {
+      method: 'POST',
+      body: { petInstanceId, price }
+    });
+    if (res.snapshot) applyServerSnapshot(res.snapshot);
+    document.getElementById('petDetailModal')?.classList.add('hidden');
+    showToast('Выращенный питомец выставлен на рынок!', 'success');
+    switchTab('market');
+  } catch (e) {
+    showToast(e.message || 'Ошибка выставления на рынок', 'error');
+  }
+}
+
+async function returnPetToCard(petInstanceId) {
+  const pet = state.pets.find(p => p.id === petInstanceId);
+  if (!pet) return;
+  const def = PETS_BY_ID[pet.petId];
+  const cost = calcReturnToCardCost(def, state.config);
+  if (!confirm(`Вернуть «${pet.name || def.name}» (Ур.${pet.level || 1}) в коллекцию карт?
+Стоимость: ${formatBaityShort(cost)}. Прогресс уровня будет сброшен, слот освободится.`)) return;
+  if (!state.serverMode) return showToast('Возврат питомца в карту требует подключённого сервера Cloud Functions (настройте apiBaseUrl в js/security-config.js).', 'info');
+  try {
+    const res = await apiCall('/pets/return-to-card', {
+      method: 'POST',
+      body: { petInstanceId }
+    });
+    if (res.snapshot) applyServerSnapshot(res.snapshot);
+    document.getElementById('petDetailModal')?.classList.add('hidden');
+    showToast(`Питомец возвращён в коллекцию карт (-${formatBaityShort(res.cost || cost)})`, 'success');
+  } catch (e) {
+    showToast(e.message || 'Ошибка возврата в карту', 'error');
+  }
+}
+
+let _autoFeedCycleRunning = false;
+
+function isAutoFeedActiveNow(af = state.autoFeed, nowMs = Date.now()) {
+  if (!af || typeof af !== 'object') return false;
+  if (af.mode === 'perm') return true;
+  if (af.mode === 'temp' && Number(af.expiresAt || 0) > nowMs && Number(af.feedingsLeft || 0) > 0) return true;
+  return false;
+}
+
+async function buyAutoFeed(mode) {
+  const safeMode = mode === 'perm' ? 'perm' : 'temp';
+  const afCfg = state.config.autoFeed || {};
+  const price = safeMode === 'perm'
+    ? Number(afCfg.permPrice ?? 1000000000)
+    : Number(afCfg.tempPrice ?? 100000000);
+  const durHours = Number(afCfg.tempDurationHours ?? 168);
+  const maxFeedings = Number(afCfg.tempMaxFeedings ?? 50);
+  const label = safeMode === 'perm'
+    ? 'Навсегда (безлимит)'
+    : `Таймер на ${Math.round(durHours / 24)} дн. (до ${maxFeedings} кормлений)`;
+  if (!confirm(`Подключить таймер автокормления «${label}» за ${formatBaityShort(price)}?`)) return;
+
+  if (state.serverMode) {
+    try {
+      const res = await apiCall('/pets/autofeed/buy', { method: 'POST', body: { mode: safeMode } });
+      if (res.snapshot) applyServerSnapshot(res.snapshot);
+      showToast('Таймер автокормления успешно подключён!', 'success');
+      return;
+    } catch (e) {
+      showToast(e.message || 'Ошибка подключения автокормления', 'error');
+      return;
+    }
+  }
+
+  // Встроенный режим таймера (работает напрямую через Firebase RTDB без Cloud Functions)
+  const tx = await atomicAdjustBalance(-price, price);
+  if (!tx.ok) {
+    showToast(tx.error || `Недостаточно средств (нужно ${formatBaityShort(price)}).`, 'error');
+    return;
+  }
+  const now = Date.now();
+  state.autoFeed = safeMode === 'perm'
+    ? { mode: 'perm', purchasedAt: now, lastCheckAt: now }
+    : { mode: 'temp', purchasedAt: now, expiresAt: now + durHours * 3600000, feedingsLeft: maxFeedings, lastCheckAt: now };
+
+  const dbRef = window.firebase?.database ? window.firebase.database() : null;
+  if (dbRef && state.userKey) {
+    await dbRef.ref(`petsData/${state.userKey}/autoFeed`).set(state.autoFeed).catch(() => {});
+  }
+  await persistPetsState();
+  renderAll();
+  showToast(`⏱️ Таймер автокормления «${label}» подключён!`, 'success');
+  runLocalAutoFeedCycle({ silent: true });
+}
+
+async function runLocalAutoFeedCycle({ silent = true } = {}) {
+  if (_autoFeedCycleRunning) return 0;
+  const now = Date.now();
+  if (!isAutoFeedActiveNow(state.autoFeed, now)) return 0;
+  _autoFeedCycleRunning = true;
+  let fedCount = 0;
+  let totalSpent = 0;
+
+  try {
+    const afCfg = state.config.autoFeed || {};
+    const triggerMs = Math.max(0.5, Number(afCfg.triggerBeforeHours ?? 2)) * 3600000;
+    const fedHours = Math.max(1, Number(state.config.fedDurationHours ?? 24));
+    let changed = false;
+
+    for (const pet of state.pets) {
+      if (!isAutoFeedActiveNow(state.autoFeed, now)) break;
+      const def = PETS_BY_ID[pet.petId];
+      if (!def) continue;
+      const live = computePetLiveStats(pet);
+      if (live.isDead) continue;
+      const timeLeftMs = Number(pet.fedUntil || 0) - now;
+      if (timeLeftMs > triggerMs) continue;
+
+      // Сначала пробуем использовать купленный корм из запасов
+      let usedFood = false;
+      const availFoods = getAvailableFoodsList();
+      if (availFoods.length > 0) {
+        const food = availFoods[0];
+        state.foodInventory[food.id] = Math.max(0, Number(state.foodInventory[food.id] || 0) - 1);
+        const addHrs = Number(food.satietyHours || fedHours);
+        pet.fedUntil = Math.max(now, Number(pet.fedUntil || now)) + addHrs * 3600000;
+        pet.hp = Math.min(live.maxHp, live.hp + Number(food.healHp || 20));
+        pet.lastFedAt = now;
+        usedFood = true;
+      } else {
+        const feedCost = Math.max(100, Math.round(Number(state.config.rarities?.[def.rarity]?.feedCost || DEFAULT_RARITIES[def.rarity]?.feedCost || 500)));
+        const tx = await atomicAdjustBalance(-feedCost, feedCost);
+        if (!tx.ok) continue;
+        totalSpent += feedCost;
+        pet.fedUntil = now + fedHours * 3600000;
+        pet.hp = live.maxHp;
+        pet.lastFedAt = now;
+        usedFood = true;
+      }
+
+      if (usedFood) {
+        fedCount++;
+        changed = true;
+        if (state.autoFeed.mode === 'temp') {
+          state.autoFeed.feedingsLeft = Math.max(0, Number(state.autoFeed.feedingsLeft || 0) - 1);
+        }
+      }
+    }
+
+    if (changed) {
+      state.autoFeed.lastCheckAt = now;
+      const dbRef = window.firebase?.database ? window.firebase.database() : null;
+      if (dbRef && state.userKey) {
+        await dbRef.ref(`petsData/${state.userKey}/autoFeed`).set(state.autoFeed).catch(() => {});
+      }
+      await persistPetsState();
+      renderAll();
+      if (!silent || fedCount > 0) {
+        const spentTxt = totalSpent > 0 ? ` (-${formatBaityShort(totalSpent)})` : ' (из запасов корма)';
+        showToast(`⏱️ Автокормление покормило питомцев: ${fedCount}${spentTxt}`, 'success');
+      }
+    } else if (!silent) {
+      showToast('Все живые питомцы уже сыты!', 'info');
+    }
+  } finally {
+    _autoFeedCycleRunning = false;
+  }
+  return fedCount;
+}
+
+async function runAutoFeedNow() {
+  if (state.serverMode) {
+    try {
+      const res = await apiCall('/pets/autofeed/run', { method: 'POST', body: {} });
+      if (res.snapshot) applyServerSnapshot(res.snapshot);
+      showToast(res.fedCount > 0 ? `Автокормление: покормлено питомцев (${res.fedCount})` : 'Все живые питомцы уже сыты!', 'success');
+    } catch (e) {
+      showToast(e.message || 'Ошибка автокормления', 'error');
+    }
+    return;
+  }
+  await runLocalAutoFeedCycle({ silent: false });
+}
+
+function setMarketTypeFilter(t) {
+  state.mktFilterType = t || 'all';
+  renderMarket();
+}
+
+window.__petsOpenDetail = openPetDetailModal;
+window.__petsListGrownPet = listGrownPetOnMarket;
+window.__petsReturnToCard = returnPetToCard;
+window.__petsBuyAutoFeed = buyAutoFeed;
+window.__petsRunAutoFeed = runAutoFeedNow;
+window.__petsSetMarketType = setMarketTypeFilter;

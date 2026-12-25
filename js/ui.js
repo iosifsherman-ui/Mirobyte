@@ -18,6 +18,13 @@ import {
   MAX_REAL_ESTATE_UPGRADE_LEVEL,
   TREASURY_DEPOSIT_PLANS,
   DAILY_QUESTS_CATALOG,
+  IMPERIAL_REWARD_TRACK,
+  getImperialTrackNodeForDay,
+  getImperialQuestRewardBaity,
+  calculateDynamicTransferLimit,
+  calculateRealAverageDailyIncome,
+  getUserPetBonusPct,
+  calculateUserHourlyIncomeBreakdown,
   LUXURY_RESALE_TAX_RATE,
   POLYGON_DAILY_EARN_LIMIT,
   TAX_NOTE_INSTALLMENTS_COUNT,
@@ -1083,27 +1090,25 @@ export function renderP2PAndCourtStatusOnDashboard(u) {
 // -------------------------------------------------------------------------
 // 6. РЕНДЕР ПРОМЫСЛОВ (/earn) И НОВОЙ НАЛОГОВОЙ ПАЛАТЫ (72 ЧАСА + РАСПИСКА)
 // -------------------------------------------------------------------------
-function renderDailyQuestsCard(u, now) {
-  const container = document.getElementById('dailyQuestsContainer');
-  const streakBadge = document.getElementById('dailyQuestStreakBadge');
-  if (!container) return;
-  const q = normalizeUserDailyQuests(u, now);
-  if (streakBadge) {
-    streakBadge.innerText = `🔥 Серия: ${q.streak} дн. (x${q.streakMultiplier.toFixed(1)})`;
-  }
-  container.innerHTML = DAILY_QUESTS_CATALOG.map(cfg => {
-    const prog = Math.min(cfg.target, Number(q.progress[cfg.id] || 0));
+// v9.1.2: Единый рендер карточек «Императорских поручений» (и на вкладке «Доход», и в модалке трека)
+function buildUnifiedImperialQuestCardsHtml(q, realInfo) {
+  const completedOthers = Object.entries(q.claimed || {}).filter(([k, v]) => k !== 'imperial_dynamic' && v).length;
+  return DAILY_QUESTS_CATALOG.map(cfg => {
+    const rawProg = cfg.dynamic
+      ? Math.max(Number(q.progress[cfg.id] || 0), completedOthers)
+      : Number(q.progress[cfg.id] || 0);
+    const prog = Math.min(cfg.target, rawProg);
     const isDone = prog >= cfg.target;
     const isClaimed = !!q.claimed[cfg.id];
-    const reward = Math.round(cfg.rewardBaity * q.streakMultiplier);
+    const reward = getImperialQuestRewardBaity(cfg, realInfo, q.streakMultiplier);
     return `
-      <div class="p-3 rounded-2xl bg-bank-darkest border ${isClaimed ? 'border-emerald-500/40 opacity-80' : isDone ? 'border-bank-gold shadow-[0_0_15px_rgba(230,200,117,0.2)]' : 'border-bank-border'} flex flex-col justify-between space-y-2">
+      <div class="p-3 rounded-2xl bg-bank-darkest border ${isClaimed ? 'border-emerald-500/40 opacity-80' : isDone ? 'border-bank-gold shadow-[0_0_15px_rgba(230,200,117,0.2)]' : 'border-bank-border'} flex flex-col justify-between gap-2">
         <div class="flex items-start gap-2">
           <div class="w-8 h-8 rounded-xl bg-bank-surface border border-bank-gold/40 text-bank-gold flex items-center justify-center flex-shrink-0">
             <i class="fa-solid ${sanitizeFaIcon(cfg.icon)} text-xs"></i>
           </div>
           <div class="min-w-0">
-            <div class="text-xs font-royal font-bold text-white truncate">${escapeHtml(cfg.title)}</div>
+            <div class="text-xs font-royal font-bold text-white truncate">${escapeHtml(cfg.title)}${cfg.dynamic ? ' <span class="text-[9px] text-amber-300">★ Главная</span>' : ''}</div>
             <p class="text-[10px] text-emerald-400/75 leading-snug">${escapeHtml(cfg.desc)}</p>
           </div>
         </div>
@@ -1122,6 +1127,25 @@ function renderDailyQuestsCard(u, now) {
       </div>
     `;
   }).join('');
+}
+
+function renderDailyQuestsCard(u, now) {
+  const container = document.getElementById('dailyQuestsContainer');
+  const streakBadge = document.getElementById('dailyQuestStreakBadge');
+  const poolBadge = document.getElementById('dailyQuestPoolInfoBadge');
+  if (!container) return;
+  const q = normalizeUserDailyQuests(u, now);
+  const iqCfg = Core.appData?.settings?.imperialQuests || DEFAULT_SETTINGS.imperialQuests;
+  const incBr = calculateUserHourlyIncomeBreakdown(u, Core.appData, now);
+  const realInfo = calculateRealAverageDailyIncome(u, incBr, iqCfg);
+  const currentTrackDay = Math.max(1, Number(q.nextTrackDay || q.trackDay || 1));
+  if (streakBadge) {
+    streakBadge.innerText = `🔥 Серия: День ${currentTrackDay} (x${Math.min(1.25, Math.max(1, q.streakMultiplier)).toFixed(2)})`;
+  }
+  if (poolBadge) {
+    poolBadge.innerText = `База (24ч / баланс): ${formatBaity(realInfo.avgDailyRealIncome || 0)} • Пул 5 поручений (~${Number(realInfo.dailyPoolPct ?? 12)}%): ${formatBaity(realInfo.dailyQuestPool || 0)}`;
+  }
+  container.innerHTML = buildUnifiedImperialQuestCardsHtml(q, realInfo);
 }
 
 function renderTreasuryDepositsCard(u, now) {
@@ -1169,6 +1193,7 @@ export function renderEarnAndLoansView() {
 
   const now = Core.getServerTime();
   renderDailyQuestsCard(u, now);
+  updateV85EconomyBadges();
   renderTreasuryDepositsCard(u, now);
   const taxDecl = calculateUserTaxDeclaration(u, Core.appData.loans, Core.appData.settings, now, Core.state.isDemoMode);
 
@@ -1637,21 +1662,27 @@ export function renderMinesBoard(revealAll = false) {
   const minesState = Core.minesState;
   const frag = document.createDocumentFragment();
 
+  const revealedMinesArr = Array.isArray(minesState.revealedMines) ? minesState.revealedMines : [];
   for (let idx = 0; idx < 25; idx++) {
     const isRev = minesState.revealed.includes(idx);
     const isDefused = minesState.defusedMines.includes(idx);
-    const isMine = false;
+    const isExploded = minesState.explodedMine === idx;
+    const isPostGameMine = !minesState.active && (revealAll || revealedMinesArr.length > 0) && revealedMinesArr.includes(idx);
     const btn = document.createElement('button');
     btn.type = 'button';
 
-    if (isDefused) {
+    if (isExploded) {
+      btn.className = 'w-full h-full rounded-xl bg-rose-900 border-2 border-rose-400 text-white flex items-center justify-center text-lg shadow-[0_0_18px_rgba(244,63,94,0.85)] animate-bounce';
+      btn.innerHTML = '💥';
+    } else if (isDefused) {
       btn.className = 'w-full h-full rounded-xl bg-amber-900/90 border-2 border-amber-400 text-amber-200 flex items-center justify-center text-lg shadow-[0_0_15px_rgba(251,191,36,0.7)]';
       btn.innerHTML = '🛡️';
     } else if (isRev) {
-      btn.className = isMine
-        ? 'w-full h-full rounded-xl bg-rose-900 border-2 border-rose-400 text-white flex items-center justify-center text-lg shadow-[0_0_15px_rgba(244,63,94,0.8)] animate-bounce'
-        : 'w-full h-full rounded-xl bg-emerald-900/90 border-2 border-emerald-400 text-bank-gold flex items-center justify-center text-lg shadow-[0_0_12px_rgba(16,185,129,0.5)]';
-      btn.innerHTML = isMine ? '💣' : '💎';
+      btn.className = 'w-full h-full rounded-xl bg-emerald-900/90 border-2 border-emerald-400 text-bank-gold flex items-center justify-center text-lg shadow-[0_0_12px_rgba(16,185,129,0.5)]';
+      btn.innerHTML = '💎';
+    } else if (isPostGameMine) {
+      btn.className = 'w-full h-full rounded-xl bg-rose-950/80 border border-rose-500/60 text-rose-300 flex items-center justify-center text-base opacity-90';
+      btn.innerHTML = '💣';
     } else {
       btn.className = `w-full h-full rounded-xl bg-bank-darkest hover:bg-bank-card border ${minesState.active ? 'border-emerald-500/50 hover:border-bank-gold cursor-pointer' : 'border-bank-border opacity-75'} flex items-center justify-center text-emerald-500/40 text-xs font-mono transition-all active:scale-95`;
       btn.innerHTML = '<i class="fa-solid fa-cube"></i>';
@@ -1685,6 +1716,7 @@ export function renderMinesBoard(revealAll = false) {
     radarBtn.innerText = `📡 Радар (${radarCount})`;
   }
 
+  if (typeof window !== 'undefined' && typeof window.renderPolygonAchievementsStrip === 'function') window.renderPolygonAchievementsStrip();
   if (cashBtn) {
     const winAmt = Math.round(minesState.bet * minesState.multiplier);
     cashBtn.disabled = !minesState.active || safeOpenedCount === 0 || minesState.busy;
@@ -3193,6 +3225,7 @@ export function renderAdminView() {
   Core.renderAdminAllMailsView();
   if (Core.renderAdminOverviewDashboard) Core.renderAdminOverviewDashboard();
   if (Core.renderAdminDecorationsList) Core.renderAdminDecorationsList();
+  hydrateAdminEconomyV85Inputs();
 }
 
 export function renderDashboardRecentTransactions(u) {
@@ -3230,4 +3263,113 @@ export function renderDashboardRecentTransactions(u) {
       </div>
     `;
   }).join('');
+}
+
+// =========================================================================
+// V8.5.0: ИМПЕРАТОРСКИЕ ПОРУЧЕНИЯ (14-ДНЕВНЫЙ ТРЕК В СТИЛЕ BRAWL STARS),
+// ДИНАМИЧЕСКИЙ ЛИМИТ ПЕРЕВОДА, БОНУС ПИТОМЦЕВ И АДМИН-НАСТРОЙКИ v8.5.0
+// =========================================================================
+
+export function renderImperialQuestsModal() {
+  if (!Core || !Core.state.currentUser) return;
+  const u = Core.findUser(Core.state.currentUser);
+  if (!u) return;
+  const now = Core.getServerTime();
+  const q = normalizeUserDailyQuests(u, now);
+  const iqCfg = Core.appData?.settings?.imperialQuests || DEFAULT_SETTINGS.imperialQuests;
+  const incBrModal = calculateUserHourlyIncomeBreakdown(u, Core.appData, now);
+  const realInfoModal = calculateRealAverageDailyIncome(u, incBrModal, iqCfg);
+  const realAvgDaily = Number(realInfoModal?.avgDailyRealIncome || 0);
+
+  const streakEl = document.getElementById('imperialModalStreakBadge');
+  const incomeEl = document.getElementById('imperialModalRealIncomeBadge');
+  const trackEl = document.getElementById('imperialRewardTrackList');
+  const questsEl = document.getElementById('imperialModalQuestsGrid');
+
+  const currentTrackDay = Math.max(1, Number(q.nextTrackDay || q.trackDay || 1));
+  if (streakEl) streakEl.innerText = `🔥 Бесконечная серия: День ${currentTrackDay} (x${Math.min(1.25, Math.max(1, q.streakMultiplier)).toFixed(2)})`;
+  if (incomeEl) incomeEl.innerText = `База (24ч / баланс): ${formatBaity(realAvgDaily)} • Пул поручений: ~${Number(realInfoModal.dailyPoolPct ?? 12)}% (${formatBaity(realInfoModal.dailyQuestPool || 0)})`;
+
+  if (trackEl) {
+    const claimedDays = q.trackClaimedDays || {};
+    const claimedRaw = q.trackClaimed || {};
+    // Показываем текущее окно из 14 дней бесконечной серии (1-14, 15-28, 29-42, ...)
+    const windowStart = Math.floor((currentTrackDay - 1) / 14) * 14 + 1;
+    const nodes = [];
+    for (let d = windowStart; d < windowStart + 14; d++) {
+      nodes.push(getImperialTrackNodeForDay(d));
+    }
+    trackEl.innerHTML = nodes.map(node => {
+      const isClaimed = !!(claimedDays[String(node.day)] || claimedRaw[`d${node.day}`]);
+      const isUnlocked = node.day <= currentTrackDay;
+      const isClaimable = isUnlocked && !isClaimed;
+      const cls = [
+        'mb-imperial-node',
+        node.milestone ? 'is-milestone' : '',
+        isClaimed ? 'is-claimed' : isClaimable ? 'is-claimable' : 'opacity-65'
+      ].filter(Boolean).join(' ');
+      return `
+        <div class="${cls}">
+          <span class="text-[9px] font-mono uppercase ${node.milestone ? 'text-bank-gold font-bold' : 'text-emerald-400/80'}">День ${node.day}${node.milestone ? ' ★' : ''}</span>
+          <div class="w-9 h-9 rounded-xl bg-bank-surface border ${node.milestone ? 'border-bank-gold/60 text-bank-gold' : 'border-emerald-500/40 text-emerald-300'} flex items-center justify-center text-sm">
+            <i class="fa-solid ${sanitizeFaIcon(node.icon)}"></i>
+          </div>
+          <div class="text-[10px] font-royal font-bold text-white leading-tight min-h-[26px] flex items-center">${escapeHtml(node.label)}</div>
+          ${isClaimed
+            ? `<span class="text-[9px] font-bold text-emerald-400 uppercase">✓ Забрано</span>`
+            : isClaimable
+              ? `<button type="button" onclick="claimImperialTrackDay(${node.day}, this)" class="tap-btn w-full py-1 px-2 rounded-lg bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-[9px] uppercase">Забрать</button>`
+              : `<span class="text-[9px] font-mono text-emerald-400/50">🔒 День ${node.day}</span>`
+          }
+        </div>
+      `;
+    }).join('');
+  }
+
+  if (questsEl) {
+    questsEl.innerHTML = buildUnifiedImperialQuestCardsHtml(q, realInfoModal);
+  }
+}
+
+export function openImperialQuestsModal() {
+  const modal = document.getElementById('imperialQuestsModal');
+  if (!modal) return;
+  renderImperialQuestsModal();
+  modal.classList.remove('hidden');
+}
+
+export function updateV85EconomyBadges() {
+  if (!Core || !Core.state.currentUser) return;
+  const u = Core.findUser(Core.state.currentUser);
+  if (!u) return;
+  if (typeof window !== 'undefined' && typeof window.checkAndShowEmailReminderBanner === 'function') window.checkAndShowEmailReminderBanner();
+  const petBadge = document.getElementById('dashboardPetBonusBadge');
+  if (petBadge) {
+    const pct = getUserPetBonusPct(u);
+    petBadge.innerHTML = pct > 0
+      ? `<i class="fa-solid fa-paw text-amber-300 mr-1"></i>Бонус питомцев к доходу: <b class="text-amber-300">+${pct.toFixed(1)}%</b>`
+      : `<i class="fa-solid fa-paw text-emerald-400/70 mr-1"></i>Питомцы: <span class="text-emerald-300/80">Легендарный +1.5% / Секретный +5%</span>`;
+  }
+}
+
+export function hydrateAdminEconomyV85Inputs() {
+  if (!Core) return;
+  const s = Core.appData?.settings || {};
+  const ex = { ...DEFAULT_SETTINGS.exchange, ...(s.exchange || {}) };
+  const iq = { ...DEFAULT_SETTINGS.imperialQuests, ...(s.imperialQuests || {}) };
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+  setVal('admExMinFloor', ex.minFloorMultiplier);
+  setVal('admExFeeRate', (Number(ex.feeRate) * 100).toFixed(2));
+  setVal('admExProfitTax', (Number(ex.profitTaxRate) * 100).toFixed(1));
+  setVal('admExBaseDepth', ex.baseLiquidityDepth);
+  setVal('admExSlippageExp', ex.slippageExponent);
+  setVal('admExReversion', (Number(ex.meanReversionRate) * 100).toFixed(1));
+  setVal('admIqPct', iq.dailyPoolPct ?? iq.dynamicRewardPct ?? 12);
+  setVal('admIqMin', iq.dynamicMinReward ?? 1500);
+  setVal('admIqMax', 0);
+}
+
+if (typeof window !== 'undefined') {
+  window.openImperialQuestsModal = openImperialQuestsModal;
+  window.renderImperialQuestsModal = renderImperialQuestsModal;
 }

@@ -76,6 +76,16 @@ function hydrateInputs() {
   setVal('admPetsHpDrain', currentCfg.hpDrainPerHour);
   setVal('admPetsMarketFee', currentCfg.marketFeePercent);
   setVal('admPetsReviveMult', currentCfg.reviveMultiplier);
+  setVal('admPetsBonusLeg', currentCfg.incomeBonuses?.legendary ?? 1.5);
+  setVal('admPetsBonusSec', currentCfg.incomeBonuses?.secret ?? 5.0);
+  setVal('admPetsReturnMult', currentCfg.returnToCardMultiplier ?? 3.5);
+  setVal('admPetsAutoTempPrice', currentCfg.autoFeed?.tempPrice ?? 100000000);
+  setVal('admPetsAutoTempHours', currentCfg.autoFeed?.tempDurationHours ?? 168);
+  setVal('admPetsAutoTempFeeds', currentCfg.autoFeed?.tempMaxFeedings ?? 50);
+  setVal('admPetsAutoPermPrice', currentCfg.autoFeed?.permPrice ?? 1000000000);
+  setVal('admOddsEpicPackEpic', currentCfg.packs?.epic_pack?.odds?.epic ?? 13);
+  setVal('admOddsEpicPackLeg', currentCfg.packs?.epic_pack?.odds?.legendary ?? 1.4);
+  setVal('admOddsEpicPackSec', currentCfg.packs?.epic_pack?.odds?.secret ?? 0.1);
 
   const fallbackCraft = { common: 5, rare: 4, epic: 3, legendary: 2, secret: 1 };
   ['common', 'rare', 'epic', 'legendary', 'secret'].forEach(r => {
@@ -109,6 +119,26 @@ function readConfigFromInputs() {
   next.hpDrainPerHour = Math.max(1, Math.min(200, getNum('admPetsHpDrain', 10)));
   next.marketFeePercent = Math.max(0, Math.min(25, getNum('admPetsMarketFee', 5)));
   next.reviveMultiplier = Math.max(1, Math.min(20, getNum('admPetsReviveMult', 5)));
+  next.returnToCardMultiplier = Math.max(1.5, Math.min(10, getNum('admPetsReturnMult', 3.5)));
+  next.incomeBonuses = {
+    ...(next.incomeBonuses || {}),
+    legendary: Math.max(0, Math.min(20, getNum('admPetsBonusLeg', 1.5))),
+    secret: Math.max(0, Math.min(50, getNum('admPetsBonusSec', 5.0)))
+  };
+  next.autoFeed = {
+    ...(next.autoFeed || {}),
+    tempPrice: Math.max(100000, Math.round(getNum('admPetsAutoTempPrice', 100000000))),
+    tempDurationHours: Math.max(1, Math.min(720, Math.round(getNum('admPetsAutoTempHours', 168)))),
+    tempMaxFeedings: Math.max(1, Math.min(500, Math.round(getNum('admPetsAutoTempFeeds', 50)))),
+    permPrice: Math.max(1000000, Math.round(getNum('admPetsAutoPermPrice', 1000000000)))
+  };
+  if (next.packs?.epic_pack?.odds) {
+    const ep = Math.max(1, Math.min(60, getNum('admOddsEpicPackEpic', 13)));
+    const lg = Math.max(0.1, Math.min(20, getNum('admOddsEpicPackLeg', 1.4)));
+    const sc = Math.max(0.01, Math.min(5, getNum('admOddsEpicPackSec', 0.1)));
+    const rem = Math.max(10, Number((100 - ep - lg - sc).toFixed(2)));
+    next.packs.epic_pack.odds = { common: 0, rare: rem, epic: ep, legendary: lg, secret: sc };
+  }
 
   ['common', 'rare', 'epic', 'legendary', 'secret'].forEach(r => {
     if (next.rarities?.[r]) {

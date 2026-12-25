@@ -1,10 +1,16 @@
 {
-  "version": "8.4.0",
-  "cacheSchema": 21,
-  "stage": "v7.5.0-release",
-  "releasedAt": "2026-12-22",
-  "buildDate": "2026-12-22",
-  "notes": "BANK OF MIROBYTE V8.3.0: полная синхронизация тем и жидкого стекла в Питомцах, перекраска зелёного текста под любую тему (включая Ч/Б Гатс/Берсерк), возврат 3D-кастомизации банковской карты, 20 тем с отсылками к франшизам и ало-красный Capri, исправлен сдвиг Боковой полоски + добавлено всплывающее меню подразделов по удержанию (0.32с), убраны остаточные рамки в публичном профиле.",
-  "releaseDate": "2026-12-23",
-  "buildLabel": "V7.4.0 Beta (Timed Gym Formula, Pet Shelter Refund, Catalog Card Inspector, Rip Fly-Away, Food Counter, 25M Beta Balance)"
+  "version": "9.1.2",
+  "codename": "Imperial Economy & Critical Fix",
+  "stage": "v9.1.1-release",
+  "releasedAt": "2026-12-24",
+  "buildLabel": "V9.1.1 Critical Fix & Deployment Compatibility",
+  "notes": "Исправлена инициализация core.js (восстановлены утерянные функции Полигона, восстановлены все кнопки и обработчики window.*), добавлена защита serviceWorker в notifications.js, полностью удалён pointermove-эффект Liquid Glass с сохранением статического объёма водного стекла, исправлена передача тела запросов в pets.js и importmap в pets/index.html, обновлены инструкции локального запуска (LOCAL_TESTING.md) и публикации на GitHub Pages (GITHUB_DEPLOY_GUIDE.md).",
+  "compatibility": {
+    "firebaseRtdb": true,
+    "cloudFunctionsOptional": true,
+    "githubPages": true,
+    "preserveAccounts": true,
+    "breakingDataReset": false
+  },
+  "releaseName": "Imperial Quests Unified & Uncapped Balance/24h Scaling"
 }

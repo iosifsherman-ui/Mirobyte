@@ -438,7 +438,7 @@ export function handleNotificationGoClick(dedupeKey, dbKey, linkJson) {
 }
 
 function bindServiceWorkerDeepLinkListener() {
-  if (swMessageBound || typeof navigator === 'undefined' || !('serviceWorker' in navigator)) return;
+  if (swMessageBound || typeof navigator === 'undefined' || !navigator.serviceWorker || typeof navigator.serviceWorker.addEventListener !== 'function') return;
   swMessageBound = true;
   navigator.serviceWorker.addEventListener('message', (event) => {
     const msg = event?.data;

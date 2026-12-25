@@ -949,43 +949,116 @@ export function renderHonorsCatalogModal() {
     return;
   }
 
+  gridEl.className = 'mb-ach-grid flex-1 min-h-0 overflow-y-auto custom-scrollbar pr-1';
   gridEl.innerHTML = filtered.map(h => {
-    const rm = h.rarityMeta;
+    const rm = h.rarityMeta || HONOR_RARITIES.common;
     const isFeatured = featuredSet.has(h.id);
     const progText = h.target >= 10000 ? `${formatBaity(h.current)} / ${formatBaity(h.target)}` : `${h.current} / ${h.target}`;
+    const rewardPts = Number(h.points || rm.points || 10);
+    const rewardText = h.rewardLabel || `+${rewardPts} престижа`;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(h.percent || 0))));
     return `
-      <div class="mb-honor-card ${rm.badgeCls} ${h.unlocked ? 'is-unlocked' : 'is-locked'}">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div class="mb-honor-card-icon flex-shrink-0">
-              <i class="fa-solid ${escapeHtml(h.icon)}"></i>
+      <article class="mb-ach-card ${rm.badgeCls || ''} ${h.unlocked ? 'is-unlocked' : 'is-locked'}">
+        <div class="mb-ach-head">
+          <div class="mb-ach-icon" aria-hidden="true">
+            <i class="fa-solid ${escapeHtml(h.icon || 'fa-trophy')}"></i>
+          </div>
+          <div class="mb-ach-title-wrap">
+            <div class="mb-ach-pills">
+              <span class="mb-honor-rarity-pill">${rm.symbol || '★'} ${escapeHtml(rm.label || 'Обычное')}</span>
+              ${h.unlocked
+                ? '<span class="mb-ach-status is-done"><i class="fa-solid fa-check mr-1"></i>Получено</span>'
+                : '<span class="mb-ach-status is-lock"><i class="fa-solid fa-lock mr-1"></i>Закрыто</span>'}
             </div>
-            <div class="min-w-0">
-              <div class="flex items-center gap-1.5 flex-wrap">
-                <span class="mb-honor-rarity-pill">${rm.symbol} ${escapeHtml(rm.label)}</span>
-                ${h.unlocked ? '<span class="px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/50 text-emerald-300 text-[8px] font-mono uppercase font-bold">Получено</span>' : '<span class="px-1.5 py-0.5 rounded bg-black/50 border border-bank-border text-emerald-400/60 text-[8px] font-mono uppercase">В процессе</span>'}
-              </div>
-              <h4 class="font-royal font-black text-xs sm:text-sm text-white mt-0.5 truncate">${escapeHtml(h.title)}</h4>
-            </div>
+            <h4 class="mb-ach-title">${escapeHtml(h.title || '')}</h4>
           </div>
           ${isOwner && h.unlocked ? `
-            <button type="button" onclick="toggleHonorInFeatured('${escapeJsAttr(h.id)}')" class="tap-btn px-2 py-1 rounded-lg text-[9px] font-bold uppercase whitespace-nowrap ${isFeatured ? 'bg-bank-gold text-black' : 'bg-bank-darkest border border-bank-gold/40 text-bank-gold hover:bg-bank-card'}">
-              ${isFeatured ? '★ В витрине' : '+ В витрину'}
+            <button type="button" onclick="toggleHonorInFeatured('${escapeJsAttr(h.id)}')" class="tap-btn mb-ach-pin-btn ${isFeatured ? 'is-pinned' : ''}" title="${isFeatured ? 'Убрать из витрины' : 'Добавить в витрину профиля'}">
+              ${isFeatured ? '★ Витрина' : '+ Витрина'}
             </button>
           ` : ''}
         </div>
-        <p class="text-[11px] text-emerald-100/85 mt-2 leading-snug">${escapeHtml(h.description)}</p>
-        <div class="text-[10px] text-emerald-400/75 mt-1">Условие: ${escapeHtml(h.conditionText)}</div>
-        <div class="mt-2.5 space-y-1">
-          <div class="flex items-center justify-between text-[9px] font-mono">
-            <span class="text-emerald-300/80">${h.achievedAt && h.unlocked ? `Получено: ${escapeHtml(h.achievedAt)}` : `Прогресс: ${escapeHtml(progText)}`}</span>
-            <span class="font-bold text-bank-gold">${h.percent}%</span>
-          </div>
-          <div class="h-1.5 w-full rounded-full bg-black/70 overflow-hidden border border-bank-border/70">
-            <div class="h-full bg-gradient-to-r from-emerald-500 to-bank-gold transition-all duration-300" style="width:${h.percent}%"></div>
+
+        <div class="mb-ach-body">
+          <p class="mb-ach-desc">${escapeHtml(h.description || h.desc || '')}</p>
+          <div class="mb-ach-cond">
+            <i class="fa-solid fa-bullseye text-bank-gold/80 mr-1"></i><span>${escapeHtml(h.conditionText || 'Выполните условие достижения')}</span>
           </div>
         </div>
-      </div>
+
+        <div class="mb-ach-footer">
+          <div class="mb-ach-meta-row">
+            <span class="mb-ach-reward"><i class="fa-solid fa-award mr-1"></i>${escapeHtml(rewardText)}</span>
+            <span class="mb-ach-pct">${pct}%</span>
+          </div>
+          <div class="mb-ach-progress-track">
+            <div class="mb-ach-progress-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="mb-ach-subline">
+            <span>${h.achievedAt && h.unlocked ? `Получено: ${escapeHtml(h.achievedAt)}` : `Прогресс: ${escapeHtml(progText)}`}</span>
+          </div>
+        </div>
+      </article>
     `;
   }).join('');
+}
+
+export function renderPolygonAchievementsStrip() {
+  const box = document.getElementById('polygonAchievementsContainer');
+  if (!box || !Core || !Core.state.currentUser) return;
+  const u = Core.findUser(Core.state.currentUser);
+  if (!u) return;
+  const evalRes = evaluateUserHonors(u, Core.appData);
+  const list = (evalRes.list || [])
+    .filter(h => h.category === 'cosmos' || h.category === 'gambling' || h.category === 'polygon' || /полигон|мин|сапёр|кристалл/i.test(`${h.title || ''} ${h.description || ''} ${h.desc || ''}`))
+    .sort((a, b) => (Number(b.unlocked) - Number(a.unlocked)) || (b.percent - a.percent))
+    .slice(0, 8);
+  if (!list.length) {
+    box.innerHTML = `<div class="text-xs text-emerald-400/60 py-4 text-center">Достижения Кибер-Полигона появятся после первых запусков.</div>`;
+    return;
+  }
+  box.className = 'mb-ach-grid mb-ach-grid-polygon';
+  box.innerHTML = list.map(h => {
+    const rm = h.rarityMeta || HONOR_RARITIES.common;
+    const pct = Math.max(0, Math.min(100, Math.round(Number(h.percent || 0))));
+    const rewardPts = Number(h.points || rm.points || 10);
+    const progText = h.target >= 10000 ? `${formatBaity(h.current)} / ${formatBaity(h.target)}` : `${h.current} / ${h.target}`;
+    return `
+      <article class="mb-ach-card is-compact ${rm.badgeCls || ''} ${h.unlocked ? 'is-unlocked' : 'is-locked'}">
+        <div class="mb-ach-head">
+          <div class="mb-ach-icon" aria-hidden="true">
+            <i class="fa-solid ${escapeHtml(h.icon || 'fa-trophy')}"></i>
+          </div>
+          <div class="mb-ach-title-wrap">
+            <div class="mb-ach-pills">
+              <span class="mb-honor-rarity-pill">${rm.symbol || '★'} ${escapeHtml(rm.label || 'Обычное')}</span>
+              ${h.unlocked
+                ? '<span class="mb-ach-status is-done"><i class="fa-solid fa-check mr-1"></i>Получено</span>'
+                : '<span class="mb-ach-status is-lock"><i class="fa-solid fa-lock mr-1"></i>Закрыто</span>'}
+            </div>
+            <h4 class="mb-ach-title">${escapeHtml(h.title || '')}</h4>
+          </div>
+        </div>
+        <div class="mb-ach-body">
+          <p class="mb-ach-desc">${escapeHtml(h.description || h.desc || '')}</p>
+          <div class="mb-ach-cond">
+            <i class="fa-solid fa-bullseye text-bank-gold/80 mr-1"></i><span>${escapeHtml(h.conditionText || '')}</span>
+          </div>
+        </div>
+        <div class="mb-ach-footer">
+          <div class="mb-ach-meta-row">
+            <span class="mb-ach-reward"><i class="fa-solid fa-award mr-1"></i>+${rewardPts} престижа</span>
+            <span class="mb-ach-pct">${pct}%</span>
+          </div>
+          <div class="mb-ach-progress-track">
+            <div class="mb-ach-progress-fill" style="width:${pct}%"></div>
+          </div>
+          <div class="mb-ach-subline"><span>${escapeHtml(progText)}</span></div>
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+if (typeof window !== 'undefined') {
+  window.renderPolygonAchievementsStrip = renderPolygonAchievementsStrip;
 }

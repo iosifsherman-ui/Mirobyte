@@ -1274,6 +1274,7 @@ export async function verifyTurnstileForAction(actionType = 'register') {
 // 9. РЕНДЕР СЕКЦИЙ В НАСТРОЙКАХ БЕЗОПАСНОСТИ И МОДАЛКЕ «МОИ АККАУНТЫ»
 // -------------------------------------------------------------------------
 export function renderSecurityExtendedPanels() {
+  if (typeof window !== 'undefined' && typeof window.renderAccountEmailSecurityCard === 'function') window.renderAccountEmailSecurityCard();
   renderMyAccountsSection();
   renderMyDevicesSection();
   renderPushNotificationsSection();
@@ -1511,11 +1512,22 @@ export function renderPushNotificationsSection() {
 function renderProtectionStatusSection() {
   const box = document.getElementById('settingsProtectionStatusBox');
   if (!box) return;
+  const fbReady = typeof firebase !== 'undefined' && Array.isArray(firebase.apps) && firebase.apps.length > 0;
+  const apiReady = isBackendApiConfigured();
+  let jwtActive = false;
+  try {
+    jwtActive = apiReady && typeof firebase !== 'undefined' && typeof firebase.auth === 'function' && !!firebase.auth().currentUser;
+  } catch (e) { jwtActive = false; }
+  const turnstileReady = isTurnstileConfigured();
+  const appCheckReady = isAppCheckConfigured();
+
   const items = [
+    { label: 'Firebase Realtime Database', ok: fbReady, text: fbReady ? 'Подключена' : 'Нет соединения' },
+    { label: 'Серверный API (Cloud Functions)', ok: apiReady, text: apiReady ? 'Подключён' : 'Не подключён (RTDB-режим)' },
+    { label: 'JWT / Firebase Auth', ok: jwtActive, text: jwtActive ? 'Активен (JWT)' : (apiReady ? 'Ожидает входа' : 'Не подключён (требует Cloud Functions)') },
     { label: 'Хеширование паролей', ok: true, text: 'PBKDF2-SHA256 (120 000 итераций)' },
-    { label: 'Cloudflare Turnstile (CAPTCHA)', ok: isTurnstileConfigured(), text: isTurnstileConfigured() ? 'Активно (серверная проверка)' : 'Ожидает настройки turnstileSiteKey' },
-    { label: 'Firebase App Check', ok: isAppCheckConfigured(), text: isAppCheckConfigured() ? 'Активно (reCAPTCHA v3)' : 'Ожидает настройки appCheckSiteKey' },
-    { label: 'Серверный API (Cloud Functions)', ok: isBackendApiConfigured(), text: isBackendApiConfigured() ? 'Подключён' : 'Совместимый режим RTDB (ожидает деплоя server/functions)' }
+    { label: 'Cloudflare Turnstile (CAPTCHA)', ok: turnstileReady, text: turnstileReady ? 'Подключён' : 'Не подключён (нет turnstileSiteKey)' },
+    { label: 'Firebase App Check', ok: appCheckReady, text: appCheckReady ? 'Подключён (reCAPTCHA v3)' : 'Не подключён (нет appCheckSiteKey)' }
   ];
   box.innerHTML = `
     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">

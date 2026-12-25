@@ -9,7 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="../css/theme.css?v=8.4.0">
+  <link rel="stylesheet" href="../css/theme.css?v=9.1.2">
 
   <script>
     tailwind.config = {
@@ -37,10 +37,14 @@
   <script type="importmap">
   {
     "imports": {
-      "./pets.js": "../js/pets.js?v=8.4.0",
-      "./pets-catalog.js": "../js/pets-catalog.js?v=8.4.0",
-      "./pets-profanity.js": "../js/pets-profanity.js?v=8.4.0",
-      "./security-config.js": "../js/security-config.js?v=8.4.0"
+      "./pets.js": "../js/pets.js?v=9.1.2",
+      "./pets-catalog.js": "../js/pets-catalog.js?v=9.1.2",
+      "./pets-profanity.js": "../js/pets-profanity.js?v=9.1.2",
+      "./security-config.js": "../js/security-config.js?v=9.1.2",
+      "../js/pets.js": "../js/pets.js?v=9.1.2",
+      "../js/pets-catalog.js": "../js/pets-catalog.js?v=9.1.2",
+      "../js/pets-profanity.js": "../js/pets-profanity.js?v=9.1.2",
+      "../js/security-config.js": "../js/security-config.js?v=9.1.2"
     }
   }
   </script>
@@ -270,6 +274,20 @@
       } catch (e) {}
     })();
   </script>
+
+  <script>
+    (function () {
+      if (window.location.protocol === 'file:') {
+        window.addEventListener('DOMContentLoaded', function () {
+          var bar = document.createElement('div');
+          bar.id = 'mbFileProtocolBanner';
+          bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:99999;background:#7f1d1d;color:#fef2f2;padding:10px 16px;font-family:system-ui,sans-serif;font-size:13px;display:flex;align-items:center;justify-content:space-between;gap:12px;border-bottom:1px solid #f87171;box-shadow:0 4px 20px rgba(0,0,0,0.45);';
+          bar.innerHTML = '<span><b>Открыто через file://</b> — браузер блокирует ES-модули при прямом открытии файла, поэтому кнопки не активны. Запустите проект через <b>VS Code Live Server</b> (HTTP) — см. <code>LOCAL_TESTING.md</code>.</span><button type="button" onclick="this.parentNode.remove()" style="background:#991b1b;color:#fff;border:1px solid #fca5a5;border-radius:8px;padding:4px 10px;cursor:pointer;font-weight:700;">OK</button>';
+          document.body.prepend(bar);
+        });
+      }
+    })();
+  </script>
 </head>
 <body class="pb-20 md:pb-16">
   <div id="mbAmbientOrbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -278,7 +296,7 @@
   <header class="sticky top-0 z-40 bg-bank-darkest/88 backdrop-blur-xl border-b border-bank-gold/25">
     <div class="max-w-7xl mx-auto px-3 sm:px-5 py-2 flex flex-wrap items-center justify-between gap-2">
       <div class="flex items-center gap-2">
-        <a href="../index.html?v=8.4.0" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface/90 border border-bank-border hover:border-bank-gold/50 text-emerald-300 hover:text-white text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
+        <a href="../#dashboard" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface/90 border border-bank-border hover:border-bank-gold/50 text-emerald-300 hover:text-white text-[11px] font-royal font-bold uppercase flex items-center gap-1.5">
           <i class="fa-solid fa-arrow-left"></i> Банк
         </a>
         <h1 class="font-royal font-black text-xs sm:text-sm text-bank-gold tracking-wider flex items-center gap-1.5">
@@ -315,7 +333,7 @@
         <i class="fa-solid fa-lock text-rose-300 shrink-0"></i>
         <span><b>Требуется вход в счёт:</b> авторизуйтесь в Банке Миробайт, чтобы открывать паки и управлять питомником с реального баланса.</span>
       </div>
-      <a href="../index.html?v=8.4.0" class="tap-btn shrink-0 px-3.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[11px] uppercase">Войти в банк</a>
+      <a href="../#dashboard" class="tap-btn shrink-0 px-3.5 py-1.5 rounded-xl bg-bank-gold text-black font-royal font-black text-[11px] uppercase">Войти в банк</a>
     </div>
 
     <!-- 1. МАГАЗИН (3 ПОДВКЛАДКИ: СТИКЕРПАКИ / КОРМ / ПЬЕДЕСТАЛЫ) -->
@@ -361,6 +379,7 @@
 
     <!-- 2. ПИТОМНИК -->
     <section id="petsPane-kennel" class="hidden space-y-3">
+      <div id="petsEconBonusBanner" class="bg-bank-surface/90 border border-amber-500/35 rounded-2xl p-3 guilloche-panel"></div>
       <div class="glass-panel rounded-2xl p-3.5 flex flex-wrap items-center justify-between gap-2.5">
         <div>
           <h2 class="font-royal font-black text-base sm:text-lg text-white">Мой питомник</h2>
@@ -443,6 +462,11 @@
 
     <!-- 5. ОБЩИЙ P2P-РЫНОК -->
     <section id="petsPane-market" class="hidden space-y-3">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <button type="button" onclick="window.__petsSetMarketType('all')" class="tap-btn px-3 py-1 rounded-xl bg-bank-surface border border-bank-border text-[11px] font-bold text-emerald-100 hover:border-bank-gold">Все лоты</button>
+        <button type="button" onclick="window.__petsSetMarketType('pet')" class="tap-btn px-3 py-1 rounded-xl bg-bank-surface border border-amber-400/50 text-[11px] font-bold text-amber-200 hover:border-bank-gold">🐾 Выращенные питомцы</button>
+        <button type="button" onclick="window.__petsSetMarketType('card')" class="tap-btn px-3 py-1 rounded-xl bg-bank-surface border border-emerald-500/40 text-[11px] font-bold text-emerald-200 hover:border-bank-gold">🃏 Карточки</button>
+      </div>
       <div class="glass-panel rounded-2xl p-3 flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="font-royal font-black text-base sm:text-lg text-white">Общий P2P-рынок карточек</h2>
@@ -630,7 +654,7 @@
   <div id="buySlotModal" class="hidden fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4" onclick="if(event.target===this) window.__petsCloseModal('buySlotModal')">
     <div class="w-full max-w-md rounded-3xl bg-bank-surface border border-bank-gold/45 p-5 space-y-3 shadow-2xl">
       <div class="flex items-center justify-between">
-        <h3 class="font-royal font-black text-base text-bank-gold">Купить слот питомника</h3>
+        <h3 class="font-royal font-black text-base text-bank-gold">Управление слотами питомника</h3>
         <button type="button" onclick="window.__petsCloseModal('buySlotModal')" class="text-emerald-300 hover:text-white text-sm"><i class="fa-solid fa-xmark"></i></button>
       </div>
       <p class="text-xs text-emerald-200/80">Выберите редкость слота. В слот можно заселить питомца этой редкости или ниже.</p>
@@ -669,6 +693,19 @@
   <!-- Тост-уведомление -->
   <div id="petsToast" class="hidden"></div>
 
-  <script type="module" src="../js/pets.js?v=8.4.0"></script>
+  <script type="module" src="../js/pets.js?v=9.1.2"></script>
+
+  <!-- V9.1.2: ПОДРОБНАЯ КАРТОЧКА ПИТОМЦА -->
+  <div id="petDetailModal" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-3" onclick="if(event.target===this)this.classList.add('hidden')">
+    <div class="w-full max-w-lg max-h-[90vh] overflow-y-auto custom-scrollbar bg-bank-surface border-2 border-bank-gold/50 rounded-3xl p-4 sm:p-5 guilloche-panel space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-bank-border pb-2">
+        <h3 class="font-royal text-sm font-black text-bank-gold"><i class="fa-solid fa-paw mr-1.5"></i>Карточка питомца</h3>
+        <button type="button" onclick="document.getElementById('petDetailModal').classList.add('hidden')" class="tap-btn w-7 h-7 rounded-xl bg-bank-darkest border border-bank-border text-emerald-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+      <div id="petDetailModalBody" class="space-y-3"></div>
+    </div>
+  </div>
 </body>
 </html>

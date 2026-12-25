@@ -68,3 +68,13 @@ export function isAppCheckConfigured() {
     SECURITY_CONFIG.appCheckSiteKey
   );
 }
+
+export function getBackendModeInfo() {
+  const configured = isBackendApiConfigured();
+  return {
+    mode: configured ? 'cloud-functions' : 'rtdb-only',
+    apiConfigured: configured,
+    apiBaseUrl: configured ? SECURITY_CONFIG.apiBaseUrl.trim().replace(/\/+$/, '') : '',
+    label: configured ? 'Cloud Functions API подключён' : 'RTDB-режим (Cloud Functions API не настроен)'
+  };
+}

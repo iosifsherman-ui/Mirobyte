@@ -22,7 +22,8 @@ import {
   REAL_ESTATE_CATALOG,
   COSMIC_EMPIRE_CATALOG,
   DEFAULT_MARKET_ASSETS,
-  getUserBusinessSlotsEntries
+  getUserBusinessSlotsEntries,
+  calculateUserHourlyIncomeBreakdown
 } from './math.js';
 
 import {
@@ -237,6 +238,7 @@ export function buildPublicProfileViewModel(targetUser, viewerUsername, customSe
   // Строгая фильтрация финансовых сведений по настройкам приватности
   const canSeeBalance = (!asVisitor) || (ps.visibility.finance && ps.privacy.showBalance);
   const canSeeNetWorth = (!asVisitor) || (ps.visibility.finance && ps.privacy.showCollectionValue);
+  const canSeeIncome = (!asVisitor) || (ps.visibility.finance && ps.privacy.showIncome !== false);
 
   const hiddenSet = new Set(ps.hiddenItemIds || []);
   const inv = Array.isArray(targetUser?.inventory) ? targetUser.inventory : [];
@@ -371,6 +373,7 @@ export function buildPublicProfileViewModel(targetUser, viewerUsername, customSe
     finance: {
       balance: canSeeBalance ? Math.max(0, Number(targetUser?.balance || 0)) : null,
       netWorth: canSeeNetWorth ? netWorthRaw : null,
+      incomeBreakdown: canSeeIncome ? calculateUserHourlyIncomeBreakdown(targetUser, Core?.appData?.marketAssets || {}, Core?.appData?.settings || {}) : null,
       cardVisible: !asVisitor || ps.visibility.finance
     },
     headerBgUrl: verifiedHeaderBgUrl,
@@ -535,6 +538,28 @@ export function renderProfileDocumentHtml(vm, opts = {}) {
     if (b.id === 'finance') {
       const balStr = vm.finance.balance !== null ? formatBaity(vm.finance.balance) : 'Скрыто владельцем';
       const nwStr = vm.finance.netWorth !== null ? formatBaity(vm.finance.netWorth) : 'Скрыто владельцем';
+      const inc = vm.finance.incomeBreakdown;
+      const incHtml = inc ? `
+        <div class="p-3 rounded-2xl bg-bank-darkest/85 border border-emerald-500/25 space-y-1.5">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] uppercase tracking-wider text-emerald-400/80 font-bold"><i class="fa-solid fa-chart-line mr-1"></i>Доход в час</span>
+            <span class="font-mono font-black text-sm text-emerald-300">+${formatBaity(inc.totalHourly)}/ч</span>
+          </div>
+          <div class="grid grid-cols-2 sm:grid-cols-3 gap-1.5 text-[10px] font-mono text-emerald-200/85">
+            <div>Бизнесы: <b>${formatBaity(inc.businessesHourly)}</b></div>
+            <div>Недвиж.: <b>${formatBaity(inc.realEstateHourly)}</b></div>
+            <div>Космос: <b>${formatBaity(inc.cosmosHourly)}</b></div>
+            <div>Дивиденды: <b>${formatBaity(inc.dividendsHourly)}</b></div>
+            <div>Питомцы: <b>${formatBaity(inc.petsHourly)}</b></div>
+            <div class="text-amber-300">Бонус пит.: <b>+${Number(inc.petBonusPct || 0).toFixed(1)}%</b></div>
+          </div>
+        </div>
+      ` : `
+        <div class="p-2.5 rounded-2xl bg-bank-darkest/60 border border-bank-border/60 flex items-center justify-between text-[11px]">
+          <span class="text-emerald-400/70">Доход в час</span>
+          <span class="font-mono text-emerald-400/60">Скрыто владельцем</span>
+        </div>
+      `;
       const bgStyle = vm.cardBgImage ? `background-image: linear-gradient(135deg, rgba(2,6,4,0.72), rgba(5,17,12,0.82)), url('${escapeHtml(vm.cardBgImage)}');` : '';
       return `
         <div data-profile-block="finance" class="bg-bank-surface/95 border border-bank-border rounded-3xl ${densityPad} guilloche-panel ${dimCls} space-y-3">
@@ -571,6 +596,7 @@ export function renderProfileDocumentHtml(vm, opts = {}) {
               </div>
             </div>
           </div>
+          ${incHtml}
         </div>
       `;
     }
@@ -993,7 +1019,8 @@ export async function saveProfileEditorDraft(btnEl = null) {
       showJewelry: Boolean(editorDraft.privacy.showJewelry),
       showCars: Boolean(editorDraft.privacy.showCars),
       showOtherAssets: Boolean(editorDraft.privacy.showOtherAssets),
-      showCollectionValue: Boolean(editorDraft.privacy.showCollectionValue)
+      showCollectionValue: Boolean(editorDraft.privacy.showCollectionValue),
+      showIncome: editorDraft.privacy.showIncome !== false
     },
     featuredHonors: verifiedFeatured,
     showcaseOrder: editorDraft.showcaseOrder || ['business', 'realestate', 'cosmos', 'garage', 'art', 'stamps', 'jewelry'],
@@ -1308,6 +1335,10 @@ export function renderProfileVisualEditor() {
           <label class="p-2 rounded-xl bg-bank-darkest border border-bank-border flex items-center justify-between text-xs text-emerald-100 cursor-pointer">
             <span>Показывать чистую стоимость активов</span>
             <input type="checkbox" ${editorDraft.privacy.showCollectionValue ? 'checked' : ''} onchange="toggleProfileDraftPrivacy('showCollectionValue')" class="w-4 h-4 accent-emerald-500">
+          </label>
+          <label class="flex items-center justify-between gap-2 p-2.5 rounded-xl bg-bank-darkest border border-bank-border cursor-pointer">
+            <span class="text-xs text-emerald-100">Показывать почасовой доход и источники</span>
+            <input type="checkbox" ${editorDraft.privacy.showIncome !== false ? 'checked' : ''} onchange="toggleProfileDraftPrivacy('showIncome')" class="w-4 h-4 accent-emerald-500">
           </label>
         </div>
       </div>

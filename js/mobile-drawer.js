@@ -425,7 +425,7 @@ function getSubItemsForRailKey(key) {
   }
   if (key === 'more') {
     return [
-      { label: 'Питомцы', icon: 'fa-paw', onclick: "window.location.href='./pets/index.html?v=8.4.0'" },
+      { label: 'Питомцы', icon: 'fa-paw', onclick: "window.location.href='./pets/#kennel'" },
       { label: 'Кибер-Полигон', icon: 'fa-shuttle-space', onclick: "navigateRoute('/club')" },
       { label: 'Настройки', icon: 'fa-sliders', onclick: "navigateRoute('/settings')" },
       { label: 'Интерфейс', icon: 'fa-palette', onclick: "navigateRoute('/settings'); setTimeout(()=>switchSettingsCategory('device'),40)" },
@@ -972,7 +972,7 @@ export function handleMobileDrawerAction(action) {
       Core.navigateTab('dashboard');
       break;
     case 'pets':
-      window.location.href = './pets/index.html?v=8.4.0';
+      window.location.href = './pets/#kennel';
       return;
     case 'earn':
       Core.navigateRoute('/earn');
@@ -1301,7 +1301,7 @@ function initDrawerAndDockListeners() {
 
 
 // -------------------------------------------------------------------------
-// 8. БОКОВОЙ ЯЗЫЧОК ШАПКИ (EDGE PILL — В СТИЛЕ 43672.jpg, V8.4.0)
+// 8. БОКОВОЙ ЯЗЫЧОК ШАПКИ (EDGE PILL — В СТИЛЕ 43672.jpg, V8.5.1)
 // -------------------------------------------------------------------------
 let edgePillCollapsed = false;
 

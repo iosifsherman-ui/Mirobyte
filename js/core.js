@@ -87,7 +87,18 @@ import {
   calculateUserCosmicRent,
   computeGrowingAssetMeanPrice,
   sanitizeMarketAssetRecord,
+  DEFAULT_EXCHANGE_CONFIG,
+  DEFAULT_TRANSFER_LIMIT_CONFIG,
+  DEFAULT_IMPERIAL_QUEST_CONFIG,
+  IMPERIAL_REWARD_TRACK,
+  getImperialTrackNodeForDay,
+  getImperialQuestRewardBaity,
   calculateExchangeTradeQuote,
+  computeMarketTickStep,
+  calculateDynamicTransferLimit,
+  calculateRealAverageDailyIncome,
+  getUserPetBonusPct,
+  calculateUserHourlyIncomeBreakdown,
   calculateMaxAffordableShares,
   calculatePendingStockDividends,
   getServerDayKey,
@@ -453,7 +464,7 @@ export const appData = {
   petsData: {}
 };
 
-export const APP_VERSION = '8.4.0';
+export const APP_VERSION = '9.1.2';
 export const CACHE_SCHEMA_VERSION = 5;
 
 export const MirobyteCache = (() => {
@@ -2396,9 +2407,7 @@ export async function upgradeCosmicBaseLevel(cosId, baseKey, btnEl = null) {
 // -------------------------------------------------------------------------
 // 8. ОСТАЛЬНЫЕ ОБРАБОТЧИКИ (КИБЕР-ПОЛИГОН, ТОРГЪ, БИРЖА, QR, НАСТРОЙКИ, АДМИНКА)
 // -------------------------------------------------------------------------
-export let minesState = { active: false, bet: 0, minesCount: 3, minePositions: [], revealed: [], defusedMines: [], hasShield: false, multiplier: 1.0, busy: false, startedAtServerMs: 0 };
-let gameStartTime = 0;
-
+// v9.1.2: Серверный Кибер-Сапёр — скрытые бомбы НИКОГДА не хранятся в minesState или DOM!
 function validateImageUploadFile(file) {
   if (!file) return false;
   if (!String(file.type || '').startsWith('image/') || file.type === 'image/svg+xml') {
@@ -2417,12 +2426,7 @@ export function getPolygonServerDateKey() {
   return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, '0')}-${String(d.getUTCDate()).padStart(2, '0')}`;
 }
 
-export function getUserPolygonDailyEarned(userObj) {
-  if (!userObj) return 0;
-  const todayKey = getPolygonServerDateKey();
-  if (userObj.polygonDailyDate !== todayKey) return 0;
-  return Math.max(0, Math.round(Number(userObj.polygonDailyEarned || 0)));
-}
+
 
 export async function checkAndRecordPolygonDailyProfit(username, netProfitAmount) {
   if (state.isDemoMode || !username || netProfitAmount <= 0) return { allowed: true };
@@ -2449,32 +2453,7 @@ export async function checkAndRecordPolygonDailyProfit(username, netProfitAmount
   return { allowed: true };
 }
 
-export async function buyPolygonBooster(boosterType, btnEl = null) {
-  return withOperationLock(`buy_booster_${boosterType}`, btnEl, async () => {
-    if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
-    const u = findUser(state.currentUser);
-    if (!u || u.isBlocked) return;
 
-    const cSet = appData.settings?.casino || DEFAULT_SETTINGS.casino;
-    let price = 100, title = 'Модуль';
-    if (boosterType === 'shield') { price = Number(cSet.shieldPrice || 150); title = '🛡️ Бронещит Сапёра'; }
-    else if (boosterType === 'radar') { price = Number(cSet.radarPrice || 100); title = '📡 Импульсный Радар'; }
-    else return;
-
-    if ((u.balance || 0) < price) return showToast(`Недостаточно Байти! Требуется ${formatBaity(price)}.`, 'error');
-
-    const opId = newOperationId('BOOST');
-    if (!await atomicBalanceChange(u.username, -price, { requireFunds: true, operationId: opId })) return;
-    await addTreasuryTaxOrProfit(price);
-
-    const uKey = normalizeLogin(u.username);
-    const curCount = Number(u.polygonBoosters?.[boosterType] || 0);
-    await db.ref(`bankData/users/${uKey}/polygonBoosters/${boosterType}`).set(curCount + 1);
-
-    showToast(`Модуль «${title}» приобретён (${curCount + 1} шт.)!`, 'success');
-    renderCasinoClubView();
-  });
-}
 
 export function getValidatedCasinoBet() {
   if (guardDemoReadOnly()) return null;
@@ -2518,170 +2497,342 @@ export function adjustCasinoBet(action) {
   inp.value = cur;
 }
 
+
+
+
+export let minesState = {
+  active: false, gameId: null, bet: 0, minesCount: 3,
+  revealed: [], defusedMines: [], explodedMine: null, revealedMines: [],
+  hasShield: false, multiplier: 1.0, busy: false, startedAtServerMs: 0
+};
+// Приватный замыкаемый буфер ТОЛЬКО для оффлайн/демо-режима (недоступен из window/minesState/консоли)
+let _demoPrivateMineSlots = [];
+
+export function getUserPolygonDailyEarned(userObj) {
+  if (!userObj) return 0;
+  const todayKey = getServerDayKey(getServerTime());
+  if (userObj.polygonDailyDate !== todayKey) return 0;
+  return Math.max(0, Math.round(Number(userObj.polygonDailyEarned || 0)));
+}
+
+async function consumePolygonDailyProfitAllowance(username, netProfitAmount) {
+  if (netProfitAmount <= 0 || state.isDemoMode) return { allowed: true, remaining: POLYGON_DAILY_EARN_LIMIT };
+  const uKey = normalizeLogin(username);
+  const todayKey = getServerDayKey(getServerTime());
+  let remainingAfter = POLYGON_DAILY_EARN_LIMIT;
+  let exceeded = false;
+  const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
+    if (!userSnap) return userSnap;
+    const curDate = userSnap.polygonDailyDate || '';
+    const curEarned = curDate === todayKey ? Math.round(Number(userSnap.polygonDailyEarned || 0)) : 0;
+    if (curEarned + netProfitAmount > POLYGON_DAILY_EARN_LIMIT) {
+      exceeded = true;
+      remainingAfter = Math.max(0, POLYGON_DAILY_EARN_LIMIT - curEarned);
+      return;
+    }
+    userSnap.polygonDailyDate = todayKey;
+    userSnap.polygonDailyEarned = curEarned + netProfitAmount;
+    remainingAfter = Math.max(0, POLYGON_DAILY_EARN_LIMIT - userSnap.polygonDailyEarned);
+    return cleanFirebaseObject(userSnap);
+  });
+  return { allowed: tx.committed && !exceeded, remaining: remainingAfter };
+}
+
+export async function buyPolygonBooster(boosterType, btnEl = null) {
+  return withOperationLock(`buy_booster_${boosterType}`, btnEl, async () => {
+    if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
+    if (boosterType !== 'shield' && boosterType !== 'radar') return;
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+    const cSet = appData.settings?.casino || DEFAULT_SETTINGS.casino;
+    const price = boosterType === 'shield' ? Number(cSet.shieldPrice || 150) : Number(cSet.radarPrice || 100);
+    if ((u.balance || 0) < price) return showToast(`Недостаточно Байти! Требуется ${formatBaity(price)}.`, 'error');
+
+    const opId = newOperationId('BST');
+    if (!await atomicBalanceChange(u.username, -price, { requireFunds: true, operationId: opId })) {
+      return showToast('Недостаточно Байти!', 'error');
+    }
+    await addTreasuryTaxOrProfit(price);
+    const uKey = normalizeLogin(u.username);
+    const curCount = Number(u.polygonBoosters?.[boosterType] || 0);
+    await db.ref(`bankData/users/${uKey}/polygonBoosters/${boosterType}`).set(curCount + 1);
+    const title = boosterType === 'shield' ? '🛡️ Щит Сапёра' : '📡 Радар Сапёра';
+    await db.ref(`bankData/transactions/${opId}`).set({
+      id: opId, from: u.username, to: 'КИБЕР-ПОЛИГОН (БУСТЕРЫ)', amount: price,
+      comment: `Покупка бустера: ${title}`, timestamp: new Date(getServerTime()).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
+    });
+    showToast(`Куплен бустер ${title}!`, 'success');
+    renderClubView();
+  });
+}
+
+export function setQuickClubBet(amount) {
+  const inp = document.getElementById('clubBetInput');
+  if (inp) inp.value = String(amount);
+}
+
 export function switchCasinoGame(gameKey) {
   state.currentCasinoGame = (gameKey === 'mining') ? 'mining' : 'mines';
   ['mines', 'mining'].forEach(k => {
     const view = document.getElementById(`casinoGameView-${k}`);
-    const btn = document.getElementById(`casinoTabBtn-${k}`);
     if (view) view.classList.toggle('hidden', k !== state.currentCasinoGame);
+    const btn = document.getElementById(`clubSubTab-${k}`);
     if (btn) {
       btn.className = k === state.currentCasinoGame
-        ? 'tap-btn p-2.5 rounded-2xl text-[11px] sm:text-sm font-royal font-bold uppercase bg-gradient-to-r from-emerald-500 to-emerald-700 text-emerald-950 shadow-lg flex items-center justify-center gap-1.5 transition-all'
-        : 'tap-btn p-2.5 rounded-2xl text-[11px] sm:text-sm font-royal font-bold uppercase bg-bank-surface text-emerald-300 border border-bank-border hover:bg-bank-card flex items-center justify-center gap-1.5 transition-all';
+        ? 'tap-btn py-2.5 px-3 rounded-2xl font-royal font-black text-xs uppercase bg-gradient-to-r from-purple-600 to-indigo-600 text-white shadow-lg border border-purple-400/60 transition-all'
+        : 'tap-btn py-2.5 px-3 rounded-2xl font-royal font-bold text-xs uppercase bg-bank-darkest text-purple-300 border border-purple-500/30 hover:border-bank-gold transition-all';
     }
   });
   if (state.currentCasinoGame === 'mines') renderMinesBoard();
-  if (state.currentCasinoGame === 'mining') renderSpaceMiningView();
+  else renderSpaceMiningView();
 }
 
 export async function startMinesGame(btnEl = null) {
   return withOperationLock('casino_mines_start', btnEl || document.getElementById('minesStartBtn'), async () => {
     if (minesState.active || minesState.busy) return;
     if (appData.settings?.casino?.minesEnabled === false) return showToast('Симулятор «Кибер-Сапёр» временно отключён!', 'error');
-    const bet = getValidatedCasinoBet();
-    if (!bet) return;
-
+    const cSet = appData.settings?.casino || DEFAULT_SETTINGS.casino;
+    const bet = parseStrictPositiveInt(document.getElementById('clubBetInput')?.value, cSet.minBet || 10, cSet.maxBet || 50000);
+    if (bet === null) return showToast(`Ставка должна быть от ${cSet.minBet || 10} до ${cSet.maxBet || 50000} ฿!`, 'error');
     const minesCount = Math.min(10, Math.max(1, parseInt(document.getElementById('minesCountSelect')?.value || '3', 10)));
+    const wantShield = !!document.getElementById('minesUseShieldCheck')?.checked;
     minesState.busy = true;
-    renderMinesBoard();
 
     try {
-      const opId = newOperationId('MINES');
-      if (!await atomicBalanceChange(state.currentUser, -bet, { requireFunds: true, operationId: opId })) return showToast('Не удалось списать энерго-пакет.', 'error');
-
       const u = findUser(state.currentUser);
-      const uKey = normalizeLogin(u.username);
-      const wantShield = !!document.getElementById('minesUseShieldCheck')?.checked;
+      if (!u || u.isBlocked) return;
+
+      // Серверный режим: бомбы генерируются и хранятся ТОЛЬКО на сервере (bankSecurity/polygonGames)
+      if (isBackendApiConfigured() && !state.isDemoMode) {
+        const res = await apiPostAuthenticated('/polygon/mines/start', { bet, minesCount, useShield: wantShield });
+        if (!res.ok || !res.data?.ok) {
+          return showToast(res.data?.error || 'Не удалось запустить игру на сервере!', 'error');
+        }
+        const d = res.data;
+        Object.assign(minesState, {
+          active: true, gameId: d.gameId, bet: d.bet, minesCount: d.minesCount,
+          revealed: [], defusedMines: [], explodedMine: null, revealedMines: [],
+          hasShield: Boolean(d.hasShield), multiplier: 1.0, startedAtServerMs: d.startedAtMs || getServerTime()
+        });
+        incrementDailyQuestProgress(u.username, 'polygon');
+        renderMinesBoard();
+        return;
+      }
+
+      // Оффлайн/демо-режим: бомбы строго в приватном замыкании (не в minesState!)
+      const opId = newOperationId('MINES');
+      if (!await atomicBalanceChange(state.currentUser, -bet, { requireFunds: true, operationId: opId })) {
+        return showToast('Недостаточно Байти!', 'error');
+      }
       const shieldOwned = Number(u?.polygonBoosters?.shield || 0);
-      let hasShieldForRound = false;
+      let shieldUsed = false;
       if (wantShield && shieldOwned > 0) {
-        hasShieldForRound = true;
+        const uKey = normalizeLogin(u.username);
         await db.ref(`bankData/users/${uKey}/polygonBoosters/shield`).set(shieldOwned - 1);
+        shieldUsed = true;
       }
-
       const positions = [];
+      const arr = new Uint32Array(25);
+      crypto.getRandomValues(arr);
+      let ptr = 0;
       while (positions.length < minesCount) {
-        const r = Math.floor(Math.random() * 25);
-        if (!positions.includes(r)) positions.push(r);
+        const pos = arr[ptr++ % 25] % 25;
+        if (!positions.includes(pos)) positions.push(pos);
       }
-
-      gameStartTime = getServerTime();
+      _demoPrivateMineSlots = positions;
       Object.assign(minesState, {
-        active: true, bet, minesCount, minePositions: positions,
-        revealed: [], defusedMines: [], hasShield: hasShieldForRound,
-        multiplier: 1.0, busy: false, startedAtServerMs: gameStartTime
+        active: true, gameId: opId, bet, minesCount,
+        revealed: [], defusedMines: [], explodedMine: null, revealedMines: [],
+        hasShield: shieldUsed, multiplier: 1.0, startedAtServerMs: getServerTime()
       });
-      renderCasinoClubView();
       incrementDailyQuestProgress(u.username, 'polygon');
-      showToast(`Миссия начата! Пакет: ${formatBaity(bet)}${hasShieldForRound ? ' (🛡️ Щит активен)' : ''}`, 'info');
+      renderMinesBoard();
     } finally {
       minesState.busy = false;
-      renderMinesBoard();
     }
   });
 }
 
-export async function useMinesRadarPulse(btnEl = null) {
+export async function useMinesRadar(btnEl = null) {
+  return withOperationLock('mines_radar_use', btnEl, async () => {
+    if (!minesState.active || minesState.busy || !state.currentUser) return;
+    const u = findUser(state.currentUser);
+    const radarOwned = Number(u?.polygonBoosters?.radar || 0);
+    if (radarOwned <= 0) return showToast('У вас нет Радаров! Купите бустер выше.', 'error');
+
+    if (isBackendApiConfigured() && !state.isDemoMode) {
+      minesState.busy = true;
+      try {
+        const res = await apiPostAuthenticated('/polygon/mines/radar', { gameId: minesState.gameId });
+        if (!res.ok || !res.data?.ok) return showToast(res.data?.error || 'Ошибка радара!', 'error');
+        const d = res.data;
+        minesState.revealed = d.revealed || [];
+        minesState.defusedMines = d.defusedMines || [];
+        minesState.multiplier = Number(d.multiplier || minesState.multiplier);
+        minesState.active = Boolean(d.active);
+        if (!d.active && Array.isArray(d.revealedMines)) minesState.revealedMines = d.revealedMines;
+        renderMinesBoard();
+        showToast('📡 Радар просканировал сектор и открыл безопасную клетку!', 'success');
+      } finally {
+        minesState.busy = false;
+      }
+      return;
+    }
+
+    const safeHidden = [];
+    for (let i = 0; i < 25; i++) {
+      if (!minesState.revealed.includes(i) && !minesState.defusedMines.includes(i) && !_demoPrivateMineSlots.includes(i)) safeHidden.push(i);
+    }
+    if (safeHidden.length === 0) return showToast('Все безопасные секторы уже открыты!', 'info');
+    const uKey = normalizeLogin(u.username);
+    await db.ref(`bankData/users/${uKey}/polygonBoosters/radar`).set(radarOwned - 1);
+    const pick = safeHidden[Math.floor(Math.random() * safeHidden.length)];
+    showToast('📡 Радар просканировал сектор и подсветил безопасный узел!', 'success');
+    await clickMinesTile(pick, true);
+  });
+}
+
+export async function clickMinesTile(idx, isFromRadar = false) {
+  if (!minesState.active || minesState.busy || minesState.revealed.includes(idx) || minesState.defusedMines.includes(idx)) return;
+  minesState.busy = true;
+
+  try {
+    if (isBackendApiConfigured() && !state.isDemoMode) {
+      const res = await apiPostAuthenticated('/polygon/mines/reveal', { gameId: minesState.gameId, tileIndex: idx });
+      if (!res.ok || !res.data?.ok) {
+        showToast(res.data?.error || 'Ошибка проверки клетки.', 'error');
+        return;
+      }
+      const d = res.data;
+      minesState.revealed = d.revealed || [];
+      minesState.defusedMines = d.defusedMines || [];
+      minesState.hasShield = Boolean(d.hasShield);
+      minesState.multiplier = Number(d.multiplier || 0);
+      minesState.active = Boolean(d.active);
+
+      if (d.outcome === 'defused') {
+        showToast('🛡️ ЩИТ СРАБОТАЛ! Вирус обезврежен, игра продолжается!', 'info');
+      } else if (d.outcome === 'boom') {
+        minesState.explodedMine = d.explodedMine;
+        minesState.revealedMines = Array.isArray(d.revealedMines) ? d.revealedMines : [idx];
+        showToast(`💥 ВЗРЫВ ВИРУСА! Пакет ${formatBaity(minesState.bet)} ушёл в Казну.`, 'error');
+      } else if (d.outcome === 'win_all') {
+        minesState.revealedMines = Array.isArray(d.revealedMines) ? d.revealedMines : [];
+        showToast(`💎 ВСЕ СЕКТОРЫ ОТКРЫТЫ! Выигрыш +${formatBaity(d.winAmt || 0)}!`, 'success');
+      }
+      renderMinesBoard();
+      return;
+    }
+
+    // Демо/оффлайн-режим (без раскрытия скрытых бомб до конца раунда)
+    const houseEdge = Number(appData.settings?.casino?.houseEdge || 6);
+    if (_demoPrivateMineSlots.includes(idx)) {
+      if (minesState.hasShield) {
+        minesState.hasShield = false;
+        minesState.defusedMines.push(idx);
+        renderMinesBoard();
+        showToast('🛡️ ЩИТ СРАБОТАЛ! Вирус обезврежен, вы можете продолжать или забрать приз!', 'info');
+        return;
+      }
+      minesState.explodedMine = idx;
+      minesState.revealedMines = [..._demoPrivateMineSlots];
+      minesState.active = false;
+      await addTreasuryTaxOrProfit(minesState.bet);
+      renderMinesBoard();
+      showToast(`💥 ВЗРЫВ ВИРУСА! Пакет ${formatBaity(minesState.bet)} ушёл в Казну.`, 'error');
+      return;
+    }
+
+    minesState.revealed.push(idx);
+    const safeOpenedCount = minesState.revealed.length;
+    minesState.multiplier = calculateMinesNextMultiplier(minesState.minesCount, safeOpenedCount, houseEdge);
+    renderMinesBoard();
+    if (safeOpenedCount >= (25 - minesState.minesCount)) await cashoutMinesGame();
+  } finally {
+    minesState.busy = false;
+  }
+}
+
+export function useMinesRadarPulse(btnEl = null) {
   return withOperationLock('mines_radar_use', btnEl, async () => {
     if (!minesState.active || minesState.busy || !state.currentUser) return;
     const u = findUser(state.currentUser);
     const radarOwned = Number(u?.polygonBoosters?.radar || 0);
     if (radarOwned <= 0) return showToast('Нет Импульсных Радаров!', 'error');
 
-    const safeHidden = [];
-    for (let i = 0; i < 25; i++) {
-      if (!minesState.revealed.includes(i) && !minesState.defusedMines.includes(i) && !minesState.minePositions.includes(i)) safeHidden.push(i);
-    }
-    if (safeHidden.length === 0) return;
-
-    const uKey = normalizeLogin(u.username);
-    await db.ref(`bankData/users/${uKey}/polygonBoosters/radar`).set(radarOwned - 1);
-    const targetIdx = safeHidden[Math.floor(Math.random() * safeHidden.length)];
-    showToast('📡 Радар открыл безопасный кристалл!', 'info');
-    await clickMinesTile(targetIdx, true);
-  });
-}
-
-export async function clickMinesTile(idx, isFromRadar = false) {
-  if (guardDemoReadOnly()) return;
-  if (!minesState.active || minesState.busy || minesState.revealed.includes(idx) || minesState.defusedMines.includes(idx)) return;
-  minesState.busy = true;
-
-  const houseEdge = Number(appData.settings?.casino?.houseEdge || 6);
-  if (!isFromRadar && !minesState.minePositions.includes(idx) && minesState.revealed.length >= 2 && Math.random() * 100 < (houseEdge * 0.45)) {
-    const unrevealedSafe = [];
-    for (let i = 0; i < 25; i++) {
-      if (i !== idx && !minesState.revealed.includes(i) && !minesState.defusedMines.includes(i) && !minesState.minePositions.includes(i)) unrevealedSafe.push(i);
-    }
-    if (unrevealedSafe.length > 0) minesState.minePositions[0] = idx;
-  }
-
-  if (minesState.minePositions.includes(idx)) {
-    if (minesState.hasShield) {
-      minesState.hasShield = false;
-      minesState.defusedMines.push(idx);
+    minesState.busy = true;
+    renderMinesBoard();
+    try {
+      if (isBackendApiConfigured() && !state.isDemoMode) {
+        const res = await apiPostAuthenticated('/polygon/mines/radar', { gameId: minesState.gameId });
+        if (typeof res.safeTile === 'number' && !minesState.revealed.includes(res.safeTile)) {
+          minesState.revealed.push(res.safeTile);
+        }
+        if (typeof res.multiplier === 'number') minesState.multiplier = res.multiplier;
+        showToast('📡 Радар открыл безопасную ячейку!', 'success');
+      } else if (state.isDemoMode && typeof _demoMinesRevealSafe === 'function') {
+        const safeIdx = _demoMinesRevealSafe();
+        if (safeIdx !== null) {
+          minesState.revealed.push(safeIdx);
+          showToast('📡 Радар (демо) открыл безопасную ячейку!', 'success');
+        }
+      } else {
+        showToast('Импульсный радар Кибер-Полигона требует подключённого сервера Cloud Functions (apiBaseUrl).', 'info');
+      }
+    } catch (e) {
+      showToast(e?.message || 'Ошибка активации радара', 'error');
+    } finally {
       minesState.busy = false;
       renderMinesBoard();
-      showToast('🛡️ БРОНЕЩИТ СРАБОТАЛ! Вирус обезврежен!', 'success');
-      return;
     }
-    minesState.revealed.push(idx);
-    minesState.active = false;
-    await addTreasuryTaxOrProfit(minesState.bet);
-    minesState.busy = false;
-    renderMinesBoard(true);
-    showToast(`💥 ВЗРЫВ ВИРУСА! Пакет ${formatBaity(minesState.bet)} ушёл в Казну.`, 'error');
-    return;
-  }
-
-  minesState.revealed.push(idx);
-  const safeOpenedCount = minesState.revealed.filter(i => !minesState.minePositions.includes(i)).length;
-  minesState.multiplier = calculateMinesNextMultiplier(minesState.minesCount, safeOpenedCount, houseEdge);
-  minesState.busy = false;
-  renderMinesBoard();
-  if (safeOpenedCount >= (25 - minesState.minesCount)) await cashoutMinesGame();
+  });
 }
 
 export async function cashoutMinesGame(btnEl = null) {
   return withOperationLock('casino_mines_cashout', btnEl || document.getElementById('minesCashoutBtn'), async () => {
-    const safeOpenedCount = minesState.revealed.filter(i => !minesState.minePositions.includes(i)).length;
+    const safeOpenedCount = minesState.revealed.length;
     if (!minesState.active || safeOpenedCount === 0 || minesState.busy) return;
     minesState.busy = true;
 
-    const deltaTime = getServerTime() - Number(minesState.startedAtServerMs || gameStartTime || 0);
-    if (deltaTime < POLYGON_MIN_MINES_TIME_MS) {
-      minesState.active = false;
-      minesState.busy = false;
-      logSecurityEvent('Античит Кибер-Полигона (Speedhack)', `@${state.currentUser} попытался завершить Сапёр за ${deltaTime} мс`, 'warn');
-      renderMinesBoard(true);
-      return showToast('Античит Службы Безопасности: физически невозможная скорость прохождения! Начисление заблокировано.', 'error');
-    }
-
-    const winAmt = Math.round(minesState.bet * minesState.multiplier);
-    const netProfit = Math.max(0, winAmt - minesState.bet);
-
-    const dailyCheck = await checkAndRecordPolygonDailyProfit(state.currentUser, netProfit);
-    if (!dailyCheck.allowed) {
-      await atomicBalanceChange(state.currentUser, minesState.bet, { operationId: newOperationId('MINESREF') });
-      minesState.active = false;
-      minesState.busy = false;
-      renderMinesBoard(true);
-      return showToast(dailyCheck.message, 'error');
-    }
-
-    minesState.active = false;
     try {
-      const opId = newOperationId('MINESWIN');
+      if (isBackendApiConfigured() && !state.isDemoMode) {
+        const res = await apiPostAuthenticated('/polygon/mines/cashout', { gameId: minesState.gameId });
+        if (!res.ok || !res.data?.ok) {
+          return showToast(res.data?.error || 'Не удалось вывести выигрыш.', 'error');
+        }
+        const d = res.data;
+        minesState.active = false;
+        minesState.revealedMines = Array.isArray(d.revealedMines) ? d.revealedMines : [];
+        renderMinesBoard();
+        showToast(`💎 Награда +${formatBaity(d.winAmt || 0)} (x${Number(d.multiplier || 1).toFixed(2)})!`, 'success');
+        return;
+      }
+
+      const deltaTime = getServerTime() - Number(minesState.startedAtServerMs || 0);
+      if (deltaTime < POLYGON_MIN_MINES_TIME_MS) {
+        minesState.active = false;
+        renderMinesBoard();
+        return showToast('Сработала защита Кибер-Полигона: слишком быстрый вывод!', 'error');
+      }
+      const winAmt = Math.round(minesState.bet * minesState.multiplier);
+      const netProfit = Math.max(0, winAmt - minesState.bet);
+      const capCheck = await consumePolygonDailyProfitAllowance(state.currentUser, netProfit);
+      if (!capCheck.allowed) {
+        await atomicBalanceChange(state.currentUser, minesState.bet, { operationId: newOperationId('MINESREF') });
+        minesState.active = false;
+        minesState.revealedMines = [..._demoPrivateMineSlots];
+        renderMinesBoard();
+        return showToast(`Достигнут суточный лимит Кибер-Полигона (${formatBaity(POLYGON_DAILY_EARN_LIMIT)}). Пакет возвращён.`, 'info');
+      }
+      minesState.active = false;
+      minesState.revealedMines = [..._demoPrivateMineSlots];
+      const opId = newOperationId('POL');
       await atomicBalanceChange(state.currentUser, winAmt, { operationId: opId });
       await recordPlayerFinancialStat(state.currentUser, 'income', 'polygon', netProfit > 0 ? netProfit : winAmt);
-      if (winAmt >= minesState.bet * 4 || winAmt >= 2000) {
-        logSecurityEvent('Крупная награда в Сапёре', `@${state.currentUser} получил ${winAmt} ฿ (x${minesState.multiplier.toFixed(2)})`, 'win');
-      }
       showToast(`💎 Награда +${formatBaity(winAmt)} (x${minesState.multiplier.toFixed(2)})!`, 'success');
+      renderMinesBoard();
     } finally {
       minesState.busy = false;
-      renderCasinoClubView();
-      renderMinesBoard(true);
     }
   });
 }
@@ -2928,32 +3079,81 @@ export function togglePhoneShellMode() {
   }, 100);
 }
 
+function getCleanBasePathname() {
+  const raw = window.location.pathname || '/';
+  // Убираем /index.html из видимой адресной строки, сохраняя путь каталога (для GitHub Pages / Netlify)
+  return raw.replace(/\/index\.html$/i, '/') || '/';
+}
+
+export function normalizeHashToRoute(rawHashStr) {
+  const clean = String(rawHashStr || '').replace(/^#\/?/, '').trim();
+  const low = clean.toLowerCase();
+  if (!low || low === 'dashboard' || low === 'home') return { route: '/', sub: null, profileUser: null };
+  if (low.startsWith('profile/')) {
+    let uname = clean.slice('profile/'.length).split('?')[0];
+    try { uname = decodeURIComponent(uname); } catch (e) {}
+    return { route: '/profile', sub: null, profileUser: uname || null };
+  }
+  if (low === 'profile') return { route: '/profile', sub: null, profileUser: null };
+  if (low === 'exchange') return { route: '/market', sub: 'exchange', profileUser: null };
+  if (low === 'market') return { route: '/market', sub: null, profileUser: null };
+  if (low === 'earn') return { route: '/earn', sub: null, profileUser: null };
+  if (low === 'club' || low === 'polygon') return { route: '/club', sub: null, profileUser: null };
+  if (low === 'settings' || low === 'seting') return { route: '/settings', sub: null, profileUser: null };
+  if (low === 'admin') return { route: '/admin', sub: null, profileUser: null };
+  return { route: '/', sub: null, profileUser: null };
+}
+
 export function detectInitialSlashRoute() {
   const path = (window.location.pathname || '').toLowerCase();
-  const rawHash = (window.location.hash || '').replace(/^#/, '');
-  const hash = rawHash.toLowerCase();
+  const rawHash = (window.location.hash || '');
   const params = new URLSearchParams(window.location.search);
   const searchRoute = (params.get('route') || '').toLowerCase();
   const profileUserParam = params.get('profileUser') || '';
-  if (rawHash.toLowerCase().startsWith('/profile/')) {
-    try {
-      state.pendingDeepLinkProfileUser = decodeURIComponent(rawHash.slice('/profile/'.length).split('?')[0]);
-    } catch (e) {
-      state.pendingDeepLinkProfileUser = rawHash.slice('/profile/'.length).split('?')[0];
+
+  // Убираем технические параметры (?v=...) и /index.html из видимой адресной строки
+  try {
+    const cleanBase = getCleanBasePathname();
+    const cleanParams = new URLSearchParams(window.location.search);
+    cleanParams.delete('v');
+    const keptQs = cleanParams.toString();
+    const parsedHash = normalizeHashToRoute(rawHash);
+    let desiredHash = rawHash;
+    if (parsedHash.route === '/profile' && parsedHash.profileUser) {
+      desiredHash = `#profile/${encodeURIComponent(parsedHash.profileUser)}`;
+    } else if (parsedHash.sub === 'exchange') {
+      desiredHash = '#exchange';
+    } else if (parsedHash.route !== '/') {
+      desiredHash = `#${parsedHash.route.slice(1)}`;
     }
+    const cleanUrl = cleanBase + (keptQs ? `?${keptQs}` : '') + (desiredHash || '');
+    if (window.location.pathname + window.location.search + window.location.hash !== cleanUrl) {
+      window.history.replaceState(null, document.title, cleanUrl);
+    }
+  } catch (e) {}
+
+  const fromHash = normalizeHashToRoute(rawHash);
+  if (fromHash.profileUser) {
+    state.pendingDeepLinkProfileUser = fromHash.profileUser;
     return '/profile';
   }
+  if (fromHash.sub === 'exchange') {
+    state.currentMarketSubTab = 'exchange';
+    return '/market';
+  }
+  if (fromHash.route !== '/') return fromHash.route;
+
   if (profileUserParam) {
     state.pendingDeepLinkProfileUser = profileUserParam;
     return '/profile';
   }
-  if (path.endsWith('/profile') || hash === '/profile' || searchRoute === 'profile') return '/profile';
-  if (path.endsWith('/admin') || path.includes('/admin/') || hash === '/admin' || searchRoute === 'admin') return '/admin';
-  if (path.endsWith('/market') || path.includes('/market/') || hash === '/market' || searchRoute === 'market') return '/market';
-  if (path.endsWith('/earn') || path.includes('/earn/') || hash === '/earn' || searchRoute === 'earn') return '/earn';
-  if (path.endsWith('/club') || path.includes('/club/') || hash === '/club' || searchRoute === 'club') return '/club';
-  if (path.endsWith('/settings') || hash === '/settings' || searchRoute === 'settings') return '/settings';
-  if (path.endsWith('/seting') || hash === '/seting' || searchRoute === 'seting') return '/seting';
+  if (path.endsWith('/profile') || searchRoute === 'profile') return '/profile';
+  if (path.endsWith('/admin') || path.includes('/admin/') || searchRoute === 'admin') return '/admin';
+  if (path.endsWith('/exchange') || searchRoute === 'exchange') { state.currentMarketSubTab = 'exchange'; return '/market'; }
+  if (path.endsWith('/market') || path.includes('/market/') || searchRoute === 'market') return '/market';
+  if (path.endsWith('/earn') || path.includes('/earn/') || searchRoute === 'earn') return '/earn';
+  if (path.endsWith('/club') || path.includes('/club/') || searchRoute === 'club') return '/club';
+  if (path.endsWith('/settings') || searchRoute === 'settings' || path.endsWith('/seting') || searchRoute === 'seting') return '/settings';
   return '/';
 }
 
@@ -3000,21 +3200,30 @@ export function openMarketDirect(subTab) {
 }
 
 export function navigateRoute(route) {
+  if (route === '/exchange') { state.currentMarketSubTab = 'exchange'; route = '/market'; }
   const normalized = ['/admin', '/market', '/earn', '/club', '/settings', '/seting', '/profile'].includes(route) ? route : '/';
   state.currentRoute = normalized;
   try {
+    const cleanBase = getCleanBasePathname();
     if (normalized === '/') {
-      if (window.location.hash) window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+      if (window.location.hash || window.location.search.includes('v=')) {
+        window.history.replaceState(null, document.title, cleanBase);
+      }
     } else if (normalized === '/profile') {
       const targetUser = state.activeProfileUsername || state.pendingDeepLinkProfileUser || state.currentUser || '';
-      const desiredHash = targetUser ? `#/profile/${encodeURIComponent(targetUser)}` : '#/profile';
+      const desiredHash = targetUser ? `#profile/${encodeURIComponent(targetUser)}` : '#profile';
       if (window.location.hash !== desiredHash) {
-        window.history.replaceState(null, document.title, window.location.pathname + window.location.search + desiredHash);
+        window.history.pushState(null, document.title, cleanBase + desiredHash);
+      }
+    } else if (normalized === '/market' && state.currentMarketSubTab === 'exchange') {
+      if (window.location.hash !== '#exchange') {
+        window.history.pushState(null, document.title, cleanBase + '#exchange');
       }
     } else {
-      const desiredHash = `#${normalized}`;
+      const slug = normalized === '/seting' ? 'settings' : normalized.slice(1);
+      const desiredHash = `#${slug}`;
       if (window.location.hash !== desiredHash) {
-        window.location.hash = normalized;
+        window.history.pushState(null, document.title, cleanBase + desiredHash);
       }
     }
   } catch (e) {}
@@ -3216,16 +3425,28 @@ export async function executeAssetTrade(mode, btnEl = null, overrideParams = nul
     const minMean = Math.max(5, Number(asset.minMeanPrice || def.minMeanPrice || 100));
     const opId = newOperationId('MKT');
 
-    if (isBackendApiConfigured()) {
+    const exCfg = appData.settings?.exchange || DEFAULT_EXCHANGE_CONFIG;
+    if (isBackendApiConfigured() && !state.isDemoMode) {
       try {
         const res = await apiPostAuthenticated('/economy/market-trade', {
           mode,
           assetId: asset.id,
-          qty
-        });
+          qty,
+          idempotencyKey: opId,
+          isLimitOrder: Boolean(overrideParams?.isLimitOrder)
+        }, { 'Idempotency-Key': opId });
+        if (!res.ok || !res.data?.ok) {
+          if (!overrideParams?.silentToast) showToast(res.data?.error || 'Ошибка сделки на сервере.', 'error');
+          return false;
+        }
+        const d = res.data;
+        incrementDailyQuestProgress(u.username, 'trade');
         if (!overrideParams?.silentToast) {
-          const actionLabel = mode === 'buy' ? 'Куплено' : 'Продано';
-          showToast(`📈 ${actionLabel} ${qty} шт. ${asset.id} (${formatBaity(res.grossAmount || 0)})`, 'success');
+          if (mode === 'buy') {
+            showToast(`📈 Куплено ${qty.toLocaleString()} шт. ${asset.id} за ${formatBaity(d.totalCost || d.totalAmount || 0)} (курс → ${formatBaity(d.nextPrice || 0)})`, 'success');
+          } else {
+            showToast(`📈 Продано ${qty.toLocaleString()} шт. ${asset.id}! Выплата: +${formatBaity(d.netPayout || d.totalAmount || 0)} (курс → ${formatBaity(d.nextPrice || 0)})`, 'success');
+          }
         }
         return true;
       } catch (err) {
@@ -3250,7 +3471,7 @@ export async function executeAssetTrade(mode, btnEl = null, overrideParams = nul
         const q = calculateExchangeTradeQuote(cur, 'buy', qty, 0);
         execQuote = q;
         const cShares = Math.max(0, Math.round(Number(cur.totalSharesBought || 0))) + qty;
-        const cMean = computeGrowingAssetMeanPrice(minMean, cShares);
+        const cMean = computeGrowingAssetMeanPrice(minMean, cShares, cur.meanPrice, q.nextPrice, cur.liquidityDepth || 25000, exCfg);
         const cHist = [...(cur.history || []).slice(-(MAX_CHART_POINTS - 1)), q.nextPrice];
         return cleanFirebaseObject({
           ...cur,
@@ -3337,7 +3558,7 @@ export async function executeAssetTrade(mode, btnEl = null, overrideParams = nul
         const q = calculateExchangeTradeQuote(cur, 'sell', qty, userAvgBuy);
         execQuote = q;
         const cShares = Math.max(0, Math.round(Number(cur.totalSharesBought || 0)) - qty);
-        const cMean = computeGrowingAssetMeanPrice(minMean, cShares);
+        const cMean = computeGrowingAssetMeanPrice(minMean, cShares, cur.meanPrice, q.nextPrice, cur.liquidityDepth || 25000, exCfg);
         const cHist = [...(cur.history || []).slice(-(MAX_CHART_POINTS - 1)), q.nextPrice];
         return cleanFirebaseObject({
           ...cur,
@@ -3419,7 +3640,8 @@ export async function claimStockDividends(btnEl = null) {
       if (!userSnap) return userSnap;
       const calc = calculatePendingStockDividends(userSnap, appData.marketAssets, now);
       if (calc.totalPending < 1) return;
-      paidAmt = calc.totalPending;
+      const petMult = 1 + getUserPetBonusPct(userSnap) / 100;
+      paidAmt = Math.floor(calc.totalPending * petMult);
       userSnap.balance = Math.round(Number(userSnap.balance || 0)) + paidAmt;
       userSnap.lastDividendClaimMs = now;
       if (!userSnap.stats) userSnap.stats = {};
@@ -3530,8 +3752,16 @@ export async function triggerMarketTick(isManual = false) {
   if (state.isDemoMode || !state.currentUser) return;
   const now = getServerTime();
 
-  // Синхронизируем тик через узел самой биржи (bankData/marketAssets/SHRM/lastTickMs),
-  // чтобы не зависеть от прав записи в bankData/settings и не плодить гонки при высоком онлайне
+  if (isBackendApiConfigured()) {
+    try {
+      const res = await apiPostAuthenticated('/economy/market-tick', { manual: isManual });
+      if (res.ok && res.data?.ok) {
+        if (isManual) showToast('Котировки Биржи синхронизированы сервером!', 'info');
+        return;
+      }
+    } catch (e) {}
+  }
+
   if (!isManual) {
     const localLast = Number(appData.marketAssets?.SHRM?.lastTickMs || 0);
     if (localLast > 0 && (now - localLast) < 18000) return;
@@ -3542,34 +3772,20 @@ export async function triggerMarketTick(isManual = false) {
       });
       if (!tickLock.committed) return;
     } catch (e) {
-      // Если транзакция отклонена временно — не замораживаем биржу, пробуем обновить по локальному таймеру
       if (localLast > 0 && (now - localLast) < 18000) return;
     }
   }
 
   const updates = {};
   const isStorm = appData.settings?.activeEvent?.active && appData.settings?.activeEvent?.type === 'financial_storm';
+  const exCfg = appData.settings?.exchange || DEFAULT_EXCHANGE_CONFIG;
   Object.values(appData.marketAssets).forEach(a => {
-    const def = DEFAULT_MARKET_ASSETS[a.id] || {};
-    const minMean = Math.max(5, Number(a.minMeanPrice || def.minMeanPrice || 100));
-    const maxMean = Math.round(minMean * 2.5);
-    const mean = Math.min(maxMean, Math.max(minMean, Number(a.meanPrice || minMean)));
-    const dailyPct = (Number(a.dailyPct || def.dailyPct || 5) / 100) * (isStorm ? 1.6 : 1);
-    const pull = ((mean - a.price) / Math.max(1, mean)) * 0.25;
-    const step = (Math.random() * 2 - 1) * (dailyPct * 0.75);
-    let rawNext = Math.round(a.price * (1 + pull + step));
-    if (rawNext === a.price) {
-      rawNext += (step >= 0 ? 1 : -1);
-    }
-    const minAllowed = Math.max(5, Math.round(minMean * 0.55));
-    const maxAllowed = Math.round(minMean * 3.5);
-    const nextPrice = Math.min(maxAllowed, Math.max(minAllowed, rawNext));
-
-    updates[`bankData/marketAssets/${a.id}/meanPrice`] = mean;
-    updates[`bankData/marketAssets/${a.id}/prevPrice`] = a.price;
-    updates[`bankData/marketAssets/${a.id}/price`] = nextPrice;
+    const step = computeMarketTickStep(a, { isStorm, cfgInput: exCfg });
+    updates[`bankData/marketAssets/${a.id}/meanPrice`] = step.meanPrice;
+    updates[`bankData/marketAssets/${a.id}/prevPrice`] = step.prevPrice;
+    updates[`bankData/marketAssets/${a.id}/price`] = step.price;
     updates[`bankData/marketAssets/${a.id}/lastTickMs`] = now;
-    updates[`bankData/marketAssets/${a.id}/history`] = [...(a.history || []).slice(-(MAX_CHART_POINTS - 1)), nextPrice];
+    updates[`bankData/marketAssets/${a.id}/history`] = [...(a.history || []).slice(-(MAX_CHART_POINTS - 1)), step.price];
   });
   try {
     await db.ref().update(updates);
@@ -4492,8 +4708,22 @@ export async function claimDailyQuestReward(questKey, btnEl = null) {
     if (!cfg) return;
     const u = findUser(state.currentUser);
     if (!u || u.isBlocked) return;
+
+    if (isBackendApiConfigured() && !state.isDemoMode) {
+      const res = await apiPostAuthenticated('/economy/imperial-quests/claim-quest', { questId: questKey });
+      if (!res.ok || !res.data?.ok) {
+        return showToast(res.data?.error || 'Не удалось получить награду.', 'error');
+      }
+      const d = res.data;
+      showToast(`🏅 Поручение «${cfg.title}» выполнено! +${formatBaity(d.paidReward)} и +${d.prestige} Престижа!`, 'success');
+      renderEarnAndLoansView();
+      if (typeof window.renderImperialQuestsModal === 'function') window.renderImperialQuestsModal();
+      return;
+    }
+
     const uKey = normalizeLogin(u.username);
     const now = getServerTime();
+    const iqCfg = appData.settings?.imperialQuests || DEFAULT_IMPERIAL_QUEST_CONFIG;
     let paidReward = 0;
     let newStreak = 0;
     let failReason = '';
@@ -4505,11 +4735,15 @@ export async function claimDailyQuestReward(questKey, btnEl = null) {
         failReason = 'Награда за это поручение уже получена сегодня!';
         return;
       }
-      if (Number(q.progress[questKey] || 0) < cfg.target) {
+      const completedOthers = Object.entries(q.claimed).filter(([k, v]) => k !== 'imperial_dynamic' && v).length;
+      const progVal = cfg.dynamic ? Math.max(Number(q.progress[questKey] || 0), completedOthers) : Number(q.progress[questKey] || 0);
+      if (progVal < cfg.target) {
         failReason = 'Сначала выполните условие поручения!';
         return;
       }
-      paidReward = Math.round(cfg.rewardBaity * q.streakMultiplier);
+      const incBreakdown = calculateUserHourlyIncomeBreakdown(userSnap, appData, now);
+      const dyn = calculateRealAverageDailyIncome(userSnap, incBreakdown, iqCfg);
+      paidReward = getImperialQuestRewardBaity(cfg, dyn, q.streakMultiplier);
       q.claimed[questKey] = true;
       if (q.lastCompletedDayKey !== q.dayKey) {
         q.streak = q.streak + 1;
@@ -4519,6 +4753,7 @@ export async function claimDailyQuestReward(questKey, btnEl = null) {
       userSnap.balance = Math.round(Number(userSnap.balance || 0)) + paidReward;
       userSnap.prestige = Math.round(Number(userSnap.prestige || 0)) + cfg.rewardPrestige;
       userSnap.dailyQuests = {
+        ...(userSnap.dailyQuests || {}),
         dayKey: q.dayKey, streak: q.streak, lastCompletedDayKey: q.lastCompletedDayKey,
         progress: q.progress, claimed: q.claimed
       };
@@ -4535,8 +4770,111 @@ export async function claimDailyQuestReward(questKey, btnEl = null) {
       comment: `Поручение дня «${cfg.title}» (+${cfg.rewardPrestige} Престижа, серия ${newStreak} дн.)`,
       timestamp: new Date(now).toLocaleString('ru-RU'), timestampMs: serverTimestamp()
     });
+    if (tx.snapshot && typeof tx.snapshot.val === 'function' && tx.snapshot.val()) {
+      appData.users[uKey] = tx.snapshot.val();
+    }
     showToast(`🏅 Поручение «${cfg.title}» выполнено! +${formatBaity(paidReward)} и +${cfg.rewardPrestige} Престижа!`, 'success');
     renderEarnAndLoansView();
+    if (typeof window.renderImperialQuestsModal === 'function') window.renderImperialQuestsModal();
+  });
+}
+
+export async function claimImperialTrackDay(dayNum, btnEl = null) {
+  return withOperationLock(`claim_imp_track_${dayNum}`, btnEl, async () => {
+    if (!state.currentUser) return showToast('Войдите в счёт!', 'error');
+    const safeDay = Math.max(1, Math.floor(Number(dayNum || 1)));
+    const node = getImperialTrackNodeForDay(safeDay);
+    if (!node) return;
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+
+    if (isBackendApiConfigured() && !state.isDemoMode) {
+      const res = await apiPostAuthenticated('/economy/imperial-quests/claim-track', { day: Number(dayNum) });
+      if (!res.ok || !res.data?.ok) return showToast(res.data?.error || 'Этап недоступен.', 'error');
+      showToast(`👑 День ${dayNum}: получено «${res.data.label}»!`, 'success');
+      renderEarnAndLoansView();
+      if (typeof window.renderImperialQuestsModal === 'function') window.renderImperialQuestsModal();
+      return;
+    }
+
+    const uKey = normalizeLogin(u.username);
+    const now = getServerTime();
+    const todayKey = getServerDayKey(now);
+    const iqCfg = appData.settings?.imperialQuests || DEFAULT_IMPERIAL_QUEST_CONFIG;
+    let failReason = '';
+    const tx = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
+      if (!userSnap) return userSnap;
+      const q = normalizeUserDailyQuests(userSnap, now);
+      if (q.trackClaimed[`d${safeDay}`] || q.trackClaimedDays[String(safeDay)]) {
+        failReason = 'Эта награда уже получена.';
+        return;
+      }
+      if (safeDay > q.nextTrackDay) {
+        failReason = `Доступно на ${safeDay}-й день серии (сейчас день ${q.nextTrackDay}).`;
+        return;
+      }
+
+      let addBaity = Number(node.amount || 0);
+      if (node.dynamicBonus) {
+        const incBreakdown = calculateUserHourlyIncomeBreakdown(userSnap, appData, now);
+        addBaity += calculateRealAverageDailyIncome(userSnap, incBreakdown, iqCfg).dynamicReward;
+      }
+      if (addBaity > 0) userSnap.balance = Math.round(Number(userSnap.balance || 0)) + addBaity;
+      if (node.prestige) userSnap.prestige = Math.round(Number(userSnap.prestige || 0)) + Number(node.prestige);
+      if (node.type === 'booster' && node.booster) {
+        if (!userSnap.polygonBoosters) userSnap.polygonBoosters = {};
+        userSnap.polygonBoosters[node.booster] = Math.round(Number(userSnap.polygonBoosters[node.booster] || 0)) + Number(node.qty || 1);
+      }
+      const nextClaimed = { ...q.trackClaimed, [`d${safeDay}`]: true };
+      const nextStreak = Math.max(safeDay, q.lastTrackDayKey === todayKey ? q.loginStreak : (q.loginStreak + 1));
+      userSnap.dailyQuests = {
+        ...(userSnap.dailyQuests || {}),
+        loginStreak: nextStreak,
+        lastTrackDayKey: todayKey,
+        trackClaimed: nextClaimed
+      };
+      return cleanFirebaseObject(userSnap);
+    });
+    if (!tx.committed) return showToast(failReason || 'Не удалось получить награду.', 'error');
+    if (node.type === 'pack' && node.packId) {
+      await runTransaction(db.ref(`petsData/${uKey}/freePacks/${node.packId}`), v => Math.max(0, Number(v || 0)) + Number(node.qty || 1));
+    }
+    if (tx.snapshot && typeof tx.snapshot.val === 'function' && tx.snapshot.val()) {
+      appData.users[uKey] = tx.snapshot.val();
+    }
+    showToast(`👑 День ${safeDay}: получено «${node.label}»!`, 'success');
+    renderEarnAndLoansView();
+    if (typeof window.renderImperialQuestsModal === 'function') window.renderImperialQuestsModal();
+  });
+}
+
+export async function saveAdminEconomyConfigV85(btnEl = null) {
+  return withOperationLock('save_admin_eco_v85', btnEl, async () => {
+    if (!guardAdminAction(false)) return;
+    const gNum = (id, fb) => { const v = Number(document.getElementById(id)?.value); return Number.isFinite(v) ? v : fb; };
+    const payload = {
+      exchange: {
+        feeRate: gNum('admExFeePct', 1.5) / 100,
+        profitTaxRate: gNum('admExProfitTaxPct', 10) / 100,
+        meanReversionRate: gNum('admExReversionPct', 3.5) / 100,
+        maxTickMovePct: gNum('admExMaxTickPct', 5.5) / 100,
+        slippageSpreadFactor: gNum('admExSpreadPct', 0.8) / 100
+      },
+      imperialQuests: {
+        dailyPoolPct: Math.max(10, Math.min(15, gNum('admIqPct', 12.0))),
+        dynamicRewardPct: Math.max(10, Math.min(15, gNum('admIqPct', 12.0))),
+        dynamicMinReward: Math.max(500, gNum('admIqMin', 1500)),
+        dynamicMaxReward: 0
+      }
+    };
+    if (isBackendApiConfigured() && !state.isDemoMode) {
+      const res = await apiPostAuthenticated('/admin/economy-config', payload);
+      if (!res.ok || !res.data?.ok) return showToast(res.data?.error || 'Ошибка сохранения настроек.', 'error');
+      showToast('⚙️ Параметры экономики v9.1.2 сохранены на сервере!', 'success');
+      return;
+    }
+    await db.ref('bankData/settings').update(payload);
+    showToast('⚙️ Параметры экономики v9.1.2 сохранены в Firebase!', 'success');
   });
 }
 
@@ -6120,6 +6458,302 @@ export function resetMoneySupplyToAuto() {
   db.ref('bankData/customMoneySupply').set(null).then(() => showToast('Денежная масса в авто-режиме', 'info'));
 }
 
+
+// =========================================================================
+// СИСТЕМА ЭЛЕКТРОННОЙ ПОЧТЫ АККАУНТА (v9.1.2)
+// =========================================================================
+const CLIENT_EMAIL_REGEX = /^[a-z0-9.!#$%&'*+/=?^_`{|}~-]{1,64}@[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)+$/;
+let _emailReminderClosedForSession = false;
+let _cachedUserEmailRecord = { userKey: '', email: '', hasEmail: false, mxVerified: false };
+
+export function normalizeAndValidateEmailClient(raw) {
+  const trimmed = String(raw || '').trim();
+  if (!trimmed) return { ok: false, error: 'Укажите адрес электронной почты.' };
+  if (/\s/.test(trimmed)) return { ok: false, error: 'Электронная почта не должна содержать пробелов.' };
+  const normalized = trimmed.toLowerCase();
+  if (normalized.length > 254) return { ok: false, error: 'Слишком длинный адрес электронной почты.' };
+  if (normalized.includes('..')) return { ok: false, error: 'Некорректный формат электронной почты (двойная точка).' };
+  const parts = normalized.split('@');
+  if (parts.length !== 2) return { ok: false, error: 'Укажите корректный адрес с символом @ и доменом.' };
+  const [localPart, domainPart] = parts;
+  if (!localPart || localPart.startsWith('.') || localPart.endsWith('.')) {
+    return { ok: false, error: 'Некорректное имя почтового ящика.' };
+  }
+  if (!domainPart || !domainPart.includes('.')) {
+    return { ok: false, error: 'Укажите корректный домен (например, @mail.ru или @gmail.com).' };
+  }
+  const tld = domainPart.split('.').pop() || '';
+  if (tld.length < 2 || !/^[a-z]{2,24}$/.test(tld)) {
+    return { ok: false, error: 'Некорректная доменная зона (поддерживаются .ru, .com, .net, .org и др.).' };
+  }
+  if (!CLIENT_EMAIL_REGEX.test(normalized)) {
+    return { ok: false, error: 'Некорректный формат электронной почты.' };
+  }
+  return { ok: true, email: normalized, domain: domainPart };
+}
+
+export async function emailToIndexKeyClient(normalizedEmail) {
+  const text = 'email_v9:' + String(normalizedEmail || '').trim().toLowerCase();
+  if (typeof crypto !== 'undefined' && crypto.subtle) {
+    const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
+    return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join('').slice(0, 48);
+  }
+  // Fallback deterministic hash for environments without WebCrypto
+  let h1 = 0x811c9dc5, h2 = 0x01000193;
+  for (let i = 0; i < text.length; i++) {
+    const c = text.charCodeAt(i);
+    h1 = Math.imul(h1 ^ c, 0x01000193) >>> 0;
+    h2 = Math.imul(h2 ^ (c + i), 0x85ebca6b) >>> 0;
+  }
+  return ('fb_' + h1.toString(16).padStart(8, '0') + h2.toString(16).padStart(8, '0')).slice(0, 48);
+}
+
+export function maskEmailClient(email) {
+  const s = String(email || '').trim().toLowerCase();
+  const at = s.indexOf('@');
+  if (at <= 0) return '';
+  const local = s.slice(0, at);
+  const domain = s.slice(at + 1);
+  if (local.length <= 2) return local[0] + '***@' + domain;
+  return local.slice(0, 2) + '***' + local.slice(-1) + '@' + domain;
+}
+
+export async function fetchCurrentUserEmailStatus() {
+  if (!state.currentUser || state.isDemoMode) return { hasEmail: false, email: '', reminderDismissed: true };
+  const uKey = normalizeLogin(state.currentUser);
+  const liveUser = findUser(state.currentUser) || {};
+  const reminderDismissed = !!(liveUser.privacy?.emailReminderDismissed);
+
+  if (isBackendApiConfigured()) {
+    try {
+      const res = await apiGetAuthenticated('/account/email/status');
+      if (res.ok && res.data?.ok) {
+        _cachedUserEmailRecord = {
+          userKey: uKey,
+          email: String(res.data.email || ''),
+          hasEmail: !!res.data.hasEmail,
+          mxVerified: !!res.data.mxVerified
+        };
+        return {
+          hasEmail: !!res.data.hasEmail,
+          email: String(res.data.email || ''),
+          maskedEmail: String(res.data.maskedEmail || ''),
+          mxVerified: !!res.data.mxVerified,
+          reminderDismissed: !!res.data.reminderDismissed
+        };
+      }
+    } catch (e) {}
+  }
+
+  try {
+    const snap = await db.ref(`bankSecurity/userEmails/${uKey}`).once('value');
+    const rec = snap.val() || null;
+    const emailVal = rec && rec.email ? String(rec.email).toLowerCase() : '';
+    _cachedUserEmailRecord = {
+      userKey: uKey,
+      email: emailVal,
+      hasEmail: !!emailVal,
+      mxVerified: !!(rec && rec.mxVerified)
+    };
+    return {
+      hasEmail: !!emailVal,
+      email: emailVal,
+      maskedEmail: emailVal ? maskEmailClient(emailVal) : '',
+      mxVerified: !!(rec && rec.mxVerified),
+      reminderDismissed
+    };
+  } catch (e) {
+    const fallbackHas = !!liveUser.hasEmail;
+    return { hasEmail: fallbackHas, email: '', maskedEmail: '', mxVerified: false, reminderDismissed };
+  }
+}
+
+export async function checkAndShowEmailReminderBanner() {
+  const banner = document.getElementById('emailReminderBanner');
+  if (!banner) return;
+  if (!state.currentUser || state.isDemoMode || _emailReminderClosedForSession) {
+    banner.classList.add('hidden');
+    return;
+  }
+  const st = await fetchCurrentUserEmailStatus();
+  if (st.hasEmail || st.reminderDismissed) {
+    banner.classList.add('hidden');
+  } else {
+    banner.classList.remove('hidden');
+  }
+}
+
+export function closeEmailReminderSession() {
+  _emailReminderClosedForSession = true;
+  document.getElementById('emailReminderBanner')?.classList.add('hidden');
+}
+
+export async function dismissEmailReminderForever() {
+  if (!state.currentUser || state.isDemoMode) return closeEmailReminderSession();
+  const uKey = normalizeLogin(state.currentUser);
+  if (isBackendApiConfigured()) {
+    const res = await apiPostAuthenticated('/account/email/dismiss-reminder', {});
+    if (!res.ok) return showToast(res.data?.error || 'Не удалось сохранить настройку.', 'error');
+  } else {
+    await db.ref(`bankData/users/${uKey}/privacy/emailReminderDismissed`).set(true);
+  }
+  _emailReminderClosedForSession = true;
+  document.getElementById('emailReminderBanner')?.classList.add('hidden');
+  showToast('Напоминание о почте отключено. Вы всегда сможете добавить её в Настройках → Безопасность.', 'info');
+}
+
+export async function submitEmailReminder(e) {
+  if (e && e.preventDefault) e.preventDefault();
+  const input = document.getElementById('emailReminderInput');
+  const raw = input ? input.value : '';
+  const ok = await saveAccountEmailInternal(raw, '', { fromBanner: true });
+  if (ok) {
+    if (input) input.value = '';
+    document.getElementById('emailReminderBanner')?.classList.add('hidden');
+    renderAccountEmailSecurityCard();
+  }
+}
+
+async function saveAccountEmailInternal(rawEmail, currentPassword, opts = {}) {
+  if (guardDemoReadOnly()) return false;
+  if (!state.currentUser) return false;
+  const check = normalizeAndValidateEmailClient(rawEmail);
+  if (!check.ok) {
+    showToast(check.error, 'error');
+    return false;
+  }
+  const normalizedEmail = check.email;
+  const uKey = normalizeLogin(state.currentUser);
+
+  if (isBackendApiConfigured()) {
+    const res = await apiPostAuthenticated('/account/email/set', {
+      email: normalizedEmail,
+      currentPassword: String(currentPassword || '')
+    });
+    if (!res.ok || !res.data?.ok) {
+      showToast(res.data?.error || 'Не удалось сохранить электронную почту.', 'error');
+      return false;
+    }
+    _cachedUserEmailRecord = {
+      userKey: uKey,
+      email: normalizedEmail,
+      hasEmail: true,
+      mxVerified: !!res.data.mxVerified
+    };
+    showToast('Электронная почта успешно сохранена!', 'success');
+    return true;
+  }
+
+  // RTDB-only mode: verify password if changing existing email + atomic emailIndex reservation
+  const existingSnap = await db.ref(`bankSecurity/userEmails/${uKey}`).once('value');
+  const existing = existingSnap.val() || null;
+  const hasExisting = !!(existing && existing.email);
+  if (hasExisting && String(existing.email).toLowerCase() === normalizedEmail) {
+    showToast('Эта электронная почта уже привязана к вашему аккаунту.', 'info');
+    return true;
+  }
+  if (hasExisting) {
+    if (!currentPassword) {
+      showToast('Для смены электронной почты введите текущий пароль.', 'error');
+      return false;
+    }
+    const uObj = findUser(state.currentUser);
+    const creds = await fetchUserCredentials(state.currentUser, uObj);
+    if (!(await verifyPasswordRecord(creds, currentPassword))) {
+      showToast('Неверный текущий пароль!', 'error');
+      return false;
+    }
+  }
+
+  const newIdxKey = await emailToIndexKeyClient(normalizedEmail);
+  const now = getServerTime();
+  const reserveTx = await runTransaction(db.ref(`bankSecurity/emailIndex/${newIdxKey}`), (cur) => {
+    if (cur !== null && cur !== undefined && cur.userKey !== uKey) return;
+    return { userKey: uKey, reservedAt: now };
+  });
+  if (!reserveTx.committed) {
+    showToast('Эта электронная почта уже используется другим аккаунтом!', 'error');
+    return false;
+  }
+
+  const oldIdxKey = existing && existing.emailIdxKey ? String(existing.emailIdxKey) : '';
+  await db.ref(`bankSecurity/userEmails/${uKey}`).set({
+    email: normalizedEmail,
+    emailIdxKey: newIdxKey,
+    mxVerified: false,
+    addedAt: existing?.addedAt || now,
+    updatedAt: now
+  });
+  await db.ref(`bankData/users/${uKey}`).update({
+    hasEmail: true,
+    'privacy/emailReminderDismissed': false
+  });
+  if (oldIdxKey && oldIdxKey !== newIdxKey) {
+    await db.ref(`bankSecurity/emailIndex/${oldIdxKey}`).remove().catch(() => {});
+  }
+  _cachedUserEmailRecord = { userKey: uKey, email: normalizedEmail, hasEmail: true, mxVerified: false };
+  showToast('Электронная почта успешно сохранена!', 'success');
+  return true;
+}
+
+export async function renderAccountEmailSecurityCard() {
+  const container = document.getElementById('accountEmailSecuritySection');
+  if (!container) return;
+  if (!state.currentUser || state.isDemoMode) {
+    container.innerHTML = `<div class="text-[11px] text-emerald-400/70">Войдите в аккаунт для управления электронной почтой.</div>`;
+    return;
+  }
+  const st = await fetchCurrentUserEmailStatus();
+  const statusBadge = st.hasEmail
+    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"><i class="fa-solid fa-circle-check mr-1"></i>Привязана</span>`
+    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Не добавлена</span>`;
+
+  const currentLine = st.hasEmail
+    ? `<div class="text-xs text-emerald-100 font-mono bg-bank-surface/80 border border-bank-border rounded-xl px-3 py-2 flex items-center justify-between gap-2">
+         <span class="truncate">${escapeHtml(st.email)}</span>
+         <span class="text-[10px] text-emerald-400/80 whitespace-nowrap">${st.mxVerified ? 'MX-домен проверен' : 'Приватный адрес'}</span>
+       </div>`
+    : `<div class="text-[11px] text-amber-200/85 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
+         Электронная почта ещё не указана. Добавьте её для дополнительной безопасности аккаунта. Почта хранится приватно и никогда не видна в публичном профиле.
+       </div>`;
+
+  const passField = st.hasEmail
+    ? `<div class="relative">
+         <input type="password" id="settingsEmailCurrentPassword" placeholder="Текущий пароль для подтверждения смены..." autocomplete="current-password" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl py-2 px-3 text-emerald-100 text-xs focus:border-bank-gold focus:outline-none">
+       </div>`
+    : '';
+
+  container.innerHTML = `
+    <div class="flex items-center justify-between gap-2">
+      <span class="text-xs font-royal font-bold text-bank-gold"><i class="fa-solid fa-envelope-circle-check mr-1.5"></i>Электронная почта</span>
+      ${statusBadge}
+    </div>
+    ${currentLine}
+    <div class="space-y-2 pt-1">
+      <input type="email" id="settingsEmailNewInput" placeholder="${st.hasEmail ? 'Новый адрес электронной почты...' : 'Введите вашу электронную почту (name@mail.ru)...'}" autocomplete="email" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl py-2 px-3 text-emerald-100 text-xs focus:border-bank-gold focus:outline-none">
+      ${passField}
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <span class="text-[10px] text-emerald-400/70">Скрыта от других пользователей и публичного профиля</span>
+        <button type="button" onclick="saveAccountEmailSettings(this)" class="tap-btn px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase shadow-md">
+          ${st.hasEmail ? 'Изменить почту' : 'Добавить почту'}
+        </button>
+      </div>
+    </div>
+  `;
+}
+
+export async function saveAccountEmailSettings(btnEl) {
+  return withOperationLock('account_email_save', btnEl, async () => {
+    const emailVal = document.getElementById('settingsEmailNewInput')?.value || '';
+    const passVal = document.getElementById('settingsEmailCurrentPassword')?.value || '';
+    const ok = await saveAccountEmailInternal(emailVal, passVal, { fromSettings: true });
+    if (ok) {
+      await renderAccountEmailSecurityCard();
+      await checkAndShowEmailReminderBanner();
+    }
+  });
+}
+
 export function setAuthMode(m) {
   state.authMode = m;
   document.getElementById('authTabLogin').className = m === 'login' ? 'tap-btn flex-1 pb-2 text-xs sm:text-sm font-semibold border-b-2 border-bank-gold text-bank-gold' : 'tap-btn flex-1 pb-2 text-xs sm:text-sm font-semibold border-b-2 border-transparent text-emerald-400/60';
@@ -6127,6 +6761,13 @@ export function setAuthMode(m) {
   const startBal = Number(appData.settings?.economy?.startBalance ?? 50);
   document.getElementById('authSubmitBtn').innerText = m === 'login' ? 'Войти в Личный Кабинет' : `Создать счёт (+${startBal} ฿)`;
   document.getElementById('authPassStrengthBox')?.classList.toggle('hidden', m !== 'register');
+  const emailGroup = document.getElementById('authEmailGroup');
+  const emailInput = document.getElementById('inputEmail');
+  if (emailGroup) emailGroup.classList.toggle('hidden', m !== 'register');
+  if (emailInput) {
+    emailInput.required = (m === 'register');
+    if (m !== 'register') emailInput.value = '';
+  }
   refreshAuthTurnstileVisibility(false);
 }
 
@@ -6212,13 +6853,23 @@ export async function processAuthForm(e) {
     const captchaCheck = await verifyTurnstileForAction(state.authMode);
     if (!captchaCheck.ok) return showToast(captchaCheck.error || 'Пройдите проверку CAPTCHA!', 'error');
 
+    let regEmailNormalized = '';
+    if (state.authMode === 'register') {
+      const rawEmail = document.getElementById('inputEmail')?.value || '';
+      const emailCheck = normalizeAndValidateEmailClient(rawEmail);
+      if (!emailCheck.ok) return showToast(emailCheck.error, 'error');
+      regEmailNormalized = emailCheck.email;
+    }
+
     if (isBackendApiConfigured()) {
       const endpoint = state.authMode === 'login' ? '/auth/login' : '/auth/register';
-      const apiRes = await apiPostAuthenticated(endpoint, {
+      const payload = {
         username: u,
         password: p,
         deviceInfo: detectDeviceInfo()
-      });
+      };
+      if (state.authMode === 'register') payload.email = regEmailNormalized;
+      const apiRes = await apiPostAuthenticated(endpoint, payload);
       if (!apiRes.ok || !apiRes.data?.ok) {
         recordAuthFailure(rateKey);
         return showToast(apiRes.data?.error || 'Ошибка авторизации на сервере!', 'error');
@@ -6243,6 +6894,8 @@ export async function processAuthForm(e) {
       });
       subscribePrivateUserStreams();
       renderCurrentView();
+      _emailReminderClosedForSession = false;
+      checkAndShowEmailReminderBanner();
       showToast(state.authMode === 'register' ? `Счёт @${state.currentUser} открыт!` : `Добро пожаловать, ${state.currentUser}!`, 'success');
       return;
     }
@@ -6266,6 +6919,8 @@ export async function processAuthForm(e) {
         document.getElementById('authReturnToPrevAccountBtn')?.classList.add('hidden');
         await createDeviceSessionOnAuth(state.currentUser, { isRegistration: false });
         renderCurrentView();
+        _emailReminderClosedForSession = false;
+        checkAndShowEmailReminderBanner();
         showToast(`Добро пожаловать, ${state.currentUser}!`, 'success');
       } else {
         recordAuthFailure(rateKey);
@@ -6280,9 +6935,16 @@ export async function processAuthForm(e) {
       if (!strength.valid) return showToast(strength.label, 'error');
       const key = normalizeLogin(u), isOwnerAcc = (key === OWNER_USERNAME.toLowerCase());
       const startBal = Number(appData.settings?.economy?.startBalance ?? 50);
-      const passwordRecord = await createPasswordRecord(p, serverTimestamp());
-      await db.ref(`bankSecurity/credentials/${key}`).set(passwordRecord);
       const now = getServerTime();
+      const emailIdxKey = await emailToIndexKeyClient(regEmailNormalized);
+      const emailReserve = await runTransaction(db.ref(`bankSecurity/emailIndex/${emailIdxKey}`), existingEmail => {
+        if (existingEmail !== null && existingEmail !== undefined) return;
+        return { userKey: key, reservedAt: now };
+      });
+      if (!emailReserve.committed) {
+        return showToast('Эта электронная почта уже используется другим аккаунтом!', 'error');
+      }
+      const passwordRecord = await createPasswordRecord(p, serverTimestamp());
       const createResult = await runTransaction(db.ref(`bankData/users/${key}`), existingValue => {
         if (existingValue !== null) return;
         return {
@@ -6290,10 +6952,24 @@ export async function processAuthForm(e) {
           registeredAt: new Date(now).toLocaleDateString('ru-RU'),
           customStatus: isOwnerAcc ? 'Создатель и Владелец Банка' : 'Полноправный гражданин',
           cardTheme: 'emerald', isBlocked: false, hiddenFromAll: false,
+          hasEmail: true, privacy: { emailReminderDismissed: false },
           taxCycleStartMs: now, lastTaxBillMs: now, lastCarWearCheckMs: Date.now()
         };
       });
-      if (!createResult.committed) return showToast('Логин уже занят!', 'error');
+      if (!createResult.committed) {
+        await db.ref(`bankSecurity/emailIndex/${emailIdxKey}`).remove().catch(() => {});
+        return showToast('Логин уже занят!', 'error');
+      }
+      await Promise.all([
+        db.ref(`bankSecurity/credentials/${key}`).set(passwordRecord),
+        db.ref(`bankSecurity/userEmails/${key}`).set({
+          email: regEmailNormalized,
+          emailIdxKey,
+          mxVerified: false,
+          addedAt: now,
+          updatedAt: now
+        })
+      ]);
       recordAuthFailure(regRateKey);
       state.currentUser = u;
       localStorage.setItem('mirobyte_active_user', state.currentUser);
@@ -7209,24 +7885,28 @@ db.ref('bankData/loans').on('value', (snap) => {
   requestRender();
 });
 
-window.addEventListener('hashchange', () => {
-  const raw = (window.location.hash || '').replace(/^#/, '');
-  const h = raw.toLowerCase();
-  if (h.startsWith('/profile/')) {
-    let uname = raw.slice('/profile/'.length).split('?')[0];
-    try { uname = decodeURIComponent(uname); } catch (e) {}
-    if (uname && (state.currentRoute !== '/profile' || normalizeLogin(state.activeProfileUsername || '') !== normalizeLogin(uname))) {
-      openProfilePage(uname);
+function _syncRouteFromCurrentHash() {
+  const parsed = normalizeHashToRoute(window.location.hash);
+  if (parsed.profileUser) {
+    if (state.currentRoute !== '/profile' || normalizeLogin(state.activeProfileUsername || '') !== normalizeLogin(parsed.profileUser)) {
+      openProfilePage(parsed.profileUser);
     }
     return;
   }
-  if (h === '/profile' && state.currentRoute !== '/profile') {
-    openProfilePage(state.currentUser || '');
+  if (parsed.route === '/profile') {
+    if (state.currentRoute !== '/profile') openProfilePage(state.currentUser || '');
     return;
   }
-  if (['/admin', '/market', '/earn', '/club', '/settings', '/seting'].includes(h) && h !== state.currentRoute) navigateRoute(h);
-  else if ((!h || h === '/') && state.currentRoute !== '/') navigateRoute('/');
-});
+  if (parsed.sub === 'exchange') {
+    state.currentMarketSubTab = 'exchange';
+    if (state.currentRoute !== '/market') navigateRoute('/market');
+    else switchMarketSubTab('exchange');
+    return;
+  }
+  if (parsed.route !== state.currentRoute) navigateRoute(parsed.route);
+}
+window.addEventListener('hashchange', _syncRouteFromCurrentHash);
+window.addEventListener('popstate', _syncRouteFromCurrentHash);
 
 document.addEventListener('click', (e) => {
   ['transferTarget', 'proxySenderLogin', 'mailRecipient', 'treasuryTargetUser', 'fineTargetUser', 'statusTargetUser', 'sanctionTargetUser', 'accessTargetUser', 'adminWarnTarget', 'loanTargetUser'].forEach(id => {
@@ -7284,7 +7964,7 @@ Object.assign(window, {
   openNewBusinessRegistryModal, closeNewBusinessRegistryModal, openNewBusinessInstance,
   upgradeBusinessSlot, repairBusinessSlotCondition, openBusinessInspectorModal,
   closeBusinessInspectorModal, sellBusinessSlotForHalfPrice, collectAllBusinessRevenue,
-  claimDailyQuestReward, openTreasuryDeposit, withdrawTreasuryDeposit,
+  claimDailyQuestReward, claimImperialTrackDay, saveAdminEconomyConfigV85, openTreasuryDeposit, withdrawTreasuryDeposit,
   submitManualTaxDeclaration, issueTaxPromissoryNote72h,
   payTaxNoteInstallmentPart, repayStateLoan, forgiveStateLoan,
   adjustCasinoBet, buyPolygonBooster, switchCasinoGame, startMinesGame,
@@ -7347,7 +8027,10 @@ Object.assign(window, {
   renderMobileFloatingDock, updateDockActiveIndicatorPosition, renderMobileContextSubNav,
   toggleMobileDockMoreSheet, openMobileDockMoreSheet, closeMobileDockMoreSheet,
   openMobileDrawer, closeMobileDrawer, toggleMobileDrawer,
-  toggleDrawerGroup, toggleDrawerAccountsAccordion, handleMobileDrawerAction, renderMobileDrawerContent
+  toggleDrawerGroup, toggleDrawerAccountsAccordion, handleMobileDrawerAction, renderMobileDrawerContent,
+  // Система электронной почты (v9.1.2)
+  normalizeAndValidateEmailClient, checkAndShowEmailReminderBanner, closeEmailReminderSession,
+  dismissEmailReminderForever, submitEmailReminder, renderAccountEmailSecurityCard, saveAccountEmailSettings
 });
 if (typeof window !== 'undefined' && !Object.getOwnPropertyDescriptor(window, 'currentUser')) {
   Object.defineProperty(window, 'currentUser', {

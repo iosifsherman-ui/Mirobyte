@@ -211,8 +211,18 @@ export const DEFAULT_PETS_CONFIG = {
   fedDurationHours: 24,
   hpDrainPerHour: 10,
   reviveMultiplier: 5,
+  returnToCardMultiplier: 3.5,
   startSlotsConfig: ['common', 'common', 'rare'],
   maxSlots: 12,
+  slotRefundPercent: 60,
+  incomeBonuses: { common: 0, rare: 0, epic: 0, legendary: 1.5, secret: 5.0 },
+  autoFeed: {
+    tempPrice: 100000000,
+    tempDurationHours: 168,
+    tempMaxFeedings: 50,
+    permPrice: 1000000000,
+    triggerBeforeHours: 2
+  },
   rarities: DEFAULT_RARITIES,
   packs: {
     common_pack: {
@@ -221,7 +231,7 @@ export const DEFAULT_PETS_CONFIG = {
       subtitle: 'Стартовый бустер • Коты, зайцы, ёжики, попугаи',
       basePrice: 15000, cardsCount: 5, guaranteedRarity: 'common',
       allowedFamilies: ['cat', 'rabbit', 'hedgehog', 'parrot'],
-      odds: { common: 78, rare: 20, epic: 2, legendary: 0, secret: 0 },
+      odds: { common: 84, rare: 15, epic: 1, legendary: 0, secret: 0 },
       coverArt: {
         theme: 'forest', badge: '5 КАРТ • 1× ОБЫЧН.', foilAccent: '#34d399',
         bgGradient: 'radial-gradient(circle at 25% 20%, #10b981 0%, #065f46 46%, #022c22 100%)',
@@ -235,7 +245,7 @@ export const DEFAULT_PETS_CONFIG = {
       subtitle: 'Только Коты, Зайцы и Ёжики (без попугаев)',
       basePrice: 85000, cardsCount: 5, guaranteedRarity: 'rare',
       allowedFamilies: ['cat', 'rabbit', 'hedgehog'],
-      odds: { common: 58, rare: 33, epic: 9, legendary: 0, secret: 0 },
+      odds: { common: 62, rare: 33, epic: 5, legendary: 0, secret: 0 },
       coverArt: {
         theme: 'sky', badge: '5 КАРТ • 1× РЕДК.', foilAccent: '#38bdf8',
         bgGradient: 'radial-gradient(circle at 75% 25%, #0ea5e9 0%, #1e40af 50%, #0c1938 100%)',
@@ -249,7 +259,7 @@ export const DEFAULT_PETS_CONFIG = {
       subtitle: 'Гарант Редкая • Все семейства • 0,1% Секрет',
       basePrice: 450000, cardsCount: 5, guaranteedRarity: 'rare',
       allowedFamilies: ['cat', 'rabbit', 'hedgehog', 'parrot'],
-      odds: { common: 0, rare: 74, epic: 24, legendary: 1.9, secret: 0.1 },
+      odds: { common: 0, rare: 85.5, epic: 13, legendary: 1.4, secret: 0.1 },
       coverArt: {
         theme: 'dawn', badge: '5 КАРТ • 1× РЕДКАЯ', foilAccent: '#c084fc',
         bgGradient: 'radial-gradient(circle at 50% 18%, #a855f7 0%, #581c87 48%, #1e0a33 100%)',
@@ -263,7 +273,7 @@ export const DEFAULT_PETS_CONFIG = {
       subtitle: 'Гарант Эпик • 0,8% Секрет',
       basePrice: 2800000, cardsCount: 5, guaranteedRarity: 'epic',
       allowedFamilies: ['cat', 'rabbit', 'hedgehog', 'parrot'],
-      odds: { common: 0, rare: 0, epic: 88, legendary: 11.2, secret: 0.8 },
+      odds: { common: 0, rare: 35, epic: 56, legendary: 8.3, secret: 0.7 },
       coverArt: {
         theme: 'cosmos', badge: '5 КАРТ • 1× ЭПИК', foilAccent: '#fbbf24',
         bgGradient: 'radial-gradient(circle at 30% 20%, #e879f9 0%, #3b0764 46%, #090314 100%)',
@@ -329,6 +339,16 @@ export function getSlotCostByRarity(rarity, config = DEFAULT_PETS_CONFIG) {
   return Math.max(5000, Math.round(Number(r?.slotCost || 20000)));
 }
 
+export function getSlotSellRefundByRarity(rarityId, config = DEFAULT_PETS_CONFIG) {
+  const cost = getSlotCostByRarity(rarityId, config);
+  const pct = Math.max(10, Math.min(95, Number(config?.slotRefundPercent ?? DEFAULT_PETS_CONFIG.slotRefundPercent ?? 60)));
+  return {
+    refund: Math.max(0, Math.round(cost * (pct / 100))),
+    percent: pct,
+    baseCost: cost
+  };
+}
+
 export function getReviveCost(rarity, config = DEFAULT_PETS_CONFIG) {
   const r = config?.rarities?.[rarity] || DEFAULT_RARITIES[rarity];
   if (!r) return 6000;
@@ -371,4 +391,31 @@ export function calcShelterRefund(petInstance, config = DEFAULT_PETS_CONFIG) {
     trainInvested += calcTrainCost(def, l, config?.rarities || DEFAULT_RARITIES);
   }
   return Math.round(craftBase * 0.35 + trainInvested * 0.25);
+}
+
+// Стоимость возврата выращенного питомца в коллекцию карт (3–4x от обычной продажи карты)
+export function calcReturnToCardCost(petDef, config = DEFAULT_PETS_CONFIG) {
+  if (!petDef) return 5000;
+  const rarityKey = typeof petDef === 'string' ? petDef : petDef.rarity;
+  const r = config?.rarities?.[rarityKey] || DEFAULT_RARITIES[rarityKey];
+  const mult = Math.max(3, Math.min(4, Number(config?.returnToCardMultiplier || 3.5)));
+  return Math.max(1000, Math.round(Number(r?.quicksellValue || 1100) * mult));
+}
+
+// Постоянный экономический бонус активных живых питомцев (Легендарный +1.5%, Секретный +5%)
+export function calcActivePetBonusPct(petsArr = [], config = DEFAULT_PETS_CONFIG) {
+  const bonuses = { ...DEFAULT_PETS_CONFIG.incomeBonuses, ...(config?.incomeBonuses || {}) };
+  let totalPct = 0;
+  let legendaryCount = 0;
+  let secretCount = 0;
+  (Array.isArray(petsArr) ? petsArr : Object.values(petsArr || {})).forEach(p => {
+    if (!p || p.status === 'knocked_out' || Number(p.hp ?? 1) <= 0) return;
+    const def = PETS_BY_ID[p.petId];
+    if (!def) return;
+    const pct = Math.max(0, Number(bonuses[def.rarity] || 0));
+    if (pct > 0) totalPct += pct;
+    if (def.rarity === 'legendary') legendaryCount++;
+    if (def.rarity === 'secret') secretCount++;
+  });
+  return { totalBonusPct: Math.round(totalPct * 100) / 100, legendaryCount, secretCount };
 }

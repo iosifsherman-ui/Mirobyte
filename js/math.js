@@ -42,11 +42,100 @@ export const TREASURY_DEPOSIT_PLANS = [
   { id: '24h', hours: 24, ratePct: 3.5, label: '24 часа (+3.5%)' }
 ];
 
+export const DEFAULT_EXCHANGE_CONFIG = Object.freeze({
+  feeRate: 0.015,
+  profitTaxRate: 0.10,
+  minPriceRatio: 0.55,
+  meanGrowthScale: 0.35,
+  meanReversionRate: 0.035,
+  maxTickMovePct: 0.055,
+  adaptiveLiquidityShareFactor: 0.45,
+  adaptiveLiquidityPriceFactor: 0.30,
+  slippageSpreadFactor: 0.008,
+  maxTradeQty: 1000000,
+  tradeCooldownMs: 3000
+});
+
+export const DEFAULT_TRANSFER_LIMIT_CONFIG = Object.freeze({
+  avgBalanceMultiplier: 5.5,
+  minLimit: 50000,
+  maxLimit: 50000000000,
+  realIncomeRatioFloor: 0.25,
+  maxTransfersPerHour: 10,
+  dailyVolumeMultiplier: 2.0
+});
+
+export const DEFAULT_IMPERIAL_QUEST_CONFIG = Object.freeze({
+  dailyPoolPct: 12.0,
+  dynamicRewardPct: 12.0,
+  dynamicMinReward: 1500,
+  dynamicMaxReward: 0
+});
+
 export const DAILY_QUESTS_CATALOG = [
-  { id: 'trade', title: 'Биржевой Оборот', desc: 'Совершите 1 сделку на Бирже Акций', target: 1, rewardBaity: 500, rewardPrestige: 15, icon: 'fa-chart-line' },
-  { id: 'collect', title: 'Сбор Казны', desc: 'Соберите выручку с Промыслов, Недвижимости, Космоса или оплатите налог', target: 1, rewardBaity: 750, rewardPrestige: 20, icon: 'fa-industry' },
-  { id: 'polygon', title: 'Испытание Полигона', desc: 'Сыграйте раунд в Кибер-Полигоне или отправьте Телеграмму', target: 1, rewardBaity: 1000, rewardPrestige: 25, icon: 'fa-shuttle-space' }
+  { id: 'trade', title: 'Биржевой Оборот', desc: 'Совершите 1 сделку на Бирже Акций', target: 1, weight: 0.18, rewardBaity: 1000, rewardPrestige: 15, icon: 'fa-chart-line' },
+  { id: 'collect', title: 'Сбор Казны', desc: 'Соберите доход с бизнесов, недвижимости, космоса или оплатите налог', target: 1, weight: 0.18, rewardBaity: 1200, rewardPrestige: 20, icon: 'fa-industry' },
+  { id: 'pets', title: 'Забота о Питомцах', desc: 'Покормите питомца или соберите доход питомника', target: 1, weight: 0.18, rewardBaity: 1200, rewardPrestige: 20, icon: 'fa-paw' },
+  { id: 'social', title: 'Активный Гражданин', desc: 'Сделайте перевод, отправьте Телеграмму или сыграйте в Полигоне', target: 1, weight: 0.16, rewardBaity: 1000, rewardPrestige: 15, icon: 'fa-paper-plane' },
+  { id: 'imperial_dynamic', title: 'Императорский Итог Дня', desc: 'Выполните любые 2 задания дня — главная награда дня', target: 2, dynamic: true, weight: 0.30, rewardBaity: 2000, rewardPrestige: 45, icon: 'fa-crown' }
 ];
+
+export const IMPERIAL_REWARD_TRACK = [
+  { day: 1,  type: 'baity',   amount: 2500,   prestige: 10,  label: '2 500 ฿', icon: 'fa-coins' },
+  { day: 2,  type: 'baity',   amount: 5000,   prestige: 15,  label: '5 000 ฿', icon: 'fa-coins' },
+  { day: 3,  type: 'pack',    packId: 'common_pack', qty: 1, prestige: 25, label: 'Стикерпак «Лесной след»', icon: 'fa-box-open', milestone: true },
+  { day: 4,  type: 'booster', booster: 'radar', qty: 2, prestige: 20, label: '2× Радар Полигона', icon: 'fa-satellite-dish' },
+  { day: 5,  type: 'baity',   amount: 15000,  prestige: 30,  label: '15 000 ฿', icon: 'fa-sack-dollar' },
+  { day: 6,  type: 'booster', booster: 'shield', qty: 2, prestige: 25, label: '2× Щит Полигона', icon: 'fa-shield-halved' },
+  { day: 7,  type: 'pack',    packId: 'rare_pack', qty: 1, prestige: 60, amount: 25000, label: 'Редкий пак + 25 000 ฿', icon: 'fa-gift', milestone: true },
+  { day: 8,  type: 'baity',   amount: 35000,  prestige: 35,  label: '35 000 ฿', icon: 'fa-coins' },
+  { day: 9,  type: 'booster', booster: 'radar', qty: 3, prestige: 30, label: '3× Радар Полигона', icon: 'fa-satellite-dish' },
+  { day: 10, type: 'pack',    packId: 'rare_pack', qty: 1, prestige: 75, label: 'Стикерпак «Клыки и лапы»', icon: 'fa-box-open', milestone: true },
+  { day: 11, type: 'baity',   amount: 60000,  prestige: 45,  label: '60 000 ฿', icon: 'fa-sack-dollar' },
+  { day: 12, type: 'booster', booster: 'shield', qty: 3, prestige: 40, label: '3× Щит Полигона', icon: 'fa-shield-halved' },
+  { day: 13, type: 'baity',   amount: 100000, prestige: 60,  label: '100 000 ฿', icon: 'fa-gem' },
+  { day: 14, type: 'pack',    packId: 'epic_pack', qty: 1, prestige: 150, dynamicBonus: true, label: 'Эпик-пак + Динамический бонус', icon: 'fa-crown', milestone: true }
+];
+
+// Бесконечная серия дней (v9.1.1): после 14-го дня серия продолжается бесконечно с растущими наградами
+export function getImperialTrackNodeForDay(rawDay) {
+  const day = Math.max(1, Math.floor(Number(rawDay || 1)));
+  if (day <= IMPERIAL_REWARD_TRACK.length) {
+    return { ...IMPERIAL_REWARD_TRACK[day - 1], day };
+  }
+  const cycleIdx = Math.floor((day - 1) / 14); // 1 для дней 15-28, 2 для 29-42, ...
+  const posInCycle = ((day - 1) % 14) + 1;
+  const base = IMPERIAL_REWARD_TRACK[posInCycle - 1];
+  const scale = 1 + cycleIdx * 0.25;
+  const scaledAmount = base.amount ? Math.round((base.amount * scale) / 500) * 500 : 0;
+  const scaledPrestige = Math.round(Number(base.prestige || 15) * (1 + cycleIdx * 0.15));
+  let label = base.label;
+  if (base.type === 'baity' && scaledAmount > 0) {
+    label = `${scaledAmount.toLocaleString('ru-RU')} ฿`;
+  } else if (base.type === 'pack' && scaledAmount > 0) {
+    label = `Редкий пак + ${scaledAmount.toLocaleString('ru-RU')} ฿`;
+  } else if (posInCycle === 14) {
+    label = `Эпик-пак + Супер-бонус (День ${day})`;
+  }
+  return {
+    ...base,
+    day,
+    amount: scaledAmount,
+    prestige: scaledPrestige,
+    label
+  };
+}
+
+export function getImperialQuestRewardBaity(cfg, realInfo, streakMultiplier = 1) {
+  const pool = Math.max(0, Number(realInfo?.dailyQuestPool || 0));
+  const weight = Number(cfg?.weight || 0.18);
+  const minFloor = Math.max(500, Math.round(Number(cfg?.rewardBaity || 1000)));
+  // v9.1.2: убран искусственный потолок 5 000 000 ฿ — награда честно растёт от 24ч дохода и баланса
+  const safeMult = Math.min(1.25, Math.max(1, Number(streakMultiplier || 1)));
+  const raw = Math.round(pool * weight * safeMult);
+  return Math.max(minFloor, raw);
+}
+
 export const LUXURY_RESALE_TAX_RATE = 0.25;
 export const P2P_BANK_FEE_RATE = 0.05; // 5% комиссия Банка при P2P-сделках и 24ч Аукционе
 export const TELEGRAPH_TTL_MS = 7 * 24 * 60 * 60 * 1000; // 7 дней (168 часов) для автоочистки Телеграфа
@@ -87,6 +176,9 @@ export const DEFAULT_SETTINGS = {
   economy: { startBalance: 50, taxPercent: 5 },
   business: { globalMultiplier: 1, maxStorageHours: 24, catalog: DEFAULT_BUSINESS_CATALOG },
   casino: { enabled: true, minesEnabled: true, miningEnabled: true, minBet: 10, maxBet: 50000, houseEdge: 6, shieldPrice: 150, radarPrice: 100, hackMinReward: 100, hackMaxReward: 500, hackConsolation: 25 },
+  exchange: { ...DEFAULT_EXCHANGE_CONFIG },
+  transferLimits: { ...DEFAULT_TRANSFER_LIMIT_CONFIG },
+  imperialQuests: { ...DEFAULT_IMPERIAL_QUEST_CONFIG },
   shopPrices: {},
   activeEvent: null,
   appIcon: null
@@ -958,21 +1050,61 @@ export function calculateUserCosmicRent(userObj, settingsObj = null, nowMs = Dat
 // -------------------------------------------------------------------------
 // 7. БИРЖА АКЦИЙ, ПОРТФЕЛЬ, СУД И КИБЕР-САПЁР
 // -------------------------------------------------------------------------
-export function computeGrowingAssetMeanPrice(minMeanPrice, totalSharesBought) {
-  const base = Math.max(5, Number(minMeanPrice || 100));
-  const maxMean = Math.round(base * 2.5);
-  const shares = Math.max(0, Number(totalSharesBought || 0));
-  if (shares <= 0) return base;
-  // Мягкий логарифмический рост фундаментальной нормы от совокупного спроса (без линейного пампа)
-  const mult = 1 + Math.min(1.5, 0.14 * Math.log10(1 + shares / 250));
-  return Math.min(maxMean, Math.round(base * mult));
+function _clampExNum(val, min, max, fallback) {
+  const n = Number(val);
+  if (!Number.isFinite(n)) return fallback;
+  return Math.min(max, Math.max(min, n));
 }
 
-export function sanitizeMarketAssetRecord(def, saved) {
-  const minMean = Math.max(5, Number(saved?.minMeanPrice || def.minMeanPrice || def.meanPrice || 100));
-  const maxAllowedMean = Math.round(minMean * 2.5);
-  const minAllowedPrice = Math.max(5, Math.round(minMean * 0.55));
-  const maxAllowedPrice = Math.round(minMean * 3.5);
+export function mergeExchangeConfig(raw) {
+  const src = (raw && typeof raw === 'object') ? raw : {};
+  return {
+    feeRate: _clampExNum(src.feeRate, 0.001, 0.15, DEFAULT_EXCHANGE_CONFIG.feeRate),
+    profitTaxRate: _clampExNum(src.profitTaxRate, 0, 0.35, DEFAULT_EXCHANGE_CONFIG.profitTaxRate),
+    minPriceRatio: _clampExNum(src.minPriceRatio, 0.1, 0.95, DEFAULT_EXCHANGE_CONFIG.minPriceRatio),
+    meanGrowthScale: _clampExNum(src.meanGrowthScale, 0.05, 2.0, DEFAULT_EXCHANGE_CONFIG.meanGrowthScale),
+    meanReversionRate: _clampExNum(src.meanReversionRate, 0.005, 0.15, DEFAULT_EXCHANGE_CONFIG.meanReversionRate),
+    maxTickMovePct: _clampExNum(src.maxTickMovePct, 0.01, 0.15, DEFAULT_EXCHANGE_CONFIG.maxTickMovePct),
+    adaptiveLiquidityShareFactor: _clampExNum(src.adaptiveLiquidityShareFactor, 0, 2.0, DEFAULT_EXCHANGE_CONFIG.adaptiveLiquidityShareFactor),
+    adaptiveLiquidityPriceFactor: _clampExNum(src.adaptiveLiquidityPriceFactor, 0, 2.0, DEFAULT_EXCHANGE_CONFIG.adaptiveLiquidityPriceFactor),
+    slippageSpreadFactor: _clampExNum(src.slippageSpreadFactor, 0, 0.1, DEFAULT_EXCHANGE_CONFIG.slippageSpreadFactor),
+    maxTradeQty: Math.max(100, Math.round(Number(src.maxTradeQty || DEFAULT_EXCHANGE_CONFIG.maxTradeQty))),
+    tradeCooldownMs: Math.max(0, Math.round(Number(src.tradeCooldownMs ?? DEFAULT_EXCHANGE_CONFIG.tradeCooldownMs)))
+  };
+}
+
+export function computeAdaptiveLiquidity(asset, cfgInput = null) {
+  const cfg = mergeExchangeConfig(cfgInput);
+  const def = DEFAULT_MARKET_ASSETS[asset?.id] || {};
+  const minMean = Math.max(5, Number(asset?.minMeanPrice || def.minMeanPrice || 100));
+  const baseL = Math.max(2000, Number(asset?.liquidityDepth || def.liquidityDepth || 25000));
+  const shares = Math.max(0, Number(asset?.totalSharesBought || 0));
+  const spotPrice = Math.max(Math.max(5, Math.round(minMean * cfg.minPriceRatio)), Number(asset?.price || minMean));
+  const shareFactor = 1 + cfg.adaptiveLiquidityShareFactor * (shares / baseL);
+  const priceRatio = Math.max(1, spotPrice / minMean);
+  const priceFactor = 1 + cfg.adaptiveLiquidityPriceFactor * Math.log(priceRatio);
+  return Math.max(baseL, baseL * shareFactor * priceFactor);
+}
+
+// v8.5.0: Без жёсткого верхнего потолка — плавный сублинейный рост равновесия с памятью сделок
+export function computeGrowingAssetMeanPrice(minMeanPrice, totalSharesBought, prevMeanPrice = null, lastExecPrice = null, baseLiquidity = 25000, cfgInput = null) {
+  const cfg = mergeExchangeConfig(cfgInput);
+  const base = Math.max(5, Number(minMeanPrice || 100));
+  const shares = Math.max(0, Number(totalSharesBought || 0));
+  const L0 = Math.max(2000, Number(baseLiquidity || 25000));
+  const normShares = shares / L0;
+  const demandAnchor = base * (1 + cfg.meanGrowthScale * Math.log1p(normShares) + 0.08 * Math.sqrt(normShares));
+  if (Number.isFinite(Number(prevMeanPrice)) && Number(prevMeanPrice) >= base && Number.isFinite(Number(lastExecPrice)) && Number(lastExecPrice) > 0) {
+    const blended = Number(prevMeanPrice) * 0.80 + Number(lastExecPrice) * 0.12 + demandAnchor * 0.08;
+    return Math.max(base, Math.round(blended));
+  }
+  return Math.max(base, Math.round(demandAnchor));
+}
+
+export function sanitizeMarketAssetRecord(def, saved, cfgInput = null) {
+  const cfg = mergeExchangeConfig(cfgInput);
+  const minMean = Math.max(5, Number(saved?.minMeanPrice || saved?.basePrice || def.minMeanPrice || def.meanPrice || 100));
+  const minAllowedPrice = Math.max(5, Math.round(minMean * cfg.minPriceRatio));
 
   const shares = Math.max(0, Math.round(Number(saved?.totalSharesBought || 0)));
   const liquidityDepth = Math.max(2000, Math.round(Number(saved?.liquidityDepth || def.liquidityDepth || 25000)));
@@ -982,11 +1114,11 @@ export function sanitizeMarketAssetRecord(def, saved) {
   let rawPrice = Number(saved?.price || minMean);
   let needsDbRepair = false;
 
-  if (!Number.isFinite(rawMean) || rawMean < minMean || rawMean > maxAllowedMean) {
-    rawMean = computeGrowingAssetMeanPrice(minMean, shares);
+  if (!Number.isFinite(rawMean) || rawMean < minMean) {
+    rawMean = computeGrowingAssetMeanPrice(minMean, shares, null, null, liquidityDepth, cfg);
     needsDbRepair = true;
   }
-  if (!Number.isFinite(rawPrice) || rawPrice < minAllowedPrice || rawPrice > maxAllowedPrice) {
+  if (!Number.isFinite(rawPrice) || rawPrice < minAllowedPrice) {
     rawPrice = rawMean;
     needsDbRepair = true;
   }
@@ -994,7 +1126,7 @@ export function sanitizeMarketAssetRecord(def, saved) {
   const rawHist = Array.isArray(saved?.history) ? saved.history : def.history;
   const cleanHist = rawHist.map(v => {
     const num = Number(v);
-    if (!Number.isFinite(num) || num < minAllowedPrice || num > maxAllowedPrice) return rawPrice;
+    if (!Number.isFinite(num) || num < minAllowedPrice) return rawPrice;
     return Math.round(num);
   }).slice(-MAX_CHART_POINTS);
 
@@ -1008,78 +1140,227 @@ export function sanitizeMarketAssetRecord(def, saved) {
       totalSharesBought: shares,
       meanPrice: Math.round(rawMean),
       price: Math.round(rawPrice),
-      prevPrice: Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Math.round(Number(saved?.prevPrice || rawPrice)))),
+      prevPrice: Math.max(minAllowedPrice, Math.round(Number(saved?.prevPrice || rawPrice))),
       history: cleanHist.length >= 2 ? cleanHist : [...def.history]
     },
     needsDbRepair
   };
 }
 
-// АММ-формула биржи с непрерывным проскальзыванием (интеграл P0 * exp(±x/L)):
-// гарантирует отсутствие арбитража и pump-and-dump при любых объёмах покупки/продажи.
-export function calculateExchangeTradeQuote(asset, mode, rawQty, userAvgBuyPrice = 0) {
-  const qty = Math.max(1, Math.min(MAX_TRADE_QTY, Math.floor(Number(rawQty || 1))));
+// Единая динамическая AMM-модель v8.5.0 (идентична server/functions/exchange-math.js)
+export function calculateExchangeTradeQuote(asset, mode, rawQty, userAvgBuyPrice = 0, cfgInput = null) {
+  const cfg = mergeExchangeConfig(cfgInput);
+  const qty = Math.max(1, Math.min(cfg.maxTradeQty, Math.floor(Number(rawQty || 1))));
   const def = DEFAULT_MARKET_ASSETS[asset?.id] || {};
-  const minMean = Math.max(5, Number(asset?.minMeanPrice || def.minMeanPrice || 100));
-  const minAllowedPrice = Math.max(5, Math.round(minMean * 0.55));
-  const maxAllowedPrice = Math.round(minMean * 3.5);
-  const spotPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Number(asset?.price || minMean)));
-  const L = Math.max(2000, Number(asset?.liquidityDepth || def.liquidityDepth || 25000));
+  const minMean = Math.max(5, Number(asset?.minMeanPrice || asset?.basePrice || def.minMeanPrice || 100));
+  const minAllowedPrice = Math.max(5, Math.round(minMean * cfg.minPriceRatio));
+  const spotPrice = Math.max(minAllowedPrice, Number(asset?.price || minMean));
+  const L = computeAdaptiveLiquidity(asset, cfg);
 
   if (mode === 'buy') {
-    const xCap = spotPrice < maxAllowedPrice ? L * Math.log(maxAllowedPrice / spotPrice) : 0;
-    let grossAmount = 0;
+    const ratio = qty / L;
+    const expCap = 6.0;
+    let baseGross = 0;
     let nextPriceRaw = spotPrice;
-    if (qty <= xCap) {
-      const ratio = qty / L;
-      grossAmount = spotPrice * L * (Math.exp(ratio) - 1);
+    if (ratio <= expCap) {
+      baseGross = spotPrice * L * (Math.exp(ratio) - 1);
       nextPriceRaw = spotPrice * Math.exp(ratio);
     } else {
-      const preCapCost = xCap > 0 ? spotPrice * L * (Math.exp(xCap / L) - 1) : 0;
-      grossAmount = preCapCost + (qty - xCap) * maxAllowedPrice;
-      nextPriceRaw = maxAllowedPrice;
+      const capPrice = spotPrice * Math.exp(expCap);
+      const capQty = L * expCap;
+      baseGross = spotPrice * L * (Math.exp(expCap) - 1) + (qty - capQty) * capPrice * (1 + 0.15 * (ratio - expCap));
+      nextPriceRaw = capPrice * (1 + 0.30 * (ratio - expCap));
     }
-    const grossRounded = Math.max(1, Math.round(grossAmount));
-    const feeAmt = Math.max(1, Math.round(grossRounded * EXCHANGE_FEE_RATE));
+
+    const nlPremium = 1 + cfg.slippageSpreadFactor * Math.pow(ratio, 1.35) * 10;
+    const grossRounded = Math.max(1, Math.round(baseGross * nlPremium));
+    const feeAmt = Math.max(1, Math.round(grossRounded * cfg.feeRate));
     const totalCost = grossRounded + feeAmt;
-    const avgExecPrice = grossAmount / qty;
-    const nextPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Math.round(nextPriceRaw)));
+    const avgExecPrice = grossRounded / qty;
+    const nextPrice = Math.max(minAllowedPrice, Math.round(nextPriceRaw));
     const impactPct = ((nextPriceRaw - spotPrice) / Math.max(1, spotPrice)) * 100;
     return {
       qty, mode: 'buy', spotPrice, avgExecPrice, nextPrice, impactPct,
       grossAmount: grossRounded, feeAmt, profitTaxAmt: 0, realizedProfit: 0,
-      totalCost, netPayout: 0, minAllowedPrice, maxAllowedPrice
+      totalCost, netPayout: 0, minAllowedPrice, maxAllowedPrice: null,
+      effectiveLiquidity: Math.round(L)
     };
   } else {
     const xFloor = spotPrice > minAllowedPrice ? L * Math.log(spotPrice / minAllowedPrice) : 0;
-    let grossAmount = 0;
+    let baseGross = 0;
     let nextPriceRaw = spotPrice;
     if (qty <= xFloor) {
       const ratio = qty / L;
-      grossAmount = spotPrice * L * (1 - Math.exp(-ratio));
+      baseGross = spotPrice * L * (1 - Math.exp(-ratio));
       nextPriceRaw = spotPrice * Math.exp(-ratio);
     } else {
       const preFloorProceeds = xFloor > 0 ? spotPrice * L * (1 - Math.exp(-xFloor / L)) : 0;
-      grossAmount = preFloorProceeds + (qty - xFloor) * minAllowedPrice;
+      baseGross = preFloorProceeds + (qty - xFloor) * minAllowedPrice;
       nextPriceRaw = minAllowedPrice;
     }
-    const grossRounded = Math.max(1, Math.round(grossAmount));
-    const feeAmt = Math.max(1, Math.round(grossRounded * EXCHANGE_FEE_RATE));
+
+    const ratio = qty / L;
+    const nlDiscount = 1 / (1 + cfg.slippageSpreadFactor * Math.pow(ratio, 1.35) * 10);
+    const grossRounded = Math.max(1, Math.round(baseGross * nlDiscount));
+    const feeAmt = Math.max(1, Math.round(grossRounded * cfg.feeRate));
     const afterFee = Math.max(1, grossRounded - feeAmt);
     const basisPrice = Math.max(0, Number(userAvgBuyPrice || 0));
     const costBasis = basisPrice > 0 ? Math.round(qty * basisPrice) : afterFee;
     const realizedProfit = Math.max(0, afterFee - costBasis);
-    const profitTaxAmt = realizedProfit > 0 ? Math.round(realizedProfit * EXCHANGE_PROFIT_TAX_RATE) : 0;
+    const profitTaxAmt = realizedProfit > 0 ? Math.round(realizedProfit * cfg.profitTaxRate) : 0;
     const netPayout = Math.max(1, afterFee - profitTaxAmt);
-    const avgExecPrice = grossAmount / qty;
-    const nextPrice = Math.min(maxAllowedPrice, Math.max(minAllowedPrice, Math.round(nextPriceRaw)));
+    const avgExecPrice = grossRounded / qty;
+    const nextPrice = Math.max(minAllowedPrice, Math.round(nextPriceRaw));
     const impactPct = ((nextPriceRaw - spotPrice) / Math.max(1, spotPrice)) * 100;
     return {
       qty, mode: 'sell', spotPrice, avgExecPrice, nextPrice, impactPct,
       grossAmount: grossRounded, feeAmt, profitTaxAmt, realizedProfit,
-      totalCost: 0, netPayout, minAllowedPrice, maxAllowedPrice
+      totalCost: 0, netPayout, minAllowedPrice, maxAllowedPrice: null,
+      effectiveLiquidity: Math.round(L)
     };
   }
+}
+
+export function computeMarketTickStep(asset, { isStorm = false, randomVal = Math.random(), cfgInput = null } = {}) {
+  const cfg = mergeExchangeConfig(cfgInput);
+  const def = DEFAULT_MARKET_ASSETS[asset?.id] || {};
+  const minMean = Math.max(5, Number(asset?.minMeanPrice || def.minMeanPrice || 100));
+  const minAllowed = Math.max(5, Math.round(minMean * cfg.minPriceRatio));
+  const curPrice = Math.max(minAllowed, Math.round(Number(asset?.price || minMean)));
+  const L0 = Math.max(2000, Number(asset?.liquidityDepth || def.liquidityDepth || 25000));
+  const shares = Math.max(0, Math.round(Number(asset?.totalSharesBought || 0)));
+
+  const prevMean = Math.max(minMean, Number(asset?.meanPrice || minMean));
+  const nextMean = computeGrowingAssetMeanPrice(minMean, shares, prevMean, curPrice, L0, cfg);
+
+  const rawPull = ((nextMean - curPrice) / Math.max(1, curPrice)) * cfg.meanReversionRate;
+  const maxPull = cfg.maxTickMovePct * 0.45;
+  const boundedPull = Math.max(-maxPull, Math.min(maxPull, rawPull));
+
+  const dailyPct = (Number(asset?.dailyPct || def.dailyPct || 5) / 100) * (isStorm ? 1.45 : 1.0);
+  const noise = (randomVal * 2 - 1) * Math.min(cfg.maxTickMovePct * 0.7, dailyPct * 0.45);
+
+  const totalPct = Math.max(-cfg.maxTickMovePct, Math.min(cfg.maxTickMovePct, boundedPull + noise));
+  let rawNext = Math.round(curPrice * (1 + totalPct));
+  if (rawNext === curPrice) rawNext += (noise >= 0 ? 1 : -1);
+  const nextPrice = Math.max(minAllowed, rawNext);
+
+  return { prevPrice: curPrice, price: nextPrice, meanPrice: nextMean, minAllowedPrice: minAllowed };
+}
+
+export function calculateDynamicTransferLimit(userObj, cfgInput = null) {
+  const cfg = { ...DEFAULT_TRANSFER_LIMIT_CONFIG, ...(cfgInput || {}) };
+  const bal = Math.max(0, Number(userObj?.balance || 0));
+  const storedAvg = Number(userObj?.avgBalance || 0);
+  const avgBalance = storedAvg > 0 ? storedAvg : bal;
+  const inc = userObj?.stats?.income || {};
+  const realIncome = Math.max(0,
+    Math.round(Number(inc.crafts || 0)) +
+    Math.round(Number(inc.stocks || 0)) +
+    Math.round(Number(inc.polygon || 0)) +
+    Math.round(Number(inc.pets || 0)) +
+    Math.round(Number(inc.quests || 0))
+  );
+  const transfersIn = Math.max(0, Math.round(Number(inc.transfersIn || 0)));
+  let effectiveBase = avgBalance;
+  if (transfersIn > 0 && realIncome < avgBalance * cfg.realIncomeRatioFloor) {
+    const verifiedBase = Math.max(realIncome / Math.max(0.05, cfg.realIncomeRatioFloor), cfg.minLimit / Math.max(1, cfg.avgBalanceMultiplier));
+    effectiveBase = Math.min(avgBalance, verifiedBase);
+  }
+  const rawLimit = Math.round(effectiveBase * Number(cfg.avgBalanceMultiplier || 5.5));
+  const singleTransferLimit = Math.min(Number(cfg.maxLimit || 50000000000), Math.max(Number(cfg.minLimit || 50000), rawLimit));
+  const dailyTransferLimit = Math.round(singleTransferLimit * Number(cfg.dailyVolumeMultiplier || 2.0));
+  return {
+    singleTransferLimit,
+    dailyTransferLimit,
+    maxTransfersPerHour: Math.max(1, Math.round(Number(cfg.maxTransfersPerHour || 10))),
+    avgBalance: Math.round(avgBalance),
+    effectiveBase: Math.round(effectiveBase),
+    realIncome,
+    transfersIn,
+    multiplier: Number(cfg.avgBalanceMultiplier || 5.5)
+  };
+}
+
+export function calculateRealAverageDailyIncome(userObj, hourlyBreakdown = null, cfgInput = null) {
+  const cfg = { ...DEFAULT_IMPERIAL_QUEST_CONFIG, ...(cfgInput || {}) };
+  const inc = userObj?.stats?.income || {};
+  const historicalReal = Math.max(0,
+    Number(inc.crafts || 0) + Number(inc.stocks || 0) + Number(inc.polygon || 0) + Number(inc.pets || 0)
+  );
+  const activeDays = Math.max(1, Math.min(90, Number(userObj?.activeIncomeDays || 7)));
+  const historicalDaily = historicalReal / activeDays;
+  const hourlyTotal = Math.max(0, Number(hourlyBreakdown?.totalHourly || 0));
+  // v9.1.2: честный расчёт базы за 24 часа + учёт баланса (1% от баланса, если доход в час ниже или равен 0)
+  const projectedDaily24h = hourlyTotal * 24;
+  const incomeBase24h = projectedDaily24h > 0
+    ? Math.max(projectedDaily24h, historicalDaily * 0.35 + projectedDaily24h * 0.65)
+    : historicalDaily;
+  const userBalance = Math.max(0, Number(userObj?.balance || 0));
+  const balanceBase24h = Math.round(userBalance * 0.01);
+  const avgDailyRealIncome = Math.round(Math.max(incomeBase24h, balanceBase24h));
+
+  // Суммарный пул всех 5 поручений дня = ~12% (диапазон 10-15%) от базы без искусственного потолка 5M
+  const totalPoolPct = Math.max(10, Math.min(15, Number(cfg.dailyPoolPct ?? 12)));
+  const dailyQuestPool = Math.round(avgDailyRealIncome * (totalPoolPct / 100));
+  const minFloor = Math.max(500, Math.round(Number(cfg.dynamicMinReward || 1500)));
+  const dynamicReward = Math.max(minFloor, Math.round(dailyQuestPool * 0.30));
+
+  return {
+    hourlyTotal,
+    projectedDaily24h,
+    balanceBase24h,
+    avgDailyRealIncome,
+    dailyPoolPct: totalPoolPct,
+    dailyQuestPool,
+    dynamicReward,
+    dynamicRewardPct: totalPoolPct,
+    dynamicMinReward: minFloor,
+    dynamicMaxReward: 0
+  };
+}
+
+export function getUserPetBonusPct(userObj) {
+  return Math.max(0, Math.min(200, Number(userObj?.petBonusPct || 0)));
+}
+
+export function calculateUserHourlyIncomeBreakdown(userObj, appDataOrAssets = null, settingsOrNow = null) {
+  if (!userObj) {
+    return {
+      businesses: 0, realEstate: 0, cosmos: 0, dividends: 0, pets: 0,
+      businessesHourly: 0, realEstateHourly: 0, cosmosHourly: 0, dividendsHourly: 0, petsHourly: 0,
+      baseHourly: 0, petBonusPct: 0, petBonusHourly: 0, totalHourly: 0
+    };
+  }
+  const isAppData = !!(appDataOrAssets && (appDataOrAssets.settings || appDataOrAssets.marketAssets || appDataOrAssets.loans));
+  const settings = isAppData
+    ? (appDataOrAssets.settings || DEFAULT_SETTINGS)
+    : ((settingsOrNow && typeof settingsOrNow === 'object') ? settingsOrNow : DEFAULT_SETTINGS);
+  const loans = isAppData ? (appDataOrAssets.loans || []) : [];
+  const marketAssets = isAppData ? (appDataOrAssets.marketAssets || {}) : (appDataOrAssets || {});
+  const nowMs = typeof settingsOrNow === 'number' ? settingsOrNow : Date.now();
+
+  const bizCalc = calculateUserPendingBusinessRevenue(userObj, settings, loans, nowMs, false);
+  const reCalc = calculateUserRealEstateRent(userObj, settings, nowMs, false);
+  const cosCalc = calculateUserCosmicRent(userObj, settings, nowMs);
+  const divCalc = calculatePendingStockDividends(userObj, marketAssets, nowMs);
+
+  const businesses = Math.max(0, Math.round(Number(bizCalc?.hourlyNetIncome ?? bizCalc?.totalHourly ?? 0)));
+  const realEstate = Math.max(0, Math.round(Number(reCalc?.totalHourlyNet ?? reCalc?.totalHourly ?? 0)));
+  const cosmos = Math.max(0, Math.round(Number(cosCalc?.totalHourlyNet ?? cosCalc?.totalHourly ?? 0)));
+  const dividends = Math.max(0, Math.round(Number(divCalc?.hourlyRate ?? divCalc?.totalHourly ?? 0)));
+  const pets = Math.max(0, Math.round(Number(userObj?.hourlyIncomeSummary?.pets || 0)));
+
+  const baseHourly = businesses + realEstate + cosmos + dividends + pets;
+  const petBonusPct = getUserPetBonusPct(userObj);
+  const petBonusHourly = Math.round(baseHourly * (petBonusPct / 100));
+  const totalHourly = baseHourly + petBonusHourly;
+  return {
+    businesses, realEstate, cosmos, dividends, pets,
+    businessesHourly: businesses, realEstateHourly: realEstate,
+    cosmosHourly: cosmos, dividendsHourly: dividends, petsHourly: pets,
+    baseHourly, petBonusPct, petBonusHourly, totalHourly
+  };
 }
 
 export function calculateMaxAffordableShares(asset, balance) {
@@ -1147,10 +1428,41 @@ export function normalizeUserDailyQuests(userObj, nowMs = Date.now()) {
   if (lastDone && lastDone !== todayKey && lastDone !== yesterdayKey) {
     streak = 0;
   }
-  const progress = isSameDay && raw.progress ? { ...raw.progress } : { trade: 0, collect: 0, polygon: 0 };
-  const claimed = isSameDay && raw.claimed ? { ...raw.claimed } : { trade: false, collect: false, polygon: false };
-  const streakMultiplier = 1 + Math.min(1.0, streak * 0.10);
-  return { dayKey: todayKey, streak, lastCompletedDayKey: lastDone, progress, claimed, streakMultiplier };
+  const defaultProg = { trade: 0, collect: 0, polygon: 0, pets: 0, deposit: 0, social: 0, imperial_dynamic: 0 };
+  const defaultClaim = { trade: false, collect: false, polygon: false, pets: false, deposit: false, social: false, imperial_dynamic: false };
+  const progress = isSameDay && raw.progress ? { ...defaultProg, ...raw.progress } : defaultProg;
+  const claimed = isSameDay && raw.claimed ? { ...defaultClaim, ...raw.claimed } : defaultClaim;
+  // Если игрок сыграл в Полигоне, это засчитывается в «Активный Гражданин» (social)
+  if (Number(progress.polygon || 0) > Number(progress.social || 0)) {
+    progress.social = Number(progress.polygon || 0);
+  }
+  // Прогресс «Императорского Итога Дня» автоматически считает выполненные задания
+  const doneBaseCount = ['trade', 'collect', 'pets', 'social'].filter(k => Number(progress[k] || 0) >= 1 || claimed[k]).length;
+  progress.imperial_dynamic = Math.max(Number(progress.imperial_dynamic || 0), doneBaseCount);
+
+  const streakMultiplier = 1 + Math.min(0.5, streak * 0.05);
+  let loginStreak = Math.max(0, Math.floor(Number(raw.loginStreak ?? streak ?? 0)));
+  const lastTrackDayKey = String(raw.lastTrackDayKey || '');
+  if (lastTrackDayKey && lastTrackDayKey !== todayKey && lastTrackDayKey !== yesterdayKey) {
+    loginStreak = 0;
+  }
+  const trackClaimed = (raw.trackClaimed && typeof raw.trackClaimed === 'object') ? { ...raw.trackClaimed } : {};
+  // Бесконечная серия дней: день не сбрасывается после 14-го!
+  const nextTrackDay = lastTrackDayKey === todayKey ? Math.max(1, loginStreak) : (loginStreak + 1);
+  // Совместимость ключей (и dN, и N) для UI и сервера
+  const trackClaimedDays = {};
+  Object.entries(trackClaimed).forEach(([k, v]) => {
+    if (!v) return;
+    const numStr = String(k).replace(/^d/i, '');
+    if (numStr) trackClaimedDays[numStr] = true;
+  });
+  return {
+    dayKey: todayKey, streak, lastCompletedDayKey: lastDone,
+    progress, claimed, streakMultiplier,
+    loginStreak, lastTrackDayKey,
+    trackClaimed, trackClaimedDays,
+    nextTrackDay, trackDay: nextTrackDay
+  };
 }
 
 export function calculateTreasuryDepositStatus(dep, nowMs = Date.now()) {
@@ -1414,7 +1726,7 @@ export const UI_STYLE_PRESETS = {
   },
   emerald_glass: {
     label: 'Обычное стекло',
-    uiSurface: 'glass',
+    uiSurface: 'matte',
     uiCardOpacity: 0.66,
     uiCardBlur: 12,
     uiSheen: true,
@@ -1458,8 +1770,8 @@ export const DEFAULT_DEVICE_PREFS = {
     uiScale: 100,             // 90 | 100 | 110
     navStyle: 'icons',        // icons | standard | compact
     accentTheme: 'emerald',
-    uiPreset: 'emerald_glass',
-    uiSurface: 'glass',       // glass | liquid | matte | void
+    uiPreset: 'deep_matte',
+    uiSurface: 'matte',       // glass | liquid | matte | void
     headerPlacement: 'top',   // top | edge
     uiPerfLite: false,
     uiCardOpacity: 0.62,      // 0.35 .. 1.0
@@ -1481,8 +1793,8 @@ export const DEFAULT_DEVICE_PREFS = {
     headerPlacement: 'top',   // top | edge
     uiPerfLite: false,
     accentTheme: 'emerald',
-    uiPreset: 'emerald_glass',
-    uiSurface: 'glass',
+    uiPreset: 'deep_matte',
+    uiSurface: 'matte',
     uiCardOpacity: 0.62,
     uiCardBlur: 12,
     uiSheen: true,
