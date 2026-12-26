@@ -14,7 +14,7 @@ import {
   escapeHtml,
   sanitizeImageUrl,
   cleanFirebaseObject
-} from './math.js?v=20261215r4';
+} from './math.js?v=20261226v931';
 
 import {
   SECURITY_CONFIG,
@@ -22,7 +22,7 @@ import {
   isTurnstileConfigured,
   isFcmConfigured,
   isAppCheckConfigured
-} from './security-config.js?v=20261215r4';
+} from './security-config.js?v=20261226v931';
 
 let Core = null;
 
@@ -68,12 +68,8 @@ export function bindCoreToAccountsSecurity(coreRef) {
   Core = coreRef;
 }
 
-export async function apiPostAuthenticated(endpoint, payload = {}, extraHeaders = {}) {
-  const base = String(SECURITY_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
-  if (!base.startsWith('https://')) {
-    return { ok: false, status: 0, data: { error: 'Серверный API не настроен.' } };
-  }
-  const headers = { 'Content-Type': 'application/json', ...extraHeaders };
+async function buildAuthenticatedHeaders(extraHeaders = {}, includeJsonContentType = true) {
+  const headers = includeJsonContentType ? { 'Content-Type': 'application/json', ...extraHeaders } : { ...extraHeaders };
   try {
     if (typeof firebase !== 'undefined' && firebase.auth && firebase.auth().currentUser) {
       const idTok = await firebase.auth().currentUser.getIdToken();
@@ -81,10 +77,45 @@ export async function apiPostAuthenticated(endpoint, payload = {}, extraHeaders 
     }
   } catch (e) {}
   try {
+    const activeSess = getActiveLocalSession();
+    if (activeSess && activeSess.userKey && activeSess.sessionId && activeSess.sessionToken) {
+      headers['X-Session-User'] = String(activeSess.userKey);
+      headers['X-Session-Id'] = String(activeSess.sessionId);
+      headers['X-Session-Token'] = String(activeSess.sessionToken);
+    }
+  } catch (e) {}
+  return headers;
+}
+
+export async function apiPostAuthenticated(endpoint, payload = {}, extraHeaders = {}) {
+  const base = String(SECURITY_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
+  if (!base.startsWith('https://')) {
+    return { ok: false, status: 0, data: { error: 'Серверный API не настроен.' } };
+  }
+  const headers = await buildAuthenticatedHeaders(extraHeaders, true);
+  try {
     const resp = await fetch(`${base}${endpoint}`, {
       method: 'POST',
       headers,
       body: JSON.stringify(payload || {})
+    });
+    const data = await resp.json().catch(() => ({}));
+    return { ok: resp.ok, status: resp.status, data };
+  } catch (e) {
+    return { ok: false, status: 0, data: { error: 'Ошибка связи с сервером.' } };
+  }
+}
+
+export async function apiGetAuthenticated(endpoint, extraHeaders = {}) {
+  const base = String(SECURITY_CONFIG.apiBaseUrl || '').replace(/\/$/, '');
+  if (!base.startsWith('https://')) {
+    return { ok: false, status: 0, data: { error: 'Серверный API не настроен.' } };
+  }
+  const headers = await buildAuthenticatedHeaders(extraHeaders, false);
+  try {
+    const resp = await fetch(`${base}${endpoint}`, {
+      method: 'GET',
+      headers
     });
     const data = await resp.json().catch(() => ({}));
     return { ok: resp.ok, status: resp.status, data };
@@ -662,7 +693,7 @@ export async function switchToSavedAccount(userKey) {
   }
 
   // Если подключён backend API с Firebase Custom Auth — обмениваем сессию на свежий Custom Token
-  if (isBackendApiConfigured() && typeof firebase !== 'undefined' && firebase.auth) {
+  if (isBackendApiConfigured() && SECURITY_CONFIG.firebaseExtraConfig?.apiKey && typeof firebase !== 'undefined' && firebase.auth) {
     try {
       const resp = await fetch(`${SECURITY_CONFIG.apiBaseUrl.replace(/\/$/, '')}/auth/switch-session`, {
         method: 'POST',
@@ -1516,7 +1547,7 @@ function renderProtectionStatusSection() {
   const apiReady = isBackendApiConfigured();
   let jwtActive = false;
   try {
-    jwtActive = apiReady && typeof firebase !== 'undefined' && typeof firebase.auth === 'function' && !!firebase.auth().currentUser;
+    jwtActive = apiReady && (Boolean(getActiveLocalSession()?.sessionToken) || (typeof firebase !== 'undefined' && typeof firebase.auth === 'function' && !!firebase.auth().currentUser));
   } catch (e) { jwtActive = false; }
   const turnstileReady = isTurnstileConfigured();
   const appCheckReady = isAppCheckConfigured();

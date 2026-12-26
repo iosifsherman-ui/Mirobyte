@@ -228,6 +228,7 @@ import { SECURITY_CONFIG, isBackendApiConfigured } from './security-config.js';
 import {
   bindCoreToAccountsSecurity,
   apiPostAuthenticated,
+  apiGetAuthenticated,
   detectDeviceInfo,
   getActiveLocalSession,
   createDeviceSessionOnAuth,
@@ -2765,8 +2766,9 @@ export function useMinesRadarPulse(btnEl = null) {
     try {
       if (isBackendApiConfigured() && !state.isDemoMode) {
         const res = await apiPostAuthenticated('/polygon/mines/radar', { gameId: minesState.gameId });
-        if (typeof res.safeTile === 'number' && !minesState.revealed.includes(res.safeTile)) {
-          minesState.revealed.push(res.safeTile);
+        const safeTile = res?.data?.safeTile ?? res?.safeTile;
+        if (typeof safeTile === 'number' && !minesState.revealed.includes(safeTile)) {
+          minesState.revealed.push(safeTile);
         }
         if (typeof res.multiplier === 'number') minesState.multiplier = res.multiplier;
         showToast('📡 Радар открыл безопасную ячейку!', 'success');
@@ -5768,7 +5770,7 @@ export function adminToggleBlockDirect(username) {
   const next = !u.isBlocked;
   if (isBackendApiConfigured()) {
     apiPostAuthenticated('/admin/sanction', { targetUsername: u.username, action: 'toggleBlock' })
-      .then((res) => showToast(res.isBlocked ? `@${u.username} заблокирован!` : `@${u.username} разблокирован!`, res.isBlocked ? 'error' : 'success'))
+      .then((res) => { const blk = res?.data?.isBlocked ?? res?.isBlocked; showToast(blk ? `@${u.username} заблокирован!` : `@${u.username} разблокирован!`, blk ? 'error' : 'success'); })
       .catch((err) => showToast(err.message || 'Ошибка блокировки на сервере.', 'error'));
     return;
   }
@@ -5782,7 +5784,7 @@ export function adminToggleHideDirect(username) {
   const next = !u.hiddenFromAll;
   if (isBackendApiConfigured()) {
     apiPostAuthenticated('/admin/sanction', { targetUsername: u.username, action: 'toggleHide' })
-      .then((res) => showToast(res.hiddenFromAll ? `@${u.username} скрыт` : `@${u.username} виден всем`, 'info'))
+      .then((res) => { const hid = res?.data?.hiddenFromAll ?? res?.hiddenFromAll; showToast(hid ? `@${u.username} скрыт` : `@${u.username} виден всем`, 'info'); })
       .catch((err) => showToast(err.message || 'Ошибка скрытия на сервере.', 'error'));
     return;
   }
@@ -6532,13 +6534,18 @@ export async function fetchCurrentUserEmailStatus() {
           userKey: uKey,
           email: String(res.data.email || ''),
           hasEmail: !!res.data.hasEmail,
-          mxVerified: !!res.data.mxVerified
+          mxVerified: !!res.data.mxVerified,
+          verified: !!res.data.verified,
+          pendingEmail: String(res.data.pendingEmail || '')
         };
         return {
           hasEmail: !!res.data.hasEmail,
           email: String(res.data.email || ''),
           maskedEmail: String(res.data.maskedEmail || ''),
           mxVerified: !!res.data.mxVerified,
+          verified: !!res.data.verified,
+          pendingEmail: String(res.data.pendingEmail || ''),
+          pendingMaskedEmail: String(res.data.pendingMaskedEmail || ''),
           reminderDismissed: !!res.data.reminderDismissed
         };
       }
@@ -6704,17 +6711,40 @@ export async function renderAccountEmailSecurityCard() {
     return;
   }
   const st = await fetchCurrentUserEmailStatus();
-  const statusBadge = st.hasEmail
-    ? `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"><i class="fa-solid fa-circle-check mr-1"></i>Привязана</span>`
-    : `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Не добавлена</span>`;
+  const backendReady = isBackendApiConfigured();
+
+  let statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40"><i class="fa-solid fa-triangle-exclamation mr-1"></i>Не добавлена</span>`;
+  if (st.hasEmail && st.verified) {
+    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40"><i class="fa-solid fa-circle-check mr-1"></i>Подтверждена</span>`;
+  } else if (st.hasEmail) {
+    statusBadge = `<span class="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-500/20 text-amber-200 border border-amber-400/40"><i class="fa-solid fa-clock mr-1"></i>Не подтверждена</span>`;
+  }
+
+  const verifyCurrentBtn = (backendReady && st.hasEmail && !st.verified)
+    ? `<div class="flex flex-wrap items-center justify-between gap-2 bg-amber-950/35 border border-amber-500/35 rounded-xl px-3 py-2">
+         <span class="text-[11px] text-amber-200/90">Почта ещё не подтверждена кодом из письма. Подтвердите её для защиты аккаунта и восстановления пароля.</span>
+         <button type="button" onclick="startVerifyCurrentEmail(this)" class="tap-btn px-3 py-1.5 bg-bank-gold hover:brightness-110 text-emerald-950 font-royal font-black rounded-lg text-[11px] uppercase shadow">
+           Подтвердить почту
+         </button>
+       </div>`
+    : '';
+
+  const pendingLine = (backendReady && st.pendingEmail)
+    ? `<div class="flex flex-wrap items-center justify-between gap-2 bg-emerald-950/50 border border-bank-gold/40 rounded-xl px-3 py-2">
+         <span class="text-[11px] text-emerald-200">Ожидает подтверждения код для <strong class="font-mono text-bank-gold">${escapeHtml(st.pendingMaskedEmail || st.pendingEmail)}</strong></span>
+         <button type="button" onclick="openEmailVerifyModal('${escapeHtml(st.pendingMaskedEmail || st.pendingEmail)}')" class="tap-btn px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-emerald-950 font-bold rounded-lg text-[11px]">
+           Ввести код
+         </button>
+       </div>`
+    : '';
 
   const currentLine = st.hasEmail
     ? `<div class="text-xs text-emerald-100 font-mono bg-bank-surface/80 border border-bank-border rounded-xl px-3 py-2 flex items-center justify-between gap-2">
          <span class="truncate">${escapeHtml(st.email)}</span>
-         <span class="text-[10px] text-emerald-400/80 whitespace-nowrap">${st.mxVerified ? 'MX-домен проверен' : 'Приватный адрес'}</span>
+         <span class="text-[10px] text-emerald-400/80 whitespace-nowrap">${st.verified ? 'Подтверждена' : (st.mxVerified ? 'Ожидает подтверждения' : 'Приватный адрес')}</span>
        </div>`
     : `<div class="text-[11px] text-amber-200/85 bg-amber-950/30 border border-amber-500/30 rounded-xl px-3 py-2">
-         Электронная почта ещё не указана. Добавьте её для дополнительной безопасности аккаунта. Почта хранится приватно и никогда не видна в публичном профиле.
+         Электронная почта ещё не указана. Добавьте и подтвердите её, чтобы защитить аккаунт и иметь возможность восстановить пароль.
        </div>`;
 
   const passField = st.hasEmail
@@ -6729,13 +6759,15 @@ export async function renderAccountEmailSecurityCard() {
       ${statusBadge}
     </div>
     ${currentLine}
+    ${verifyCurrentBtn}
+    ${pendingLine}
     <div class="space-y-2 pt-1">
       <input type="email" id="settingsEmailNewInput" placeholder="${st.hasEmail ? 'Новый адрес электронной почты...' : 'Введите вашу электронную почту (name@mail.ru)...'}" autocomplete="email" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl py-2 px-3 text-emerald-100 text-xs focus:border-bank-gold focus:outline-none">
       ${passField}
       <div class="flex flex-wrap items-center justify-between gap-2">
         <span class="text-[10px] text-emerald-400/70">Скрыта от других пользователей и публичного профиля</span>
         <button type="button" onclick="saveAccountEmailSettings(this)" class="tap-btn px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase shadow-md">
-          ${st.hasEmail ? 'Изменить почту' : 'Добавить почту'}
+          ${st.hasEmail ? 'Изменить почту (с кодом)' : 'Добавить и подтвердить'}
         </button>
       </div>
     </div>
@@ -6744,13 +6776,302 @@ export async function renderAccountEmailSecurityCard() {
 
 export async function saveAccountEmailSettings(btnEl) {
   return withOperationLock('account_email_save', btnEl, async () => {
-    const emailVal = document.getElementById('settingsEmailNewInput')?.value || '';
+    const emailVal = (document.getElementById('settingsEmailNewInput')?.value || '').trim();
     const passVal = document.getElementById('settingsEmailCurrentPassword')?.value || '';
+    if (isBackendApiConfigured()) {
+      const check = normalizeAndValidateEmailClient(emailVal);
+      if (!check.ok) return showToast(check.error, 'error');
+      const res = await apiPostAuthenticated('/account/email/send-code', {
+        email: check.email,
+        currentPassword: passVal
+      });
+      if (!res.ok || !res.data?.ok) {
+        return showToast(res.data?.error || 'Не удалось отправить код подтверждения.', 'error');
+      }
+      if (res.data.alreadyVerified) {
+        showToast('Эта почта уже подтверждена!', 'success');
+        await renderAccountEmailSecurityCard();
+        return;
+      }
+      _emailVerifyContext = { email: check.email, currentPassword: passVal, maskedEmail: res.data.maskedEmail || maskEmailClient(check.email) };
+      openEmailVerifyModal(_emailVerifyContext.maskedEmail, res.data.cooldownSec || 60);
+      showToast('6-значный код отправлен на указанную почту!', 'success');
+      return;
+    }
     const ok = await saveAccountEmailInternal(emailVal, passVal, { fromSettings: true });
     if (ok) {
       await renderAccountEmailSecurityCard();
       await checkAndShowEmailReminderBanner();
     }
+  });
+}
+
+// -------------------------------------------------------------------------
+// ПОДТВЕРЖДЕНИЕ ПОЧТЫ (6-ЗНАЧНЫЙ КОД) И ВОССТАНОВЛЕНИЕ ПАРОЛЯ
+// -------------------------------------------------------------------------
+let _emailVerifyContext = { email: '', currentPassword: '', maskedEmail: '' };
+let _emailVerifyTimer = null;
+
+function setModalBoxMessage(elId, text, isError = false) {
+  const el = document.getElementById(elId);
+  if (!el) return;
+  if (!text) {
+    el.classList.add('hidden');
+    el.textContent = '';
+    return;
+  }
+  el.textContent = text;
+  el.className = isError
+    ? 'text-xs rounded-xl px-3 py-2 border bg-rose-950/50 border-rose-500/45 text-rose-200'
+    : 'text-xs rounded-xl px-3 py-2 border bg-emerald-950/50 border-emerald-500/45 text-emerald-200';
+  el.classList.remove('hidden');
+}
+
+function startResendCountdown(btnId, timerRefSetter, seconds = 60) {
+  const btn = document.getElementById(btnId);
+  if (!btn) return;
+  let left = Math.max(0, Number(seconds) || 0);
+  const tick = () => {
+    if (!btn) return;
+    if (left <= 0) {
+      btn.disabled = false;
+      btn.textContent = 'Отправить код повторно';
+      timerRefSetter(null);
+      return;
+    }
+    btn.disabled = true;
+    btn.textContent = `Повторная отправка (${left} сек.)`;
+    left -= 1;
+    timerRefSetter(setTimeout(tick, 1000));
+  };
+  tick();
+}
+
+export function openEmailVerifyModal(maskedEmail = '', cooldownSec = 0) {
+  const modal = document.getElementById('emailVerifyModal');
+  if (!modal) return;
+  const lbl = document.getElementById('emailVerifyMaskedLabel');
+  if (lbl) lbl.textContent = maskedEmail || _emailVerifyContext.maskedEmail || 'вашу почту';
+  const inp = document.getElementById('emailVerifyCodeInput');
+  if (inp) inp.value = '';
+  setModalBoxMessage('emailVerifyStatusMsg', '', false);
+  modal.classList.remove('hidden');
+  if (_emailVerifyTimer) { clearTimeout(_emailVerifyTimer); _emailVerifyTimer = null; }
+  if (cooldownSec > 0) {
+    startResendCountdown('emailVerifyResendBtn', (t) => { _emailVerifyTimer = t; }, cooldownSec);
+  } else {
+    const btn = document.getElementById('emailVerifyResendBtn');
+    if (btn) { btn.disabled = false; btn.textContent = 'Отправить код повторно'; }
+  }
+  setTimeout(() => inp?.focus(), 60);
+}
+
+export function closeEmailVerifyModal() {
+  document.getElementById('emailVerifyModal')?.classList.add('hidden');
+  if (_emailVerifyTimer) { clearTimeout(_emailVerifyTimer); _emailVerifyTimer = null; }
+}
+
+export async function startVerifyCurrentEmail(btnEl) {
+  return withOperationLock('email_verify_send_cur', btnEl, async () => {
+    if (!isBackendApiConfigured()) {
+      return showToast('Почтовый сервер ещё не подключён в настройках сайта.', 'error');
+    }
+    const res = await apiPostAuthenticated('/account/email/send-code', {});
+    if (!res.ok || !res.data?.ok) {
+      return showToast(res.data?.error || 'Не удалось отправить код.', 'error');
+    }
+    if (res.data.alreadyVerified) {
+      showToast('Ваша почта уже подтверждена!', 'success');
+      await renderAccountEmailSecurityCard();
+      return;
+    }
+    _emailVerifyContext = { email: '', currentPassword: '', maskedEmail: res.data.maskedEmail || '' };
+    openEmailVerifyModal(res.data.maskedEmail || '', res.data.cooldownSec || 60);
+    showToast('Код подтверждения отправлен на вашу почту!', 'success');
+  });
+}
+
+export async function resendEmailVerifyCode(btnEl) {
+  return withOperationLock('email_verify_resend', btnEl, async () => {
+    const payload = {};
+    if (_emailVerifyContext.email) payload.email = _emailVerifyContext.email;
+    if (_emailVerifyContext.currentPassword) payload.currentPassword = _emailVerifyContext.currentPassword;
+    const res = await apiPostAuthenticated('/account/email/send-code', payload);
+    if (!res.ok || !res.data?.ok) {
+      setModalBoxMessage('emailVerifyStatusMsg', res.data?.error || 'Не удалось отправить код повторно.', true);
+      if (res.data?.retryAfterSec) {
+        if (_emailVerifyTimer) clearTimeout(_emailVerifyTimer);
+        startResendCountdown('emailVerifyResendBtn', (t) => { _emailVerifyTimer = t; }, res.data.retryAfterSec);
+      }
+      return;
+    }
+    setModalBoxMessage('emailVerifyStatusMsg', 'Новый 6-значный код отправлен на вашу почту!', false);
+    if (_emailVerifyTimer) clearTimeout(_emailVerifyTimer);
+    startResendCountdown('emailVerifyResendBtn', (t) => { _emailVerifyTimer = t; }, res.data.cooldownSec || 60);
+  });
+}
+
+export async function submitEmailVerifyCode(btnEl) {
+  return withOperationLock('email_verify_submit', btnEl, async () => {
+    const code = (document.getElementById('emailVerifyCodeInput')?.value || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      return setModalBoxMessage('emailVerifyStatusMsg', 'Введите 6 цифр из письма.', true);
+    }
+    const res = await apiPostAuthenticated('/account/email/verify-code', { code });
+    if (!res.ok || !res.data?.ok) {
+      return setModalBoxMessage('emailVerifyStatusMsg', res.data?.error || 'Неверный или просроченный код.', true);
+    }
+    closeEmailVerifyModal();
+    showToast('Электронная почта успешно подтверждена!', 'success');
+    await renderAccountEmailSecurityCard();
+    await checkAndShowEmailReminderBanner();
+  });
+}
+
+let _pwResetState = { email: '', resetToken: '' };
+let _pwResetTimer = null;
+
+function showPwResetStep(stepNum) {
+  ['pwResetStep1', 'pwResetStep2', 'pwResetStep3'].forEach((id, idx) => {
+    const n = idx + 1;
+    document.getElementById(id)?.classList.toggle('hidden', n !== stepNum);
+    const badge = document.getElementById(`pwStepBadge${n}`);
+    if (badge) {
+      if (n === stepNum) {
+        badge.className = 'rounded-xl py-1.5 px-2 text-[10px] font-bold border border-bank-gold/70 bg-bank-gold/20 text-bank-gold transition-all';
+      } else if (n < stepNum) {
+        badge.className = 'rounded-xl py-1.5 px-2 text-[10px] font-bold border border-emerald-400/50 bg-emerald-500/20 text-emerald-300 transition-all';
+      } else {
+        badge.className = 'rounded-xl py-1.5 px-2 text-[10px] font-bold border border-bank-border bg-bank-darkest/60 text-emerald-400/60 transition-all';
+      }
+    }
+  });
+}
+
+export function openPasswordResetModal() {
+  if (!isBackendApiConfigured()) {
+    return showToast('Восстановление пароля доступно после подключения почтового сервера.', 'error');
+  }
+  _pwResetState = { email: '', resetToken: '' };
+  if (_pwResetTimer) { clearTimeout(_pwResetTimer); _pwResetTimer = null; }
+  ['pwResetEmailInput', 'pwResetCodeInput', 'pwResetNewPassInput', 'pwResetConfirmPassInput'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  setModalBoxMessage('pwResetStatusMsg', '', false);
+  showPwResetStep(1);
+  document.getElementById('passwordResetModal')?.classList.remove('hidden');
+  setTimeout(() => document.getElementById('pwResetEmailInput')?.focus(), 60);
+}
+
+export function closePasswordResetModal() {
+  document.getElementById('passwordResetModal')?.classList.add('hidden');
+  if (_pwResetTimer) { clearTimeout(_pwResetTimer); _pwResetTimer = null; }
+}
+
+export function resetPasswordModalBackToStep1() {
+  setModalBoxMessage('pwResetStatusMsg', '', false);
+  showPwResetStep(1);
+}
+
+export function updateResetPasswordStrength() {
+  const pass = document.getElementById('pwResetNewPassInput')?.value || '';
+  const lbl = document.getElementById('pwResetStrengthLabel');
+  if (!lbl) return;
+  if (!pass) {
+    lbl.innerText = 'Рекомендуется использовать буквы и цифры';
+    lbl.className = 'text-[10px] text-emerald-400/70 mt-1';
+    return;
+  }
+  const res = evaluatePasswordStrength(pass, '');
+  lbl.innerText = `Надёжность: ${res.label}`;
+  lbl.className = `text-[10px] font-semibold mt-1 ${res.valid ? 'text-emerald-400' : 'text-rose-400'}`;
+}
+
+export async function submitPasswordResetRequest(btnEl) {
+  return withOperationLock('pw_reset_req', btnEl, async () => {
+    const rawEmail = (document.getElementById('pwResetEmailInput')?.value || '').trim();
+    const check = normalizeAndValidateEmailClient(rawEmail);
+    if (!check.ok) return setModalBoxMessage('pwResetStatusMsg', check.error, true);
+
+    const res = await apiPostAuthenticated('/auth/password-reset/request', { email: check.email });
+    if (!res.ok || !res.data?.ok) {
+      return setModalBoxMessage('pwResetStatusMsg', res.data?.error || 'Не удалось отправить запрос.', true);
+    }
+    _pwResetState.email = check.email;
+    const disp = document.getElementById('pwResetEmailDisplay');
+    if (disp) disp.textContent = maskEmailClient(check.email);
+    setModalBoxMessage('pwResetStatusMsg', res.data.message || 'Код отправлен на указанную почту.', false);
+    showPwResetStep(2);
+    if (_pwResetTimer) clearTimeout(_pwResetTimer);
+    startResendCountdown('pwResetResendBtn', (t) => { _pwResetTimer = t; }, res.data.cooldownSec || 60);
+    setTimeout(() => document.getElementById('pwResetCodeInput')?.focus(), 60);
+  });
+}
+
+export async function resendPasswordResetCode(btnEl) {
+  return withOperationLock('pw_reset_resend', btnEl, async () => {
+    if (!_pwResetState.email) return showPwResetStep(1);
+    const res = await apiPostAuthenticated('/auth/password-reset/request', { email: _pwResetState.email });
+    if (!res.ok || !res.data?.ok) {
+      setModalBoxMessage('pwResetStatusMsg', res.data?.error || 'Не удалось отправить код повторно.', true);
+      if (res.data?.retryAfterSec) {
+        if (_pwResetTimer) clearTimeout(_pwResetTimer);
+        startResendCountdown('pwResetResendBtn', (t) => { _pwResetTimer = t; }, res.data.retryAfterSec);
+      }
+      return;
+    }
+    setModalBoxMessage('pwResetStatusMsg', 'Новый код восстановления отправлен.', false);
+    if (_pwResetTimer) clearTimeout(_pwResetTimer);
+    startResendCountdown('pwResetResendBtn', (t) => { _pwResetTimer = t; }, res.data.cooldownSec || 60);
+  });
+}
+
+export async function submitPasswordResetVerify(btnEl) {
+  return withOperationLock('pw_reset_ver', btnEl, async () => {
+    const code = (document.getElementById('pwResetCodeInput')?.value || '').replace(/\s+/g, '');
+    if (!/^\d{6}$/.test(code)) {
+      return setModalBoxMessage('pwResetStatusMsg', 'Введите 6 цифр из письма.', true);
+    }
+    const res = await apiPostAuthenticated('/auth/password-reset/verify', {
+      email: _pwResetState.email,
+      code
+    });
+    if (!res.ok || !res.data?.ok || !res.data?.resetToken) {
+      return setModalBoxMessage('pwResetStatusMsg', res.data?.error || 'Неверный или просроченный код.', true);
+    }
+    _pwResetState.resetToken = res.data.resetToken;
+    setModalBoxMessage('pwResetStatusMsg', '', false);
+    showPwResetStep(3);
+    setTimeout(() => document.getElementById('pwResetNewPassInput')?.focus(), 60);
+  });
+}
+
+export async function submitPasswordResetConfirm(btnEl) {
+  return withOperationLock('pw_reset_conf', btnEl, async () => {
+    const newPassword = document.getElementById('pwResetNewPassInput')?.value || '';
+    const confirmPassword = document.getElementById('pwResetConfirmPassInput')?.value || '';
+    if (newPassword.length < 6) {
+      return setModalBoxMessage('pwResetStatusMsg', 'Пароль должен содержать минимум 6 символов.', true);
+    }
+    if (newPassword !== confirmPassword) {
+      return setModalBoxMessage('pwResetStatusMsg', 'Пароли не совпадают.', true);
+    }
+    const res = await apiPostAuthenticated('/auth/password-reset/confirm', {
+      email: _pwResetState.email,
+      resetToken: _pwResetState.resetToken,
+      newPassword
+    });
+    if (!res.ok || !res.data?.ok) {
+      return setModalBoxMessage('pwResetStatusMsg', res.data?.error || 'Не удалось сохранить новый пароль.', true);
+    }
+    closePasswordResetModal();
+    setAuthMode('login');
+    if (res.data.username) {
+      const userInp = document.getElementById('inputUsername');
+      if (userInp) userInp.value = res.data.username;
+    }
+    showToast(res.data.message || 'Пароль успешно изменён! Войдите с новым паролем.', 'success');
   });
 }
 
@@ -6768,6 +7089,7 @@ export function setAuthMode(m) {
     emailInput.required = (m === 'register');
     if (m !== 'register') emailInput.value = '';
   }
+  document.getElementById('authForgotPasswordWrap')?.classList.toggle('hidden', m !== 'login');
   refreshAuthTurnstileVisibility(false);
 }
 
@@ -6875,11 +7197,11 @@ export async function processAuthForm(e) {
         return showToast(apiRes.data?.error || 'Ошибка авторизации на сервере!', 'error');
       }
       resetAuthFailures(rateKey);
-      if (apiRes.data.customToken && typeof firebase !== 'undefined' && firebase.auth) {
+      if (apiRes.data.customToken && SECURITY_CONFIG.firebaseExtraConfig?.apiKey && typeof firebase !== 'undefined' && firebase.auth) {
         try {
           await firebase.auth().signInWithCustomToken(apiRes.data.customToken);
         } catch (authErr) {
-          return showToast('Не удалось активировать Firebase Auth сессию.', 'error');
+          console.warn('[Auth] Firebase Web Auth token skipped (using server session headers):', authErr?.code || authErr?.message);
         }
       }
       state.currentUser = apiRes.data.username || u;
@@ -6896,7 +7218,12 @@ export async function processAuthForm(e) {
       renderCurrentView();
       _emailReminderClosedForSession = false;
       checkAndShowEmailReminderBanner();
-      showToast(state.authMode === 'register' ? `Счёт @${state.currentUser} открыт!` : `Добро пожаловать, ${state.currentUser}!`, 'success');
+      const wasRegister = (state.authMode === 'register');
+      showToast(wasRegister ? `Счёт @${state.currentUser} открыт!` : `Добро пожаловать, ${state.currentUser}!`, 'success');
+      if (wasRegister && apiRes.data.emailVerificationSent) {
+        _emailVerifyContext = { email: '', currentPassword: '', maskedEmail: apiRes.data.maskedEmail || maskEmailClient(regEmailNormalized) };
+        openEmailVerifyModal(_emailVerifyContext.maskedEmail, 60);
+      }
       return;
     }
 
@@ -8030,7 +8357,10 @@ Object.assign(window, {
   toggleDrawerGroup, toggleDrawerAccountsAccordion, handleMobileDrawerAction, renderMobileDrawerContent,
   // Система электронной почты (v9.1.2)
   normalizeAndValidateEmailClient, checkAndShowEmailReminderBanner, closeEmailReminderSession,
-  dismissEmailReminderForever, submitEmailReminder, renderAccountEmailSecurityCard, saveAccountEmailSettings
+  dismissEmailReminderForever, submitEmailReminder, renderAccountEmailSecurityCard, saveAccountEmailSettings,
+  openEmailVerifyModal, closeEmailVerifyModal, startVerifyCurrentEmail, resendEmailVerifyCode, submitEmailVerifyCode,
+  openPasswordResetModal, closePasswordResetModal, resetPasswordModalBackToStep1, updateResetPasswordStrength,
+  submitPasswordResetRequest, resendPasswordResetCode, submitPasswordResetVerify, submitPasswordResetConfirm
 });
 if (typeof window !== 'undefined' && !Object.getOwnPropertyDescriptor(window, 'currentUser')) {
   Object.defineProperty(window, 'currentUser', {

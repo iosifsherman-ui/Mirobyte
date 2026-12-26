@@ -13,7 +13,7 @@ const runtimeOverrides = (typeof window !== 'undefined' && window.MIROBYTE_SECUR
 export const SECURITY_CONFIG = {
   // Базовый URL развёрнутых Firebase Cloud Functions (пример: 'https://us-central1-mirobyte-bank.cloudfunctions.net/api')
   // Пока пусто — сайт работает в совместимом клиентском режиме с RTDB-сессиями.
-  apiBaseUrl: '',
+  apiBaseUrl: 'https://bank-of-mirobyte-api.vercel.app',
 
   // Дополнительные публичные параметры веб-приложения Firebase (из Firebase Console -> Project Settings -> Web App)
   // Необходимы для активации Firebase Auth, Firebase Cloud Messaging (Push) и Firebase App Check.

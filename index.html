@@ -56,9 +56,9 @@
       "./js/themes.js": "./js/themes.js?v=9.1.2",
       "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=9.1.2",
       "./js/math.js": "./js/math.js?v=9.1.2",
-      "./js/math.js?v=20261215r4": "./js/math.js?v=9.1.2",
+      "./js/math.js?v=20261226v931": "./js/math.js?v=9.1.2",
       "./js/security-config.js": "./js/security-config.js?v=9.1.2",
-      "./js/security-config.js?v=20261215r4": "./js/security-config.js?v=9.1.2",
+      "./js/security-config.js?v=20261226v931": "./js/security-config.js?v=9.1.2",
       "./js/accounts-security.js": "./js/accounts-security.js?v=9.1.2",
       "./js/pets-catalog.js": "./js/pets-catalog.js?v=9.1.2",
       "./js/pets-profanity.js": "./js/pets-profanity.js?v=9.1.2",
@@ -426,6 +426,12 @@
           <div id="authTurnstileWrapper" class="hidden p-2.5 rounded-2xl bg-bank-darkest/90 border border-bank-border space-y-1.5">
             <div id="authTurnstileMount" class="flex justify-center"></div>
             <p id="authTurnstileNote" class="text-[10px] text-emerald-300/80 text-center leading-snug"></p>
+          </div>
+
+          <div id="authForgotPasswordWrap" class="flex justify-end -mt-1">
+            <button type="button" id="authForgotPasswordBtn" onclick="openPasswordResetModal()" class="text-[11px] font-semibold text-bank-gold/90 hover:text-bank-gold underline underline-offset-2 transition-colors">
+              Забыли пароль?
+            </button>
           </div>
 
           <button type="submit" id="authSubmitBtn" class="tap-btn w-full py-2.5 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl transition-all shadow-lg text-xs uppercase tracking-wider mt-1">
@@ -4600,6 +4606,145 @@
       <div class="space-y-1.5">
         <div class="text-[11px] font-royal font-bold text-white uppercase tracking-wider">Поручения дня (5 шт.)</div>
         <div id="imperialModalQuestsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ПОДТВЕРЖДЕНИЯ ЭЛЕКТРОННОЙ ПОЧТЫ (6-ЗНАЧНЫЙ КОД, v9.3.0) -->
+  <div id="emailVerifyModal" class="hidden fixed inset-0 z-[135] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-bank-surface border border-bank-gold/45 shadow-2xl">
+      <div class="px-5 py-4 bg-bank-darkest/90 border-b border-bank-border flex items-center justify-between gap-2 sticky top-0 z-10 backdrop-blur-md">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-bank-gold/15 border border-bank-gold/40 flex items-center justify-center text-bank-gold">
+            <i class="fa-solid fa-envelope-circle-check text-sm"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-royal font-bold text-bank-gold leading-tight">Подтверждение почты</h3>
+            <p class="text-[10px] text-emerald-300/75">Защита аккаунта BANK OF MIROBYTE</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeEmailVerifyModal()" class="tap-btn w-8 h-8 rounded-lg bg-bank-surface border border-bank-border text-emerald-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+      <div class="p-5 space-y-4">
+        <div class="rounded-xl bg-bank-darkest/75 border border-bank-border/80 p-3.5 text-center space-y-1">
+          <p class="text-xs text-emerald-100/90 leading-relaxed">
+            Мы отправили одноразовый 6-значный код на адрес
+          </p>
+          <p id="emailVerifyMaskedLabel" class="font-mono text-sm font-bold text-bank-gold break-all"></p>
+          <p class="text-[10px] text-emerald-400/75">Отправитель: no-reply@bank-of-mirobyte.ru • Код действует 10 минут</p>
+        </div>
+
+        <div>
+          <label class="block text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mb-1.5 text-center">Введите 6 цифр из письма</label>
+          <input type="text" id="emailVerifyCodeInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" placeholder="• • • • • •" class="tap-btn w-full text-center tracking-[0.55em] font-mono text-2xl font-black bg-bank-darkest border-2 border-bank-border focus:border-bank-gold rounded-2xl py-3 px-4 text-bank-gold focus:outline-none transition-all">
+        </div>
+
+        <div id="emailVerifyStatusMsg" class="hidden text-xs rounded-xl px-3.5 py-2.5 border"></div>
+
+        <button type="button" id="emailVerifySubmitBtn" onclick="submitEmailVerifyCode(this)" class="tap-btn w-full py-3 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase tracking-wider shadow-lg">
+          Подтвердить почту
+        </button>
+
+        <div class="flex items-center justify-between gap-2 pt-1 border-t border-bank-border/50">
+          <button type="button" id="emailVerifyResendBtn" onclick="resendEmailVerifyCode(this)" class="text-[11px] font-semibold text-bank-gold hover:underline disabled:opacity-50 disabled:no-underline">
+            Отправить код повторно
+          </button>
+          <button type="button" onclick="closeEmailVerifyModal()" class="text-[11px] text-emerald-400/75 hover:text-emerald-200">
+            Подтвердить позже
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- МОДАЛЬНОЕ ОКНО ВОССТАНОВЛЕНИЯ ПАРОЛЯ («ЗАБЫЛИ ПАРОЛЬ?», v9.3.0) -->
+  <div id="passwordResetModal" class="hidden fixed inset-0 z-[135] bg-black/80 backdrop-blur-md flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
+    <div class="w-full max-w-md max-h-[90vh] overflow-y-auto rounded-2xl bg-bank-surface border border-bank-gold/45 shadow-2xl">
+      <div class="px-5 py-4 bg-bank-darkest/90 border-b border-bank-border flex items-center justify-between gap-2 sticky top-0 z-10 backdrop-blur-md">
+        <div class="flex items-center gap-2.5">
+          <div class="w-8 h-8 rounded-xl bg-bank-gold/15 border border-bank-gold/40 flex items-center justify-center text-bank-gold">
+            <i class="fa-solid fa-key text-sm"></i>
+          </div>
+          <div>
+            <h3 class="text-sm font-royal font-bold text-bank-gold leading-tight">Восстановление пароля</h3>
+            <p class="text-[10px] text-emerald-300/75">Безопасный сброс доступа</p>
+          </div>
+        </div>
+        <button type="button" onclick="closePasswordResetModal()" class="tap-btn w-8 h-8 rounded-lg bg-bank-surface border border-bank-border text-emerald-300 hover:text-white flex items-center justify-center">
+          <i class="fa-solid fa-xmark text-xs"></i>
+        </button>
+      </div>
+
+      <!-- Индикатор 3 шагов -->
+      <div class="px-5 pt-4 pb-1">
+        <div class="grid grid-cols-3 gap-2 text-center">
+          <div id="pwStepBadge1" class="rounded-xl py-1.5 px-2 text-[10px] font-bold border border-bank-gold/60 bg-bank-gold/15 text-bank-gold transition-all">1. Почта</div>
+          <div id="pwStepBadge2" class="rounded-xl py-1.5 px-2 text-[10px] font-bold border border-bank-border bg-bank-darkest/60 text-emerald-400/60 transition-all">2. Код</div>
+          <div id="pwStepBadge3" class="rounded-xl py-1.5 px-2 text-[10px] font-bold border border-bank-border bg-bank-darkest/60 text-emerald-400/60 transition-all">3. Пароль</div>
+        </div>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div id="pwResetStatusMsg" class="hidden text-xs rounded-xl px-3.5 py-2.5 border"></div>
+
+        <!-- Шаг 1: Ввод почты -->
+        <div id="pwResetStep1" class="space-y-3.5">
+          <p class="text-xs text-emerald-100/90 leading-relaxed">
+            Укажите электронную почту, привязанную к вашему аккаунту <strong>BANK OF MIROBYTE</strong>. Мы отправим на неё одноразовый 6-значный код.
+          </p>
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mb-1">Электронная почта</label>
+            <input type="email" id="pwResetEmailInput" placeholder="name@mail.ru" autocomplete="email" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2.5 px-3.5 text-emerald-100 text-xs sm:text-sm focus:outline-none">
+          </div>
+          <button type="button" id="pwResetRequestBtn" onclick="submitPasswordResetRequest(this)" class="tap-btn w-full py-3 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase tracking-wider shadow-lg">
+            Отправить код восстановления
+          </button>
+        </div>
+
+        <!-- Шаг 2: Ввод 6-значного кода -->
+        <div id="pwResetStep2" class="hidden space-y-3.5">
+          <div class="rounded-xl bg-bank-darkest/75 border border-bank-border/80 p-3 text-center space-y-1">
+            <p class="text-xs text-emerald-100/90">Введите 6-значный код из письма, отправленного на</p>
+            <p id="pwResetEmailDisplay" class="font-mono text-sm font-bold text-bank-gold break-all"></p>
+            <p class="text-[10px] text-emerald-400/75">Письмо от no-reply@bank-of-mirobyte.ru • Действует 10 минут</p>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mb-1.5 text-center">Код восстановления (6 цифр)</label>
+            <input type="text" id="pwResetCodeInput" inputmode="numeric" maxlength="6" autocomplete="one-time-code" oninput="this.value=this.value.replace(/\D/g,'').slice(0,6)" placeholder="• • • • • •" class="tap-btn w-full text-center tracking-[0.55em] font-mono text-2xl font-black bg-bank-darkest border-2 border-bank-border focus:border-bank-gold rounded-2xl py-3 px-4 text-bank-gold focus:outline-none transition-all">
+          </div>
+          <button type="button" id="pwResetVerifyBtn" onclick="submitPasswordResetVerify(this)" class="tap-btn w-full py-3 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase tracking-wider shadow-lg">
+            Проверить код
+          </button>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-bank-border/50">
+            <button type="button" id="pwResetResendBtn" onclick="resendPasswordResetCode(this)" class="text-[11px] font-semibold text-bank-gold hover:underline disabled:opacity-50 disabled:no-underline">
+              Отправить код повторно
+            </button>
+            <button type="button" onclick="resetPasswordModalBackToStep1()" class="text-[11px] text-emerald-400/75 hover:text-emerald-200">
+              Изменить почту
+            </button>
+          </div>
+        </div>
+
+        <!-- Шаг 3: Создание нового пароля -->
+        <div id="pwResetStep3" class="hidden space-y-3.5">
+          <p class="text-xs text-emerald-100/90 leading-relaxed">
+            Код подтверждён! Задайте новый пароль. Ваш баланс, имущество, питомцы и все данные аккаунта останутся полностью нетронутыми.
+          </p>
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mb-1">Новый пароль</label>
+            <input type="password" id="pwResetNewPassInput" oninput="updateResetPasswordStrength()" placeholder="Минимум 6 символов..." autocomplete="new-password" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2.5 px-3.5 text-emerald-100 text-xs sm:text-sm focus:outline-none">
+            <p id="pwResetStrengthLabel" class="text-[10px] text-emerald-400/70 mt-1">Рекомендуется использовать буквы и цифры</p>
+          </div>
+          <div>
+            <label class="block text-[10px] font-semibold text-emerald-400 uppercase tracking-wider mb-1">Повторите новый пароль</label>
+            <input type="password" id="pwResetConfirmPassInput" placeholder="Повторите новый пароль..." autocomplete="new-password" class="tap-btn w-full bg-bank-darkest border border-bank-border focus:border-bank-gold rounded-xl py-2.5 px-3.5 text-emerald-100 text-xs sm:text-sm focus:outline-none">
+          </div>
+          <button type="button" id="pwResetConfirmBtn" onclick="submitPasswordResetConfirm(this)" class="tap-btn w-full py-3 bg-gradient-to-r from-emerald-500 via-emerald-600 to-emerald-700 hover:brightness-110 text-emerald-950 font-royal font-black rounded-xl text-xs uppercase tracking-wider shadow-lg">
+            Сохранить новый пароль
+          </button>
+        </div>
       </div>
     </div>
   </div>

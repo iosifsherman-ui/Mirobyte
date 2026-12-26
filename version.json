@@ -1,10 +1,10 @@
 {
-  "version": "9.1.2",
-  "codename": "Imperial Economy & Critical Fix",
-  "stage": "v9.1.1-release",
-  "releasedAt": "2026-12-24",
-  "buildLabel": "V9.1.1 Critical Fix & Deployment Compatibility",
-  "notes": "Исправлена инициализация core.js (восстановлены утерянные функции Полигона, восстановлены все кнопки и обработчики window.*), добавлена защита serviceWorker в notifications.js, полностью удалён pointermove-эффект Liquid Glass с сохранением статического объёма водного стекла, исправлена передача тела запросов в pets.js и importmap в pets/index.html, обновлены инструкции локального запуска (LOCAL_TESTING.md) и публикации на GitHub Pages (GITHUB_DEPLOY_GUIDE.md).",
+  "version": "9.3.1",
+  "codename": "Mail System, Password Reset & Unified Themes",
+  "stage": "v9.3.1-release",
+  "releasedAt": "2026-12-26",
+  "buildLabel": "V9.3.1 Verified Release (Mail System, Password Reset, Pets Session Auth & Themes)",
+  "notes": "Проведена полная перепроверка всех модулей (v9.3.1): исправлен вход/регистрация без Firebase Web API Key, добавлена передача сессионных заголовков в pets.js и pets-admin.js, обновлены кэш-метки файлов, исправлены ответы радара и админ-санкций, подтверждены все 12 сценариев почты и безопасности.",
   "compatibility": {
     "firebaseRtdb": true,
     "cloudFunctionsOptional": true,
@@ -12,5 +12,5 @@
     "preserveAccounts": true,
     "breakingDataReset": false
   },
-  "releaseName": "Imperial Quests Unified & Uncapped Balance/24h Scaling"
+  "releaseName": "Resend Email Verification, Password Recovery & Theme Surface Fix"
 }

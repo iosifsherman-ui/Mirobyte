@@ -3679,3 +3679,75 @@ html[data-ui-surface="void"] .mb-seg-btn.is-active {
   color: #000000 !important;
   border-color: #ffffff !important;
 }
+
+
+/* =========================================================================
+   v9.3.0 THEME SURFACE COLOR FIX:
+   Обычное стекло (glass), Водное стекло (liquid) и Бархатный мат (matte)
+   используют реальные цвета активной темы (--mb-surface-rgb, --mb-card-rgb,
+   --mb-darkest-rgb, --mb-gold-rgb) на ВСЕХ панелях, включая Биржу и модалки.
+   ========================================================================= */
+html[data-ui-surface="matte"] body {
+  background-color: rgb(var(--mb-dark-rgb)) !important;
+  background-image:
+    radial-gradient(ellipse 85% 55% at 14% 8%, rgb(var(--mb-card-rgb) / 0.36), transparent 62%),
+    radial-gradient(ellipse 75% 50% at 88% 18%, rgb(var(--mb-gold-rgb) / 0.14), transparent 58%),
+    radial-gradient(ellipse 90% 60% at 50% 100%, rgb(var(--mb-surface-rgb) / 0.45), transparent 70%) !important;
+  background-attachment: fixed;
+}
+
+html[data-ui-surface="matte"] header,
+html[data-ui-surface="matte"] #topMainHeader {
+  background: linear-gradient(180deg,
+    rgb(var(--mb-surface-rgb) / 0.97) 0%,
+    rgb(var(--mb-darkest-rgb) / 0.99) 100%) !important;
+  border-bottom: 1px solid rgb(var(--mb-border-rgb) / 0.35) !important;
+}
+
+html[data-ui-surface="matte"] .bg-bank-surface,
+html[data-ui-surface="matte"] .bg-bank-card,
+html[data-ui-surface="matte"] .guilloche-panel,
+html[data-ui-surface="matte"] .guilloche-gold:not(#citizenMainCard),
+html[data-ui-surface="matte"] #mainAppScreen [class*="bg-emerald-950"],
+html[data-ui-surface="matte"] #mainAppScreen [class*="bg-emerald-900"] {
+  background: linear-gradient(160deg,
+    rgb(var(--mb-surface-rgb) / 0.96) 0%,
+    rgb(var(--mb-darkest-rgb) / 0.98) 100%) !important;
+  border-color: rgb(var(--mb-border-rgb) / 0.35) !important;
+}
+
+html[data-ui-surface="glass"] .bg-bank-surface,
+html[data-ui-surface="glass"] .bg-bank-card,
+html[data-ui-surface="glass"] .guilloche-panel,
+html[data-ui-surface="glass"] .guilloche-gold:not(#citizenMainCard),
+html[data-ui-surface="glass"] #mainAppScreen [class*="bg-emerald-950"],
+html[data-ui-surface="glass"] #mainAppScreen [class*="bg-emerald-900"] {
+  background: linear-gradient(155deg,
+    rgb(var(--mb-surface-rgb) / calc(var(--ui-card-opacity, 0.48) * 0.86)),
+    rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.48) * 0.95))) !important;
+  backdrop-filter: blur(var(--ui-card-blur-eff, 16px)) saturate(1.38) !important;
+  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 16px)) saturate(1.38) !important;
+  border-color: rgb(var(--mb-border-rgb) / 0.32) !important;
+}
+
+html[data-ui-surface="liquid"] .bg-bank-surface,
+html[data-ui-surface="liquid"] .bg-bank-card,
+html[data-ui-surface="liquid"] .guilloche-panel,
+html[data-ui-surface="liquid"] .guilloche-gold:not(#citizenMainCard),
+html[data-ui-surface="liquid"] #mainAppScreen [class*="bg-emerald-950"],
+html[data-ui-surface="liquid"] #mainAppScreen [class*="bg-emerald-900"] {
+  background:
+    linear-gradient(142deg, rgba(255, 255, 255, 0.14) 0%, rgba(255, 255, 255, 0.03) 36%, transparent 64%),
+    linear-gradient(160deg,
+      rgb(var(--mb-card-rgb) / calc(var(--ui-card-opacity, 0.52) * 0.84)) 0%,
+      rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.52) * 0.94)) 100%) !important;
+  backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.42) !important;
+  -webkit-backdrop-filter: blur(var(--ui-card-blur-eff, 14px)) saturate(1.42) !important;
+  border-color: rgb(var(--mb-border-rgb) / 0.38) !important;
+}
+
+html[data-ui-surface="matte"] .bg-bank-darkest,
+html[data-ui-surface="glass"] .bg-bank-darkest,
+html[data-ui-surface="liquid"] .bg-bank-darkest {
+  background-color: rgb(var(--mb-darkest-rgb) / 0.88) !important;
+}

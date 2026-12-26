@@ -309,21 +309,29 @@ function subscribeFirebaseLive() {
   });
 }
 
-function getAuthToken() {
+function getActiveSessionHeaders() {
+  const headers = {};
   try {
-    const sess = JSON.parse(localStorage.getItem('mb_auth_session_v1') || 'null');
-    return sess?.token || sess?.sessionToken || '';
-  } catch (e) { return ''; }
+    const active = JSON.parse(localStorage.getItem('mb_active_session_v1') || sessionStorage.getItem('mb_active_session_v1') || 'null');
+    if (active && active.userKey && active.sessionId && active.sessionToken) {
+      headers['X-Session-User'] = String(active.userKey);
+      headers['X-Session-Id'] = String(active.sessionId);
+      headers['X-Session-Token'] = String(active.sessionToken);
+    }
+    const legacy = JSON.parse(localStorage.getItem('mb_auth_session_v1') || 'null');
+    const tok = legacy?.token || '';
+    if (tok) headers['Authorization'] = `Bearer ${tok}`;
+  } catch (e) {}
+  return headers;
 }
 
 async function apiCall(path, options = {}) {
   const base = (SECURITY_CONFIG.apiBaseUrl || '').replace(/\/+$/, '');
-  const token = getAuthToken();
   const res = await fetch(`${base}${path}`, {
     method: options.method || 'GET',
     headers: {
       'Content-Type': 'application/json',
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...getActiveSessionHeaders(),
       ...(options.headers || {})
     },
     body: options.body ? JSON.stringify(options.body) : undefined
