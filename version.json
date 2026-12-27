@@ -1,5 +1,5 @@
 {
-  "version": "9.3.1",
+  "version": "9.3.2",
   "codename": "Mail System, Password Reset & Unified Themes",
   "stage": "v9.3.1-release",
   "releasedAt": "2026-12-26",
@@ -12,5 +12,6 @@
     "preserveAccounts": true,
     "breakingDataReset": false
   },
-  "releaseName": "Resend Email Verification, Password Recovery & Theme Surface Fix"
+  "releaseName": "Resend Email Verification, Password Recovery & Theme Surface Fix",
+  "buildDate": "2026-12-27"
 }

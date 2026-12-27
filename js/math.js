@@ -1726,7 +1726,7 @@ export const UI_STYLE_PRESETS = {
   },
   emerald_glass: {
     label: 'Обычное стекло',
-    uiSurface: 'matte',
+    uiSurface: 'glass',
     uiCardOpacity: 0.66,
     uiCardBlur: 12,
     uiSheen: true,
@@ -1774,10 +1774,10 @@ export const DEFAULT_DEVICE_PREFS = {
     uiSurface: 'matte',       // glass | liquid | matte | void
     headerPlacement: 'top',   // top | edge
     uiPerfLite: false,
-    uiCardOpacity: 0.62,      // 0.35 .. 1.0
-    uiCardBlur: 12,           // 0 .. 24
-    uiSheen: true,
-    uiBg: 'glow',             // solid | glow | orbs
+    uiCardOpacity: 0.96,      // 0.35 .. 1.0
+    uiCardBlur: 0,            // 0 .. 24
+    uiSheen: false,
+    uiBg: 'solid',            // solid | glow | orbs
     uiRadius: 'balanced',     // sharp | balanced | soft
     uiDensity: 'standard',    // airy | standard | compact
     homeWidgets: { ...DEFAULT_HOME_WIDGETS }
@@ -1795,10 +1795,10 @@ export const DEFAULT_DEVICE_PREFS = {
     accentTheme: 'emerald',
     uiPreset: 'deep_matte',
     uiSurface: 'matte',
-    uiCardOpacity: 0.62,
-    uiCardBlur: 12,
-    uiSheen: true,
-    uiBg: 'glow',
+    uiCardOpacity: 0.96,
+    uiCardBlur: 0,
+    uiSheen: false,
+    uiBg: 'solid',
     uiRadius: 'balanced',
     uiDensity: 'standard',
     homeWidgets: { ...DEFAULT_HOME_WIDGETS }
@@ -1848,12 +1848,12 @@ function normalizeUiStyleBucket(b) {
   const rawSurface = src.uiSurface === 'soft' ? 'liquid' : src.uiSurface;
   const rawPreset = src.uiPreset === 'airy_minimal' ? 'liquid_bubble' : src.uiPreset;
   return {
-    uiPreset: ['liquid_bubble', 'emerald_glass', 'deep_matte', 'oled_void', 'custom'].includes(rawPreset) ? rawPreset : 'emerald_glass',
-    uiSurface: ['glass', 'liquid', 'matte', 'void'].includes(rawSurface) ? rawSurface : 'glass',
-    uiCardOpacity: Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0.35, Math.round(rawOpacity * 100) / 100)) : 0.66,
-    uiCardBlur: Number.isFinite(rawBlur) ? Math.min(24, Math.max(0, Math.round(rawBlur))) : 12,
-    uiSheen: src.uiSheen !== false,
-    uiBg: ['solid', 'glow', 'orbs'].includes(src.uiBg) ? src.uiBg : 'glow',
+    uiPreset: ['liquid_bubble', 'emerald_glass', 'deep_matte', 'oled_void', 'custom'].includes(rawPreset) ? rawPreset : 'deep_matte',
+    uiSurface: ['glass', 'liquid', 'matte', 'void'].includes(rawSurface) ? rawSurface : 'matte',
+    uiCardOpacity: Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0.35, Math.round(rawOpacity * 100) / 100)) : 0.96,
+    uiCardBlur: Number.isFinite(rawBlur) ? Math.min(24, Math.max(0, Math.round(rawBlur))) : 0,
+    uiSheen: src.uiSheen === true,
+    uiBg: ['solid', 'glow', 'orbs'].includes(src.uiBg) ? src.uiBg : 'solid',
     uiRadius: ['sharp', 'balanced', 'soft'].includes(src.uiRadius) ? src.uiRadius : 'balanced',
     uiDensity: ['airy', 'standard', 'compact'].includes(src.uiDensity) ? src.uiDensity : 'standard',
     headerPlacement: src.headerPlacement === 'edge' ? 'edge' : 'top',

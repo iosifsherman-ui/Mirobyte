@@ -6576,18 +6576,9 @@ export async function fetchCurrentUserEmailStatus() {
 }
 
 export async function checkAndShowEmailReminderBanner() {
+  // v9.3.2: назойливая плашка напоминания о почте отключена — управление почтой доступно в Настройках → Безопасность
   const banner = document.getElementById('emailReminderBanner');
-  if (!banner) return;
-  if (!state.currentUser || state.isDemoMode || _emailReminderClosedForSession) {
-    banner.classList.add('hidden');
-    return;
-  }
-  const st = await fetchCurrentUserEmailStatus();
-  if (st.hasEmail || st.reminderDismissed) {
-    banner.classList.add('hidden');
-  } else {
-    banner.classList.remove('hidden');
-  }
+  if (banner) banner.classList.add('hidden');
 }
 
 export function closeEmailReminderSession() {
