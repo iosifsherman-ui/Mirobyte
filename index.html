@@ -38,31 +38,31 @@
   <link rel="preconnect" href="https://mirobyte-bank-default-rtdb.firebaseio.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="preload" href="./css/theme.css?v=9.3.2" as="style">
-  <link rel="stylesheet" href="./css/theme.css?v=9.3.2">
-  <link rel="modulepreload" href="./js/core.js?v=9.3.2">
+  <link rel="preload" href="./css/theme.css?v=9.4.0" as="style">
+  <link rel="stylesheet" href="./css/theme.css?v=9.4.0">
+  <link rel="modulepreload" href="./js/core.js?v=9.4.0">
 
   <!-- Централизованное версионирование ES-модулей (BANK OF MIROBYTE v7.5.0) -->
   <script type="importmap">
   {
     "imports": {
-      "./js/core.js": "./js/core.js?v=9.3.2",
-      "./js/ui.js": "./js/ui.js?v=9.3.2",
-      "./js/enhancements.js": "./js/enhancements.js?v=9.3.2",
-      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=9.3.2",
-      "./js/honors.js": "./js/honors.js?v=9.3.2",
-      "./js/notifications.js": "./js/notifications.js?v=9.3.2",
-      "./js/profile.js": "./js/profile.js?v=9.3.2",
-      "./js/themes.js": "./js/themes.js?v=9.3.2",
-      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=9.3.2",
-      "./js/math.js": "./js/math.js?v=9.3.2",
-      "./js/math.js?v=9.3.2": "./js/math.js?v=9.3.2",
-      "./js/security-config.js": "./js/security-config.js?v=9.3.2",
-      "./js/security-config.js?v=9.3.2": "./js/security-config.js?v=9.3.2",
-      "./js/accounts-security.js": "./js/accounts-security.js?v=9.3.2",
-      "./js/pets-catalog.js": "./js/pets-catalog.js?v=9.3.2",
-      "./js/pets-profanity.js": "./js/pets-profanity.js?v=9.3.2",
-      "./js/pets-admin.js": "./js/pets-admin.js?v=9.3.2"
+      "./js/core.js": "./js/core.js?v=9.4.0",
+      "./js/ui.js": "./js/ui.js?v=9.4.0",
+      "./js/enhancements.js": "./js/enhancements.js?v=9.4.0",
+      "./js/mobile-drawer.js": "./js/mobile-drawer.js?v=9.4.0",
+      "./js/honors.js": "./js/honors.js?v=9.4.0",
+      "./js/notifications.js": "./js/notifications.js?v=9.4.0",
+      "./js/profile.js": "./js/profile.js?v=9.4.0",
+      "./js/themes.js": "./js/themes.js?v=9.4.0",
+      "./js/profile-headers-catalog.js": "./js/profile-headers-catalog.js?v=9.4.0",
+      "./js/math.js": "./js/math.js?v=9.4.0",
+      "./js/math.js?v=9.4.0": "./js/math.js?v=9.4.0",
+      "./js/security-config.js": "./js/security-config.js?v=9.4.0",
+      "./js/security-config.js?v=9.4.0": "./js/security-config.js?v=9.4.0",
+      "./js/accounts-security.js": "./js/accounts-security.js?v=9.4.0",
+      "./js/pets-catalog.js": "./js/pets-catalog.js?v=9.4.0",
+      "./js/pets-profanity.js": "./js/pets-profanity.js?v=9.4.0",
+      "./js/pets-admin.js": "./js/pets-admin.js?v=9.4.0"
     }
   }
   </script>
@@ -1067,17 +1067,17 @@
 
           <!-- TAB 5: СВОД ЗАКОНОВ -->
           <section id="tabContent-rules" class="hidden space-y-3 sm:space-y-6">
-            <div class="p-4 sm:p-8 rounded-3xl bg-gradient-to-r from-[#04120c] via-[#092b1e] to-bank-surface border-2 border-bank-gold/60 shadow-2xl space-y-3">
+            <div class="laws-hero-card p-4 sm:p-8 rounded-3xl border-2 shadow-2xl space-y-3">
               <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-3">
                 <div>
-                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bank-gold/20 text-bank-gold text-[9px] sm:text-[10px] font-bold uppercase border border-bank-gold/40 mb-1.5">
+                  <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-bank-gold/15 text-bank-gold text-[9px] sm:text-[10px] font-bold uppercase border border-bank-gold/40 mb-1.5">
                     <i class="fa-solid fa-scale-balanced"></i> Официальный Свод Правил и Законов
                   </div>
-                  <h2 class="text-base sm:text-2xl font-royal font-black text-white">Законы, Правила Поведения и Кодекс Банка Миробайт</h2>
-                  <p class="text-[11px] sm:text-xs text-emerald-300/80 mt-0.5">5 полных разделов, справедливая шкала нарушений, защита сделок, налоги (72ч) и право на обжалование</p>
+                  <h2 class="text-base sm:text-2xl font-royal font-black gold-gradient-text">Законы, Правила Поведения и Кодекс Банка Миробайт</h2>
+                  <p class="text-[11px] sm:text-xs text-emerald-300/80 mt-0.5">6 полных разделов: Кодекс Питомцев, защита сделок, AMM-биржа, серверная безопасность, налоги (72ч) и апелляции</p>
                 </div>
                 <span class="px-3 py-1.5 rounded-xl bg-bank-darkest/90 border border-bank-gold/50 text-bank-gold text-[10px] sm:text-xs font-mono font-bold flex items-center gap-1.5 whitespace-nowrap">
-                  <i class="fa-solid fa-gavel"></i> Полная Редакция 2026 г.
+                  <i class="fa-solid fa-gavel"></i> Редакция 2026 • V9.4
                 </span>
               </div>
 
@@ -1417,6 +1417,61 @@
                         <i class="fa-brands fa-telegram"></i> Официальный канал @bankmirobyte
                       </a>
                     </div>
+                  </div>
+                </details>
+              </div>
+
+              <!-- РАЗДЕЛ VI. КОДЕКС ПИТОМЦЕВ И ЦИФРОВЫЕ НОВОВВЕДЕНИЯ -->
+              <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-6 guilloche-panel space-y-2.5">
+                <div class="text-xs sm:text-sm font-royal font-bold text-bank-gold flex items-center gap-2 border-b border-bank-border pb-2">
+                  <i class="fa-solid fa-paw text-emerald-400"></i> РАЗДЕЛ VI. КОДЕКС ПИТОМЦЕВ И НОВОВВЕДЕНИЯ БАНКА
+                </div>
+                <p class="text-[11px] sm:text-xs text-emerald-200/85">
+                  Правила заботы о питомцах, честных торгов в питомнике и новые стандарты защиты аккаунтов BANK OF MIROBYTE.
+                </p>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/30" open>
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-green-500/20 text-green-300 font-mono font-bold text-[10px]">6.1</span><span class="font-bold text-xs sm:text-sm text-white">Бережное отношение и забота о питомцах</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-green-500/20 text-green-300 border border-green-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🐾 Кодекс заботы</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Питомцы — верные спутники гражданина, которые приносят доход и бонусы к доходу всего аккаунта. Не обижайте этих милашек: вовремя кормите их, следите за шкалой здоровья и при длительном отсутствии подключайте автокормушку или используйте Космо-амброзию.</p>
+                    <p class="text-emerald-300/80"><b>Важно:</b> если питомец оголодает до 0 HP, его всегда можно вернуть в строй с помощью воскрешения; намеренное оскорбительное переименование питомцев запрещено.</p>
+                    <p class="text-green-300"><b>Мера при грубых кличках:</b> сброс имени питомца и устное предупреждение.</p>
+                  </div>
+                </details>
+
+                <details data-severity="moderate" class="law-sev-moderate rounded-2xl p-3 sm:p-4 border border-yellow-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-yellow-500/20 text-yellow-300 font-mono font-bold text-[10px]">6.2</span><span class="font-bold text-xs sm:text-sm text-white">Приют, крафт (2→1) и честный P2P-рынок питомцев</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-yellow-500/20 text-yellow-300 border border-yellow-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟡 Умеренно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Передача питомца в приют, слияние карт и крафт 2→1 выполняются добровольно и являются окончательными. На P2P-рынке питомцев запрещён фиктивный перелив Байти, искусственный разгон цены и обман покупателей.</p>
+                    <p class="text-yellow-300"><b>Мера:</b> снятие спорного лота, предупреждение; при повторении — ограничение доступа к торгам.</p>
+                  </div>
+                </details>
+
+                <details data-severity="minor" class="law-sev-minor rounded-2xl p-3 sm:p-4 border border-emerald-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-emerald-500/20 text-emerald-300 font-mono font-bold text-[10px]">6.3</span><span class="font-bold text-xs sm:text-sm text-white">Нововведения: Почта, AMM-Биржа и Лимитные Приказы</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 text-[9px] font-bold uppercase whitespace-nowrap">✨ Нововведение</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p><b>Привязка почты:</b> рекомендуем подтвердить e-mail в Настройках безопасности — это даёт мгновенное восстановление пароля по коду и защищает аккаунт от потери доступа.</p>
+                    <p><b>AMM-Биржа и дивиденды:</b> торговля акциями идёт по рыночной формуле без лимита бумаг на руки, с почасовыми дивидендами (0.05%–0.12%/ч, копление до 24ч) и автоматическими приказами брокеру.</p>
+                  </div>
+                </details>
+
+                <details data-severity="serious" class="law-sev-serious rounded-2xl p-3 sm:p-4 border border-orange-500/30">
+                  <summary class="flex items-center justify-between cursor-pointer list-none gap-2">
+                    <div class="flex items-center gap-2"><span class="px-2 py-0.5 rounded-lg bg-orange-500/20 text-orange-300 font-mono font-bold text-[10px]">6.4</span><span class="font-bold text-xs sm:text-sm text-white">Защита серверной экономики и анти-манипуляции</span></div>
+                    <span class="px-2 py-0.5 rounded-full bg-orange-500/20 text-orange-300 border border-orange-500/40 text-[9px] font-bold uppercase whitespace-nowrap">🟠 Серьёзно</span>
+                  </summary>
+                  <div class="mt-2.5 text-[11px] sm:text-xs text-emerald-100/90 space-y-1.5">
+                    <p>Все ключевые операции — переводы, сделки на бирже, игры на Кибер-Полигоне и действия в питомнике — проверяются на защищённом сервере. Попытки подмены запросов, автоматизации кликов или сговора мультиаккаунтами для раскачки курса запрещены.</p>
+                    <p class="text-orange-300"><b>Мера:</b> откат нечестных операций и блокировка аккаунта от 7 дней до бессрочной.</p>
                   </div>
                 </details>
               </div>
@@ -2012,24 +2067,30 @@
 
               <div class="bg-bank-surface border border-bank-border rounded-3xl p-3.5 sm:p-5 guilloche-panel flex flex-col justify-between space-y-3">
                 <div>
-                  <div class="text-xs font-royal font-bold text-bank-gold flex items-center justify-between pb-2 border-b border-bank-border">
+                  <div class="text-xs font-royal font-bold text-bank-gold flex items-center justify-between gap-2 pb-2 border-b border-bank-border">
                     <span><i class="fa-solid fa-vault mr-1"></i> Ваш Портфель Бумаг</span>
-                    <span class="text-[9px] sm:text-[10px] font-mono text-emerald-400">P&amp;L Live</span>
+                    <div class="flex items-center gap-1.5 font-mono">
+                      <span id="stockPortfolioTotalVal" class="text-[11px] sm:text-xs font-black text-white">0 ฿</span>
+                      <span id="stockPortfolioPnlBadge" class="text-[9px] sm:text-[10px] text-emerald-400">P&amp;L Live</span>
+                    </div>
                   </div>
                   <div id="userHoldingsSummaryList" class="space-y-1 text-xs max-h-44 overflow-y-auto custom-scrollbar pr-1 mt-2"></div>
                 </div>
                 <div class="p-2.5 rounded-2xl bg-emerald-950/40 border border-emerald-500/40 space-y-1.5">
-                  <div class="flex items-center justify-between text-[10px] font-mono">
+                  <div class="flex items-center justify-between gap-1 text-[10px] font-mono flex-wrap">
                     <span class="text-emerald-300 font-bold"><i class="fa-solid fa-gem text-bank-gold mr-1"></i> Дивиденды</span>
-                    <span id="stockDividendsHourlyRate" class="text-emerald-400/80">+0 ฿/ч (до 24ч)</span>
+                    <span id="stockDividendsPctBadge" class="px-1.5 py-0.5 rounded bg-bank-darkest/90 border border-emerald-500/40 text-emerald-300 text-[9px] font-bold">0.05%–0.12%/ч (до 2.88%/сут)</span>
                   </div>
                   <div class="flex items-center justify-between gap-2">
-                    <span id="stockDividendsPendingVal" class="font-royal font-black text-sm text-bank-gold">0 ฿</span>
+                    <div>
+                      <span id="stockDividendsPendingVal" class="font-royal font-black text-sm text-bank-gold block leading-tight">0 ฿</span>
+                      <span id="stockDividendsHourlyRate" class="text-[9px] font-mono text-emerald-400/85">+0 ฿/ч (до 24ч)</span>
+                    </div>
                     <button type="button" onclick="claimStockDividends(this)" class="tap-btn px-3 py-1 bg-gradient-to-r from-emerald-500 to-emerald-600 text-emerald-950 font-royal font-black rounded-xl text-[10px] uppercase shadow">Забрать</button>
                   </div>
                 </div>
                 <div class="p-2.5 rounded-2xl bg-bank-darkest/90 border border-bank-border text-[9px] sm:text-[10px] text-emerald-400/80">
-                  <i class="fa-solid fa-shield-halved text-bank-gold mr-1"></i> Рыночный стакан (AMM): без лимита акций на руки, комиссия 1.5% + налог 10% только с чистой прибыли при продаже в плюс.
+                  <i class="fa-solid fa-shield-halved text-bank-gold mr-1"></i> Рыночный стакан (AMM): без лимита акций на руки, комиссия 1.5% + налог 10% только с чистой прибыли. Дивиденды: 0.05%–0.12%/ч от стоимости портфеля (до 24ч).
                 </div>
               </div>
             </div>

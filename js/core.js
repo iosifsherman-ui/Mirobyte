@@ -2568,7 +2568,7 @@ export async function buyPolygonBooster(boosterType, btnEl = null) {
 }
 
 export function setQuickClubBet(amount) {
-  const inp = document.getElementById('clubBetInput');
+  const inp = document.getElementById('casinoBetInput') || document.getElementById('clubBetInput');
   if (inp) inp.value = String(amount);
 }
 
@@ -2593,7 +2593,8 @@ export async function startMinesGame(btnEl = null) {
     if (minesState.active || minesState.busy) return;
     if (appData.settings?.casino?.minesEnabled === false) return showToast('Симулятор «Кибер-Сапёр» временно отключён!', 'error');
     const cSet = appData.settings?.casino || DEFAULT_SETTINGS.casino;
-    const bet = parseStrictPositiveInt(document.getElementById('clubBetInput')?.value, cSet.minBet || 10, cSet.maxBet || 50000);
+    const betEl = document.getElementById('casinoBetInput') || document.getElementById('clubBetInput');
+    const bet = parseStrictPositiveInt(betEl?.value, cSet.minBet || 10, cSet.maxBet || 50000);
     if (bet === null) return showToast(`Ставка должна быть от ${cSet.minBet || 10} до ${cSet.maxBet || 50000} ฿!`, 'error');
     const minesCount = Math.min(10, Math.max(1, parseInt(document.getElementById('minesCountSelect')?.value || '3', 10)));
     const wantShield = !!document.getElementById('minesUseShieldCheck')?.checked;

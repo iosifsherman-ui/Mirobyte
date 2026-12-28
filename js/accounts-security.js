@@ -14,7 +14,7 @@ import {
   escapeHtml,
   sanitizeImageUrl,
   cleanFirebaseObject
-} from './math.js?v=9.3.2';
+} from './math.js?v=9.4.0';
 
 import {
   SECURITY_CONFIG,
@@ -22,7 +22,7 @@ import {
   isTurnstileConfigured,
   isFcmConfigured,
   isAppCheckConfigured
-} from './security-config.js?v=9.3.2';
+} from './security-config.js?v=9.4.0';
 
 let Core = null;
 

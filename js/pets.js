@@ -504,9 +504,11 @@ function computePetLiveStats(pet, now = Date.now()) {
   const lvl = Math.max(1, Math.min(MAX_PET_LEVEL, Math.round(Number(pet.level || 1))));
   const maxHp = calcPetMaxHp(def, lvl);
   const hourly = calcPetHourlyIncome(def, state.config.rarities, lvl);
-  const baseFedMs = Number(state.config.fedDurationHours || 24) * getHourMs();
+  const fedHours = Number(pet.fedDurationHours || state.config.fedDurationHours || 24);
+  const baseFedMs = fedHours * getHourMs();
   const lastFed = Number(pet.lastFedAt || now);
-  const fedUntil = Number(pet.fedUntil || (lastFed + baseFedMs));
+  const computedFedUntil = lastFed + baseFedMs;
+  const fedUntil = Math.max(Number(pet.fedUntil || 0), computedFedUntil);
   const lastClaim = Number(pet.lastIncomeClaimAt || lastFed);
   const drainPerHour = Number(state.config.hpDrainPerHour || 10);
 

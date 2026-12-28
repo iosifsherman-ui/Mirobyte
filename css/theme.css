@@ -377,12 +377,17 @@
       }
     }
 
-    /* === ВИЗУАЛЬНАЯ СИСТЕМА СЕРЬЁЗНОСТИ НАРУШЕНИЙ (5 УРОВНЕЙ) === */
-    .law-sev-minor    { border-left: 4px solid #22c55e !important; background: linear-gradient(90deg, rgba(34,197,94,0.10), rgba(4,16,12,0.85)); }
-    .law-sev-moderate { border-left: 4px solid #eab308 !important; background: linear-gradient(90deg, rgba(234,179,8,0.12), rgba(4,16,12,0.85)); }
-    .law-sev-serious  { border-left: 4px solid #f97316 !important; background: linear-gradient(90deg, rgba(249,115,22,0.14), rgba(4,16,12,0.85)); }
-    .law-sev-heavy    { border-left: 4px solid #ef4444 !important; background: linear-gradient(90deg, rgba(239,68,68,0.16), rgba(4,16,12,0.85)); }
-    .law-sev-critical { border-left: 4px solid #991b1b !important; background: linear-gradient(90deg, rgba(153,27,27,0.26), rgba(15,4,8,0.92)); box-shadow: 0 0 18px rgba(153,27,27,0.25); }
+    /* === ВИЗУАЛЬНАЯ СИСТЕМА СЕРЬЁЗНОСТИ НАРУШЕНИЙ (АДАПТИВНО ПОД ТЕМУ) === */
+    .laws-hero-card {
+      background: linear-gradient(135deg, rgb(var(--mb-darkest-rgb) / 0.94) 0%, rgb(var(--mb-surface-rgb) / 0.96) 55%, rgb(var(--mb-card-rgb) / 0.92) 100%);
+      border-color: rgb(var(--mb-gold-rgb) / 0.55);
+    }
+    .law-sev-minor    { border-left: 4px solid #22c55e !important; background: linear-gradient(90deg, rgba(34,197,94,0.10), rgb(var(--mb-darkest-rgb) / 0.88)); transition: background 0.18s ease, transform 0.15s ease; }
+    .law-sev-moderate { border-left: 4px solid #eab308 !important; background: linear-gradient(90deg, rgba(234,179,8,0.11), rgb(var(--mb-darkest-rgb) / 0.88)); transition: background 0.18s ease, transform 0.15s ease; }
+    .law-sev-serious  { border-left: 4px solid #f97316 !important; background: linear-gradient(90deg, rgba(249,115,22,0.13), rgb(var(--mb-darkest-rgb) / 0.88)); transition: background 0.18s ease, transform 0.15s ease; }
+    .law-sev-heavy    { border-left: 4px solid #ef4444 !important; background: linear-gradient(90deg, rgba(239,68,68,0.15), rgb(var(--mb-darkest-rgb) / 0.88)); transition: background 0.18s ease, transform 0.15s ease; }
+    .law-sev-critical { border-left: 4px solid #dc2626 !important; background: linear-gradient(90deg, rgba(185,28,28,0.22), rgb(var(--mb-darkest-rgb) / 0.92)); box-shadow: 0 0 18px rgba(185,28,28,0.20); transition: background 0.18s ease, transform 0.15s ease; }
+    #tabContent-rules details[open] { box-shadow: 0 8px 22px rgba(0,0,0,0.28); }
 
     /* === 4 ПОЛНОЦЕННЫЕ ЦВЕТОВЫЕ ТЕМЫ САЙТА === */
     :root, [data-site-theme] {

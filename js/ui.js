@@ -1324,10 +1324,21 @@ export function renderBusinessesCatalog() {
     }
   }
 
+  const effectiveSlots = Core.countUserEffectiveBusinessSlots ? Core.countUserEffectiveBusinessSlots(u) : calc.ownedCount;
+  const reservedSlots = Math.max(0, effectiveSlots - calc.ownedCount);
+  const freeSlots = Math.max(0, MAX_USER_BUSINESSES - effectiveSlots);
+
   const slotsBadge = document.getElementById('earnOwnedSlotsBadge');
   const countText = document.getElementById('myActiveBizCountText');
-  if (slotsBadge) slotsBadge.innerText = `${calc.ownedCount} / ${MAX_USER_BUSINESSES}`;
-  if (countText) countText.innerText = String(calc.ownedCount);
+  if (slotsBadge) {
+    slotsBadge.innerText = `${effectiveSlots} / ${MAX_USER_BUSINESSES}`;
+    slotsBadge.title = reservedSlots > 0
+      ? `Активных: ${calc.ownedCount}, на аукционе/в суде: ${reservedSlots}`
+      : `Активных предприятий: ${calc.ownedCount}`;
+  }
+  if (countText) {
+    countText.innerText = reservedSlots > 0 ? `${calc.ownedCount} (+${reservedSlots} торги)` : String(calc.ownedCount);
+  }
 
   const multBadge = document.getElementById('bizGlobalMultiplierBadge');
   if (multBadge) {
@@ -1338,8 +1349,17 @@ export function renderBusinessesCatalog() {
 
   const openModalBtn = document.getElementById('openNewBusinessModalBtn');
   if (openModalBtn) {
-    const freeSlots = Math.max(0, MAX_USER_BUSINESSES - calc.ownedCount);
-    openModalBtn.innerHTML = `<i class="fa-solid fa-plus-circle"></i> Открыть (${freeSlots} св.)`;
+    if (freeSlots <= 0) {
+      openModalBtn.disabled = true;
+      openModalBtn.classList.add('opacity-60', 'cursor-not-allowed');
+      openModalBtn.innerHTML = reservedSlots > 0
+        ? `<i class="fa-solid fa-gavel"></i> Лимит ${MAX_USER_BUSINESSES}/${MAX_USER_BUSINESSES} (${reservedSlots} торги)`
+        : `<i class="fa-solid fa-lock"></i> Лимит ${MAX_USER_BUSINESSES}/${MAX_USER_BUSINESSES}`;
+    } else {
+      openModalBtn.disabled = false;
+      openModalBtn.classList.remove('opacity-60', 'cursor-not-allowed');
+      openModalBtn.innerHTML = `<i class="fa-solid fa-plus-circle"></i> Открыть (${freeSlots} св.)`;
+    }
   }
 
   if (slots.length === 0) {
@@ -1461,13 +1481,19 @@ export function renderBusinessesCatalog() {
     `;
   }).join('');
 
-  const addMoreCard = calc.ownedCount < MAX_USER_BUSINESSES ? `
+  const addMoreCard = freeSlots > 0 ? `
     <div onclick="openNewBusinessRegistryModal()" class="cursor-pointer p-4 rounded-3xl bg-bank-darkest/70 hover:bg-bank-card/70 border-2 border-dashed border-bank-gold/50 flex flex-col items-center justify-center text-center space-y-1.5 min-h-[160px] transition-all">
       <div class="w-10 h-10 rounded-2xl bg-bank-surface border border-bank-gold/50 text-bank-gold flex items-center justify-center text-lg"><i class="fa-solid fa-plus"></i></div>
       <div class="font-royal font-black text-xs text-bank-gold uppercase">Открыть предприятие</div>
-      <div class="text-[10px] text-emerald-400/80 font-mono">Свободно: ${MAX_USER_BUSINESSES - calc.ownedCount} из ${MAX_USER_BUSINESSES}</div>
+      <div class="text-[10px] text-emerald-400/80 font-mono">Свободно: ${freeSlots} из ${MAX_USER_BUSINESSES}${reservedSlots > 0 ? ` • На торгах: ${reservedSlots}` : ''}</div>
     </div>
-  ` : '';
+  ` : (reservedSlots > 0 ? `
+    <div class="p-4 rounded-3xl bg-bank-darkest/60 border border-bank-border flex flex-col items-center justify-center text-center space-y-1.5 min-h-[160px]">
+      <div class="w-10 h-10 rounded-2xl bg-bank-surface border border-amber-400/40 text-amber-300 flex items-center justify-center text-base"><i class="fa-solid fa-gavel"></i></div>
+      <div class="font-royal font-bold text-xs text-amber-300 uppercase">Все ${MAX_USER_BUSINESSES} слотов заняты</div>
+      <div class="text-[10px] text-emerald-300/80 font-mono">Активных: ${calc.ownedCount} • На аукционе/в суде: ${reservedSlots}</div>
+    </div>
+  ` : '');
 
   grid.innerHTML = cardsHtml + addMoreCard;
 }
@@ -1904,12 +1930,45 @@ export function renderMarketView() {
         }).join('');
   }
 
+  // Итоговая стоимость портфеля акций и средний процент дивидендов
+  let stocksTotalVal = 0;
+  let stocksTotalCost = 0;
+  Object.entries(u.portfolio || {}).forEach(([ticker, rawQty]) => {
+    const qty = Math.max(0, Math.floor(Number(rawQty || 0)));
+    if (qty <= 0) return;
+    const a = Core.appData.marketAssets[ticker];
+    const curP = Number(a ? a.price : 0);
+    const avgB = Number(u.portfolioMeta?.[ticker]?.avgBuyPrice || curP || 0);
+    stocksTotalVal += curP * qty;
+    stocksTotalCost += avgB * qty;
+  });
+  const stockPortTotalEl = document.getElementById('stockPortfolioTotalVal');
+  const stockPortPnlEl = document.getElementById('stockPortfolioPnlBadge');
+  if (stockPortTotalEl) stockPortTotalEl.innerText = formatBaity(Math.round(stocksTotalVal));
+  if (stockPortPnlEl) {
+    if (stocksTotalVal > 0 && stocksTotalCost > 0) {
+      const totalPnlPct = (((stocksTotalVal - stocksTotalCost) / stocksTotalCost) * 100);
+      stockPortPnlEl.innerText = `${totalPnlPct >= 0 ? '+' : ''}${totalPnlPct.toFixed(1)}%`;
+      stockPortPnlEl.className = `text-[9px] sm:text-[10px] font-mono font-bold ${totalPnlPct >= 0 ? 'text-emerald-400' : 'text-rose-400'}`;
+    } else {
+      stockPortPnlEl.innerText = 'P&L Live';
+      stockPortPnlEl.className = 'text-[9px] sm:text-[10px] font-mono text-emerald-400';
+    }
+  }
+
   // Дивиденды по портфелю
   const divCalc = calculatePendingStockDividends(u, Core.appData.marketAssets, Core.getServerTime());
   const divPendingEl = document.getElementById('stockDividendsPendingVal');
   const divRateEl = document.getElementById('stockDividendsHourlyRate');
+  const divPctEl = document.getElementById('stockDividendsPctBadge');
+  const weightedDivPct = stocksTotalVal > 0 ? (divCalc.hourlyRate / stocksTotalVal) * 100 : 0;
   if (divPendingEl) divPendingEl.innerText = formatBaity(divCalc.totalPending);
   if (divRateEl) divRateEl.innerText = `+${formatBaity(divCalc.hourlyRate)}/ч (до ${EXCHANGE_DIVIDEND_MAX_HOURS}ч)`;
+  if (divPctEl) {
+    divPctEl.innerText = weightedDivPct > 0
+      ? `~${weightedDivPct.toFixed(2)}%/ч • ~${(weightedDivPct * EXCHANGE_DIVIDEND_MAX_HOURS).toFixed(2)}%/сут`
+      : `0.05%–0.12%/ч (до 2.88%/сут)`;
+  }
 
   // Живая лента сделок («Стакан китов»)
   const tapeEl = document.getElementById('marketLiveTradesList');
