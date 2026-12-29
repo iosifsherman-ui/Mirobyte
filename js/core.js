@@ -118,6 +118,18 @@ import {
 } from './math.js';
 
 import {
+  BRANCH_MILESTONES,
+  SECRET_REGISTRY_NET_WORTH_THRESHOLD,
+  getIndustryAccent,
+  getBranchChoicesForStage,
+  getBranchTrailLabels,
+  evaluateBusinessBranches,
+  getNextPendingBranchMilestone,
+  getDecodedSecretBusinesses,
+  isSecretRegistryUnlocked
+} from './business-branches.js?v=11.2.0';
+
+import {
   bindCoreToUI,
   formatBaity,
   getDynamicShopPrice,
@@ -465,7 +477,7 @@ export const appData = {
   petsData: {}
 };
 
-export const APP_VERSION = '9.1.2';
+export const APP_VERSION = '11.2.0';
 export const CACHE_SCHEMA_VERSION = 5;
 
 export const MirobyteCache = (() => {
@@ -562,7 +574,12 @@ async function checkAppVersionUpdate() {
     if (!resp.ok) return;
     const info = await resp.json();
     if (info && info.version && info.version !== APP_VERSION) {
-      showToast(`Доступна новая версия BANK OF MIROBYTE (${info.version}). Обновите страницу.`, 'info');
+      window.__mbPendingAppUpdate = {
+        version: String(info.version),
+        releaseDate: String(info.releaseDate || ''),
+        notes: String(info.notes || 'Доступна новая версия BANK OF MIROBYTE. Обновите страницу для применения изменений.')
+      };
+      if (typeof updateMessagesUnreadBadge === 'function') updateMessagesUnreadBadge();
     }
   } catch (e) {}
 }
@@ -1791,7 +1808,8 @@ export async function checkAndFinalizeCompletedUpgrades(userObj) {
         const nextLvl = Math.min(MAX_BUSINESS_LEVEL, curLevel + 1);
         try {
           await db.ref(`bankData/users/${uKey}/businesses/${item.slotKey}`).update({ level: nextLvl, upgradeStartedAt: null, upgradeEndsAt: null });
-          showToast(`🏗️ Модернизация «${item.cfg.name}» завершена! Уровень ${nextLvl}!`, 'success');
+          const branchHint = BRANCH_MILESTONES.includes(nextLvl) ? ' Доступен выбор ветки развития!' : '';
+          showToast(`🏗️ Модернизация «${item.cfg.name}» завершена! Уровень ${nextLvl}!${branchHint}`, 'success');
         } catch (e) {}
       }
     }
@@ -1842,7 +1860,7 @@ export async function repairBusinessSlotCondition(slotKey, btnEl = null) {
     if (curCond >= 100) return showToast('Предприятие в идеальном состоянии (100%)!', 'info');
 
     const lvl = Number(data.level || 1);
-    const cost = getSlotMaintenanceCost(cfg, lvl, curCond, appData.settings);
+    const cost = getSlotMaintenanceCost(cfg, lvl, curCond, appData.settings, data);
     if ((u.balance || 0) < cost) return showToast(`Для снабжения и ремонта требуется ${formatBaity(cost)}!`, 'error');
 
     const uKey = normalizeLogin(u.username);
@@ -1854,6 +1872,7 @@ export async function repairBusinessSlotCondition(slotKey, btnEl = null) {
       if (!userSnap.businesses || !userSnap.businesses[slotKey]) return;
       userSnap.balance = bal - cost;
       userSnap.businesses[slotKey].condition = 100;
+      userSnap.businesses[slotKey].lastServicedMs = now;
       if (!userSnap.stats) userSnap.stats = {};
       if (!userSnap.stats.expense) userSnap.stats.expense = {};
       userSnap.stats.expense.craftsUpgradeAndSupply = Math.round(Number(userSnap.stats.expense.craftsUpgradeAndSupply || 0)) + cost;
@@ -1883,7 +1902,9 @@ export function openNewBusinessRegistryModal() {
   const freeLbl = document.getElementById('modalFreeSlotsCount');
   if (freeLbl) freeLbl.innerText = String(freeSlots);
 
-  const catalog = getBusinessCatalog();
+  const userNetWorth = calculateUserPortfolioValue(u, appData.marketAssets, appData.settings);
+  const secretUnlocked = isSecretRegistryUnlocked(userNetWorth);
+  const catalog = secretUnlocked ? [...getBusinessCatalog(), ...getDecodedSecretBusinesses(appData.settings)] : getBusinessCatalog();
   const grid = document.getElementById('newBusinessModalCatalogGrid');
   if (grid) {
     grid.innerHTML = catalog.map(cfg => {
@@ -1892,9 +1913,10 @@ export function openNewBusinessRegistryModal() {
       const hourly = getBusinessHourlyIncome(cfg, 1, 100, appData.settings);
       const maxHourly20 = getBusinessHourlyIncome(cfg, MAX_BUSINESS_LEVEL, 100, appData.settings);
       const canAfford = (u.balance || 0) >= cost;
+      const acc = getIndustryAccent(cfg.id);
 
       return `
-        <div class="p-3.5 rounded-2xl bg-bank-darkest border border-bank-gold/50 flex flex-col justify-between space-y-2.5">
+        <div class="p-3.5 rounded-2xl bg-bank-darkest border flex flex-col justify-between space-y-2.5" style="border-color:${acc.c1}66;">
           <div class="flex items-start justify-between gap-2">
             <div class="flex items-start gap-2.5">
               <div class="w-10 h-10 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center text-base flex-shrink-0"><i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i></div>
@@ -1938,26 +1960,38 @@ export function renderMarketBusinessesShop() {
   const freeLbl = document.getElementById('marketBizFreeSlotsCount');
   if (freeLbl) freeLbl.innerText = String(freeSlots);
 
-  const catalog = sortCatalogItemsByPrice(getBusinessCatalog(), cfg => Math.round(Number(cfg.baseCost || 150)));
-  grid.innerHTML = catalog.map(cfg => {
+  const userNetWorth = calculateUserPortfolioValue(u, appData.marketAssets, appData.settings);
+  const secretUnlocked = isSecretRegistryUnlocked(userNetWorth);
+  const baseCatalog = sortCatalogItemsByPrice(getBusinessCatalog(), cfg => Math.round(Number(cfg.baseCost || 150)));
+  const secretCatalog = secretUnlocked ? sortCatalogItemsByPrice(getDecodedSecretBusinesses(appData.settings), cfg => Math.round(Number(cfg.baseCost || 150))) : [];
+  const fullList = [...baseCatalog, ...secretCatalog];
+
+  grid.innerHTML = fullList.map(cfg => {
     const sameTypeCount = slots.filter(s => s.typeId === cfg.id).length;
     const cost = Math.round(Number(cfg.baseCost || 150));
     const hourly = getBusinessHourlyIncome(cfg, 1, 100, appData.settings);
     const maxHourly20 = getBusinessHourlyIncome(cfg, MAX_BUSINESS_LEVEL, 100, appData.settings);
     const canAfford = (u.balance || 0) >= cost;
+    const acc = getIndustryAccent(cfg.id);
+    const isSecret = Boolean(cfg.secret);
 
     return `
-      <div class="rm-biz-tile">
-        <div class="flex items-start justify-between gap-2">
-          <div class="rm-biz-circle"><i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i></div>
-          <div class="flex flex-col items-end gap-1">
-            <span class="px-2 py-0.5 rounded-full bg-bank-darkest border border-bank-border/60 text-[10px] font-semibold text-emerald-300">${escapeHtml(cfg.tier)}</span>
-            ${sameTypeCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-bank-gold/15 border border-bank-gold/45 text-bank-gold font-mono text-[10px] font-bold">У вас: ${sameTypeCount}</span>` : ''}
+      <div class="rm-biz-tile overflow-hidden" style="--ind-c1:${acc.c1};--ind-c2:${acc.c2};--ind-bg:${acc.bg};--ind-sheen:${acc.sheen};">
+        <div class="mb-ind-head -mx-3.5 -mt-3.5 mb-2.5 px-3.5 pt-3 pb-2.5">
+          <div class="mb-ind-bar"></div>
+          <div class="flex items-start justify-between gap-2 relative z-10">
+            <div class="w-9 h-9 rounded-xl flex items-center justify-center text-sm flex-shrink-0 border" style="background:rgba(0,0,0,0.42);border-color:${acc.c1}66;color:${acc.c2};">
+              <i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i>
+            </div>
+            <div class="flex flex-col items-end gap-1">
+              <span class="px-2 py-0.5 rounded-full text-[9px] font-mono font-bold border" style="background:rgba(0,0,0,0.45);border-color:${acc.c1}66;color:${acc.c2};">${isSecret ? '👑 ' : ''}${escapeHtml(cfg.tier)}</span>
+              ${sameTypeCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-bank-gold/20 border border-bank-gold/50 text-bank-gold font-mono text-[9px] font-bold">У вас: ${sameTypeCount}</span>` : ''}
+            </div>
           </div>
-        </div>
-        <div class="min-w-0">
-          <h4 class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(cfg.name)}</h4>
-          <p class="text-[11px] text-emerald-400/75 mt-0.5 line-clamp-2">${escapeHtml(cfg.desc)}</p>
+          <div class="min-w-0 mt-2 relative z-10">
+            <h4 class="font-extrabold text-sm text-white truncate">${escapeHtml(cfg.name)}</h4>
+            <p class="text-[11px] text-white/75 mt-0.5 line-clamp-2">${escapeHtml(cfg.desc)}</p>
+          </div>
         </div>
         <div class="rm-spec-chips">
           <div class="rm-spec-chip">
@@ -1969,9 +2003,9 @@ export function renderMarketBusinessesShop() {
             <div class="text-xs font-extrabold text-bank-gold rm-num">+${formatBaity(maxHourly20)}/ч</div>
           </div>
         </div>
-        <button type="button" onclick="openNewBusinessInstance('${cfg.id}', this)" class="tap-btn w-full py-2.5 px-3 rounded-xl font-extrabold text-xs flex items-center justify-between ${canAfford && freeSlots > 0 ? 'rm-cta-primary bg-bank-gold text-black shadow-md' : 'bg-bank-darkest border border-bank-border text-emerald-400/60'}">
+        <button type="button" onclick="openNewBusinessInstance('${cfg.id}', this)" class="tap-btn w-full py-2 px-3 rounded-xl font-extrabold text-xs flex items-center justify-between ${canAfford && freeSlots > 0 ? 'rm-cta-primary bg-bank-gold text-black shadow-md' : 'bg-bank-darkest border border-bank-border text-emerald-400/60'}">
           <span>Открыть бизнес</span>
-          <span class="font-mono">от ${formatBaity(cost)}</span>
+          <span class="font-mono">${formatBaity(cost)}</span>
         </button>
       </div>
     `;
@@ -1983,7 +2017,13 @@ export async function openNewBusinessInstance(typeId, btnEl = null) {
     if (!state.currentUser) return showToast('Войдите в свой счёт!', 'error');
     const u = findUser(state.currentUser);
     if (!u || u.isBlocked) return;
-    const cfg = getBusinessCatalog().find(b => b.id === typeId);
+    let cfg = getBusinessCatalog().find(b => b.id === typeId);
+    if (!cfg) {
+      const userNetWorth = calculateUserPortfolioValue(u, appData.marketAssets, appData.settings);
+      if (isSecretRegistryUnlocked(userNetWorth)) {
+        cfg = getDecodedSecretBusinesses(appData.settings).find(b => b.id === typeId);
+      }
+    }
     if (!cfg) return;
     if (countUserEffectiveBusinessSlots(u, appData.p2pAuctions, appData.courtTransfers, appData.settings) >= MAX_USER_BUSINESSES) return showToast(`Все ${MAX_USER_BUSINESSES} слотов заняты (с учётом ваших лотов на аукционе и в Суде)!`, 'error');
     const cost = getBusinessUpgradeCost(cfg, 0);
@@ -2036,6 +2076,12 @@ export async function upgradeBusinessSlot(slotKey, btnEl = null) {
     const { cfg, data } = targetSlot;
     const curLevel = Number(data.level || 1);
     const now = getServerTime();
+    if (data.burnedOut) return showToast('Предприятие сгорело! Восстановите его или закройте слот.', 'error');
+    const pendingBranch = getNextPendingBranchMilestone(data);
+    if (pendingBranch) {
+      openBusinessBranchModal(slotKey, pendingBranch.milestone, pendingBranch.index);
+      return showToast(`Сначала выберите направление развития для Ур. ${pendingBranch.milestone}!`, 'info');
+    }
     if (curLevel >= MAX_BUSINESS_LEVEL) return showToast('Достигнут максимальный 20-й уровень!', 'info');
     if (data.upgradeEndsAt && Number(data.upgradeEndsAt) > now) return showToast('Уже идёт модернизация!', 'info');
 
@@ -2048,7 +2094,7 @@ export async function upgradeBusinessSlot(slotKey, btnEl = null) {
     const taxAmt = pendingThis >= 1 ? Math.floor(pendingThis * (taxPct / 100)) : 0;
     const netAmt = pendingThis >= 1 ? Math.max(0, pendingThis - taxAmt) : 0;
 
-    const uKey = normalizeLogin(u.username), durationMs = getBusinessUpgradeDurationMs(curLevel);
+    const uKey = normalizeLogin(u.username), durationMs = getBusinessUpgradeDurationMs(curLevel, data);
     const txResult = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
       if (!userSnap) return userSnap;
       const bal = Math.round(Number(userSnap.balance || 0));
@@ -2090,7 +2136,7 @@ export function openBusinessInspectorModal(slotKey) {
   const { cfg, data } = target;
   const lvl = Number(data.level || 1);
   const cond = computeEffectiveSlotCondition(data, getServerTime());
-  const hourly = getBusinessHourlyIncome(cfg, lvl, cond, appData.settings);
+  const hourly = getBusinessHourlyIncome(cfg, lvl, cond, appData.settings, data);
   const totalInvested = calculateTotalBusinessInvestment(cfg, lvl);
   const refund = Math.max(1, Math.round(totalInvested * 0.50));
 
@@ -2124,7 +2170,7 @@ export function openBusinessInspectorModal(slotKey) {
       upgBtn.onclick = null;
     } else {
       const nextCost = getBusinessUpgradeCost(cfg, lvl);
-      const nextHourly = getBusinessHourlyIncome(cfg, lvl + 1, cond, appData.settings);
+      const nextHourly = getBusinessHourlyIncome(cfg, lvl + 1, cond, appData.settings, data);
       const delta = Math.max(0, nextHourly - hourly);
       upgBtn.disabled = false;
       upgBtn.classList.remove('opacity-50', 'cursor-not-allowed');
@@ -2145,7 +2191,7 @@ export function openBusinessInspectorModal(slotKey) {
       if (repLabel) repLabel.innerText = 'Состояние 100%';
       repBtn.onclick = null;
     } else {
-      const repCost = getSlotMaintenanceCost(cfg, lvl, cond, appData.settings);
+      const repCost = getSlotMaintenanceCost(cfg, lvl, cond, appData.settings, data);
       repBtn.disabled = false;
       repBtn.classList.remove('opacity-50', 'cursor-not-allowed');
       if (repLabel) repLabel.innerText = formatBaity(repCost);
@@ -2174,6 +2220,245 @@ export function openBusinessInspectorModal(slotKey) {
   modal.classList.remove('hidden');
   modal.classList.add('flex');
   requestAnimationFrame(() => modal.classList.add('is-open'));
+}
+
+
+// =========================================================================
+// ВЕТКИ РАЗВИТИЯ ПРОМЫСЛОВ (Ур. 5 / 10 / 15 / 20) И СГОРАНИЕ (v11.2.0)
+// =========================================================================
+function ensureDynamicModalRoot(id) {
+  let el = document.getElementById(id);
+  if (!el) {
+    el = document.createElement('div');
+    el.id = id;
+    el.className = 'fixed inset-0 z-[120] hidden items-center justify-center p-3 sm:p-5 bg-black/80 backdrop-blur-md';
+    el.addEventListener('click', (e) => { if (e.target === el) { el.classList.add('hidden'); el.classList.remove('flex'); } });
+    document.body.appendChild(el);
+  }
+  return el;
+}
+
+export function closeBusinessBranchModal() {
+  const el = document.getElementById('mbBusinessBranchModal');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+}
+
+export function openBusinessBranchModal(slotKey, milestoneLevel = null, stageIndex = null) {
+  if (!state.currentUser) return;
+  const u = findUser(state.currentUser);
+  if (!u) return;
+  const target = getUserBusinessSlotsEntries(u, appData.settings).find(s => s.slotKey === slotKey);
+  if (!target) return;
+  const { cfg, data } = target;
+  if (data.burnedOut) { openBusinessBurnoutModal(slotKey); return; }
+
+  const pending = getNextPendingBranchMilestone(data);
+  const mLvl = milestoneLevel || pending?.milestone;
+  const sIdx = (stageIndex !== null && stageIndex !== undefined) ? Number(stageIndex) : pending?.index;
+  if (!mLvl || sIdx === undefined || sIdx === null) {
+    return showToast('Все доступные ветки для текущего уровня уже выбраны!', 'info');
+  }
+
+  const prevBranches = Array.isArray(data.branches) ? data.branches : [];
+  const choices = getBranchChoicesForStage(cfg.id, mLvl, prevBranches);
+  const trail = getBranchTrailLabels(cfg.id, prevBranches);
+  const acc = getIndustryAccent(cfg.id);
+  const modal = ensureDynamicModalRoot('mbBusinessBranchModal');
+  modal.innerHTML = `
+    <div class="w-full max-w-xl rounded-3xl bg-bank-surface border shadow-2xl overflow-hidden" style="border-color:${acc.c1}88;">
+      <div class="mb-ind-head px-5 py-5 relative" style="--ind-c1:${acc.c1};--ind-c2:${acc.c2};--ind-bg:${acc.bg};--ind-sheen:${acc.sheen};">
+        <div class="mb-ind-bar"></div>
+        <button type="button" onclick="closeBusinessBranchModal()" aria-label="Закрыть" class="absolute top-3.5 right-3.5 z-20 w-8 h-8 rounded-full bg-black/45 border border-white/15 text-white/80 hover:text-white flex items-center justify-center transition-colors">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+        <div class="text-center relative z-10 px-7">
+          <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-black/35 border border-white/15 text-[10px] sm:text-[11px] font-mono uppercase tracking-wider" style="color:${acc.c2};">
+            Этап ${sIdx + 1} из 4 • Уровень ${mLvl}
+          </div>
+          <h3 class="font-extrabold text-lg sm:text-xl text-white mt-1.5 leading-tight">${escapeHtml(cfg.name)}</h3>
+          <p class="text-xs text-white/85 mt-1.5 max-w-md mx-auto leading-relaxed">Выберите направление развития. Точные коэффициенты скрыты — оценивайте смысл курса, логику отрасли и возможный риск.</p>
+          ${trail.length > 0 ? `
+            <div class="flex flex-wrap items-center justify-center gap-1.5 mt-2.5">
+              ${trail.map((step, i) => `
+                <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-black/40 border border-white/15 text-[10px] text-white/90">
+                  <span>${escapeHtml(step.icon || '🔹')}</span>
+                  <span class="font-semibold">Ур.${step.milestone}: ${escapeHtml(step.title)}</span>
+                </span>
+                ${i < trail.length - 1 ? '<span class="text-white/40 text-[10px]">→</span>' : ''}
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      </div>
+      <div class="p-4 sm:p-5 space-y-3 max-h-[65vh] overflow-y-auto">
+        ${choices.map((ch) => `
+          <button type="button" onclick="pickBusinessBranchOption('${escapeJsAttr(slotKey)}', ${sIdx}, '${ch.code}', this)" class="tap-btn w-full text-left p-4 rounded-2xl bg-bank-darkest/90 hover:bg-bank-card border border-bank-border hover:border-bank-gold/75 transition-all group">
+            <div class="flex items-start gap-3.5">
+              <div class="w-11 h-11 rounded-2xl bg-black/45 border flex items-center justify-center text-2xl flex-shrink-0 shadow-inner" style="border-color:${acc.c1}55;">
+                ${escapeHtml(ch.icon || '✨')}
+              </div>
+              <div class="min-w-0 flex-1">
+                <div class="text-sm sm:text-base font-extrabold text-white group-hover:text-bank-gold transition-colors leading-snug">${escapeHtml(ch.title)}</div>
+                <p class="text-xs sm:text-[13px] text-white/80 mt-1 leading-relaxed">${escapeHtml(ch.desc)}</p>
+              </div>
+              <span class="w-8 h-8 rounded-full bg-black/50 border border-white/10 text-bank-gold flex items-center justify-center text-xs flex-shrink-0 self-center group-hover:translate-x-0.5 transition-transform">
+                <i class="fa-solid fa-arrow-right"></i>
+              </span>
+            </div>
+          </button>
+        `).join('')}
+      </div>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+export async function pickBusinessBranchOption(slotKey, stageIndex, code, btnEl = null) {
+  return withOperationLock(`biz_branch_${slotKey}_${stageIndex}`, btnEl, async () => {
+    if (!state.currentUser) return;
+    if (!['a', 'b', 'c'].includes(code)) return;
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+    const target = getUserBusinessSlotsEntries(u, appData.settings).find(s => s.slotKey === slotKey);
+    if (!target) return;
+    const { cfg, data } = target;
+    if (data.burnedOut) return;
+
+    const curBranches = Array.isArray(data.branches) ? [...data.branches] : [];
+    const idx = Number(stageIndex);
+    if (idx !== curBranches.length) return showToast('Выберите ветки по порядку!', 'info');
+    const nextBranches = [...curBranches, code];
+    const evalRes = evaluateBusinessBranches(cfg.id, nextBranches);
+    const lvl = Number(data.level || 1);
+    const uKey = normalizeLogin(u.username);
+    const now = getServerTime();
+
+    const updates = { branches: nextBranches };
+    if (evalRes.isBurnedOut) {
+      const totalInv = calculateTotalBusinessInvestment(cfg, lvl);
+      updates.burnedOut = true;
+      updates.burnoutTitle = evalRes.burnoutTitle;
+      updates.burnoutReason = evalRes.burnoutReason;
+      updates.bailoutCost = Math.max(1000, Math.round(totalInv * 1.85));
+      updates.upgradeStartedAt = null;
+      updates.upgradeEndsAt = null;
+      updates.lastCollected = now;
+    }
+
+    await db.ref(`bankData/users/${uKey}/businesses/${slotKey}`).update(updates);
+    closeBusinessBranchModal();
+
+    if (evalRes.isBurnedOut) {
+      showToast(`🔥 Предприятие «${cfg.name}» сгорело из-за фатальной связки!`, 'error');
+      renderEarnAndLoansView();
+      setTimeout(() => openBusinessBurnoutModal(slotKey), 120);
+    } else {
+      const milestoneLvl = BRANCH_MILESTONES[idx] || 5;
+      showToast(`🌿 Ветка Ур. ${milestoneLvl} для «${cfg.name}» зафиксирована!`, 'success');
+      renderEarnAndLoansView();
+    }
+  });
+}
+
+export function closeBusinessBurnoutModal() {
+  const el = document.getElementById('mbBusinessBurnoutModal');
+  if (el) { el.classList.add('hidden'); el.classList.remove('flex'); }
+}
+
+export function openBusinessBurnoutModal(slotKey) {
+  if (!state.currentUser) return;
+  const u = findUser(state.currentUser);
+  if (!u) return;
+  const target = getUserBusinessSlotsEntries(u, appData.settings).find(s => s.slotKey === slotKey);
+  if (!target) return;
+  const { cfg, data } = target;
+  const lvl = Number(data.level || 1);
+  const bailout = Number(data.bailoutCost || Math.max(1000, Math.round(calculateTotalBusinessInvestment(cfg, lvl) * 1.85)));
+  const title = data.burnoutTitle || 'Критическое банкротство';
+  const reason = data.burnoutReason || 'Неудачная комбинация стратегий привела к полной потере ликвидности предприятия.';
+
+  const modal = ensureDynamicModalRoot('mbBusinessBurnoutModal');
+  modal.innerHTML = `
+    <div class="w-full max-w-md rounded-3xl bg-bank-surface border border-rose-500/80 shadow-2xl overflow-hidden">
+      <div class="px-5 py-4 bg-gradient-to-br from-rose-950 via-rose-900/70 to-black border-b border-rose-500/40">
+        <div class="flex items-center justify-between gap-2">
+          <span class="px-2.5 py-0.5 rounded-full bg-rose-600/30 border border-rose-400/60 text-rose-200 font-mono text-[10px] font-bold uppercase">🔥 Фатальная связка</span>
+          <button type="button" onclick="closeBusinessBurnoutModal()" class="w-8 h-8 rounded-full bg-black/40 border border-white/15 text-white/80 flex items-center justify-center"><i class="fa-solid fa-xmark"></i></button>
+        </div>
+        <h3 class="font-extrabold text-lg text-white mt-2">${escapeHtml(cfg.name)} — СГОРЕЛ</h3>
+        <div class="text-xs font-bold text-rose-300 mt-0.5">${escapeHtml(title)}</div>
+      </div>
+      <div class="p-5 space-y-4">
+        <p class="text-xs text-rose-100/85 leading-relaxed">${escapeHtml(reason)}</p>
+        <div class="p-3 rounded-2xl bg-black/40 border border-rose-500/30 text-[11px] text-rose-200/90 space-y-1">
+          <div>• Доход остановлен (0 ฿/ч) до выкупа или ликвидации.</div>
+          <div>• Антикризисный выкуп стоит <b>${formatBaity(bailout)}</b> (сбросит ветки и вернёт работу).</div>
+          <div>• Обычно выгоднее закрыть сгоревший слот и начать бизнес заново.</div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <button type="button" onclick="recoverBurnedOutBusinessSlot('${escapeJsAttr(slotKey)}', this)" class="tap-btn py-2.5 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/60 text-amber-200 font-bold text-xs">
+            💸 Выкупить (${formatBaity(bailout)})
+          </button>
+          <button type="button" onclick="closeBurnedOutBusinessSlot('${escapeJsAttr(slotKey)}', this)" class="tap-btn py-2.5 px-3 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs shadow-lg">
+            🗑️ Закрыть слот (0 ฿)
+          </button>
+        </div>
+      </div>
+    </div>
+  `;
+  modal.classList.remove('hidden');
+  modal.classList.add('flex');
+}
+
+export async function recoverBurnedOutBusinessSlot(slotKey, btnEl = null) {
+  return withOperationLock(`biz_recover_${slotKey}`, btnEl, async () => {
+    if (!state.currentUser) return;
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+    const target = getUserBusinessSlotsEntries(u, appData.settings).find(s => s.slotKey === slotKey);
+    if (!target || !target.data?.burnedOut) return;
+    const { cfg, data } = target;
+    const lvl = Number(data.level || 1);
+    const bailout = Number(data.bailoutCost || Math.max(1000, Math.round(calculateTotalBusinessInvestment(cfg, lvl) * 1.85)));
+    if ((u.balance || 0) < bailout) return showToast(`Для выкупа требуется ${formatBaity(bailout)}!`, 'error');
+
+    const uKey = normalizeLogin(u.username), now = getServerTime();
+    const txResult = await runTransaction(db.ref(`bankData/users/${uKey}`), (userSnap) => {
+      if (!userSnap || !userSnap.businesses || !userSnap.businesses[slotKey]) return;
+      const bal = Math.round(Number(userSnap.balance || 0));
+      if (bal < bailout) return;
+      userSnap.balance = bal - bailout;
+      userSnap.businesses[slotKey].burnedOut = null;
+      userSnap.businesses[slotKey].burnoutTitle = null;
+      userSnap.businesses[slotKey].burnoutReason = null;
+      userSnap.businesses[slotKey].bailoutCost = null;
+      userSnap.businesses[slotKey].branches = null;
+      userSnap.businesses[slotKey].condition = 100;
+      userSnap.businesses[slotKey].lastCollected = now;
+      return userSnap;
+    });
+    if (!txResult.committed) return showToast('Не удалось выкупить предприятие!', 'error');
+    await addTreasuryTaxOrProfit(bailout);
+    closeBusinessBurnoutModal();
+    showToast(`🛡️ «${cfg.name}» выкуплено из банкротства за ${formatBaity(bailout)}!`, 'success');
+    renderEarnAndLoansView();
+  });
+}
+
+export async function closeBurnedOutBusinessSlot(slotKey, btnEl = null) {
+  return withOperationLock(`biz_close_burned_${slotKey}`, btnEl, async () => {
+    if (!state.currentUser) return;
+    const u = findUser(state.currentUser);
+    if (!u || u.isBlocked) return;
+    const target = getUserBusinessSlotsEntries(u, appData.settings).find(s => s.slotKey === slotKey);
+    if (!target || !target.data?.burnedOut) return;
+    const uKey = normalizeLogin(u.username);
+    await db.ref(`bankData/users/${uKey}/businesses/${slotKey}`).remove();
+    closeBusinessBurnoutModal();
+    showToast(`🗑️ Сгоревший слот «${target.cfg.name}» закрыт. Слот освобождён!`, 'info');
+    renderEarnAndLoansView();
+  });
 }
 
 export function closeBusinessInspectorModal() {
@@ -5867,17 +6152,46 @@ export function renderAdminBusinessConfigInputs() {
   if (b2) b2.className = mult === 2 ? 'tap-btn px-3 py-1.5 rounded-xl font-royal font-bold text-xs uppercase bg-bank-gold text-black' : 'tap-btn px-3 py-1.5 rounded-xl font-royal font-bold text-xs uppercase bg-bank-darkest border border-bank-gold text-bank-gold';
   if (b3) b3.className = mult === 3 ? 'tap-btn px-3 py-1.5 rounded-xl font-royal font-bold text-xs uppercase bg-purple-600 text-white' : 'tap-btn px-3 py-1.5 rounded-xl font-royal font-bold text-xs uppercase bg-bank-darkest border border-purple-400 text-purple-300';
 
-  box.innerHTML = cat.map((item, idx) => `
+  const secCat = getDecodedSecretBusinesses(appData.settings);
+  const baseHtml = cat.map((item, idx) => {
+    const lvl20 = getBusinessHourlyIncome(item, MAX_BUSINESS_LEVEL, 100, appData.settings);
+    return `
     <div class="p-3 rounded-2xl bg-bank-darkest border border-bank-border space-y-1.5">
       <div class="font-royal font-bold text-xs text-white flex items-center justify-between gap-2">
-        <span><i class="fa-solid ${sanitizeFaIcon(item.icon)} text-bank-gold mr-1"></i>${escapeHtml(item.name)}</span>
+        <span class="truncate"><i class="fa-solid ${sanitizeFaIcon(item.icon)} text-bank-gold mr-1"></i>${escapeHtml(item.name)}</span>
+        <span class="text-[10px] font-mono text-bank-gold/90 whitespace-nowrap">Ур.20: +${formatBaity(lvl20)}/ч</span>
       </div>
       <div class="grid grid-cols-2 gap-2">
         <div><label class="block text-[9px] text-emerald-400 uppercase">Цена (฿)</label><input type="number" id="admBizCost_${idx}" value="${item.baseCost}" min="10" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-2 text-xs font-bold text-bank-gold"></div>
-        <div><label class="block text-[9px] text-emerald-400 uppercase">Доход/ч (฿)</label><input type="number" id="admBizHourly_${idx}" value="${item.baseHourly}" min="1" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-2 text-xs font-bold text-emerald-300"></div>
+        <div><label class="block text-[9px] text-emerald-400 uppercase">Баз. доход/ч (฿)</label><input type="number" id="admBizHourly_${idx}" value="${item.baseHourly}" min="1" class="tap-btn w-full bg-bank-surface border border-bank-border rounded-xl px-2 text-xs font-bold text-emerald-300"></div>
       </div>
     </div>
-  `).join('');
+  `;
+  }).join('');
+
+  const secHtml = `
+    <details class="col-span-full mt-2 rounded-2xl bg-bank-darkest/70 border border-bank-gold/35 p-3">
+      <summary class="cursor-pointer font-royal font-bold text-xs text-bank-gold select-none">👑 Скрытые мега-промыслы 100 Трлн ฿ (5 шт. — только для админа)</summary>
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 mt-3">
+        ${secCat.map((item, sIdx) => {
+          const lvl20 = getBusinessHourlyIncome(item, MAX_BUSINESS_LEVEL, 100, appData.settings);
+          return `
+          <div class="p-2.5 rounded-xl bg-bank-surface/80 border border-bank-border space-y-1.5">
+            <div class="font-bold text-xs text-white flex items-center justify-between gap-2">
+              <span class="truncate"><i class="fa-solid ${sanitizeFaIcon(item.icon)} text-bank-gold mr-1"></i>${escapeHtml(item.name)}</span>
+              <span class="text-[10px] font-mono text-bank-gold/90 whitespace-nowrap">Ур.20: +${formatBaity(lvl20)}/ч</span>
+            </div>
+            <div class="grid grid-cols-2 gap-2">
+              <div><label class="block text-[9px] text-emerald-400 uppercase">Цена (฿)</label><input type="number" id="admSecBizCost_${sIdx}" value="${item.baseCost}" min="10" class="tap-btn w-full bg-bank-darkest border border-bank-border rounded-xl px-2 text-xs font-bold text-bank-gold"></div>
+              <div><label class="block text-[9px] text-emerald-400 uppercase">Баз. доход/ч (฿)</label><input type="number" id="admSecBizHourly_${sIdx}" value="${item.baseHourly}" min="1" class="tap-btn w-full bg-bank-darkest border border-bank-border rounded-xl px-2 text-xs font-bold text-emerald-300"></div>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </details>
+  `;
+
+  box.innerHTML = baseHtml + secHtml;
 }
 
 export function saveAdminBusinessCatalog() {
@@ -5888,7 +6202,18 @@ export function saveAdminBusinessCatalog() {
     const newHourly = parseInt(document.getElementById(`admBizHourly_${idx}`)?.value || String(item.baseHourly), 10);
     return { ...item, baseCost: Math.max(10, isNaN(newCost) ? item.baseCost : newCost), baseHourly: Math.max(1, isNaN(newHourly) ? item.baseHourly : newHourly) };
   });
-  db.ref('bankData/settings/business/catalog').set(cat).then(() => showToast('Параметры 10 корпораций сохранены!', 'success'));
+  const secCat = getDecodedSecretBusinesses(appData.settings).map((item, sIdx) => {
+    const newCost = parseInt(document.getElementById(`admSecBizCost_${sIdx}`)?.value || String(item.baseCost), 10);
+    const newHourly = parseInt(document.getElementById(`admSecBizHourly_${sIdx}`)?.value || String(item.baseHourly), 10);
+    return { id: item.id, baseCost: Math.max(10, isNaN(newCost) ? item.baseCost : newCost), baseHourly: Math.max(1, isNaN(newHourly) ? item.baseHourly : newHourly) };
+  });
+  Promise.all([
+    db.ref('bankData/settings/business/catalog').set(cat),
+    db.ref('bankData/settings/business/secretCatalog').set(secCat)
+  ]).then(() => {
+    showToast('Параметры базовых и скрытых корпораций сохранены!', 'success');
+    renderAdminBusinessConfigInputs();
+  });
 }
 
 export function resetBusinessCatalogToDefault() {
@@ -8305,6 +8630,8 @@ Object.assign(window, {
   openBanknoteModal, closeBanknoteModal, addAmountToTransferInput,
   openNewBusinessRegistryModal, closeNewBusinessRegistryModal, openNewBusinessInstance,
   upgradeBusinessSlot, repairBusinessSlotCondition, openBusinessInspectorModal,
+  openBusinessBranchModal, closeBusinessBranchModal, pickBusinessBranchOption,
+  openBusinessBurnoutModal, closeBusinessBurnoutModal, recoverBurnedOutBusinessSlot, closeBurnedOutBusinessSlot,
   closeBusinessInspectorModal, sellBusinessSlotForHalfPrice, collectAllBusinessRevenue,
   claimDailyQuestReward, claimImperialTrackDay, saveAdminEconomyConfigV85, openTreasuryDeposit, withdrawTreasuryDeposit,
   submitManualTaxDeclaration, issueTaxPromissoryNote72h,

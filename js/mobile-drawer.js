@@ -641,6 +641,19 @@ export function renderMobileContextSubNav() {
       { label: 'Интерфейс и Темы', icon: 'fa-palette',        active: isVis('settingsCatView-device'),   onclick: "switchSettingsCategory('device')" },
       { label: 'Безопасность',     icon: 'fa-shield-halved',  active: isVis('settingsCatView-security'), onclick: "switchSettingsCategory('security')" }
     ];
+  } else if (currentRoute === '/admin') {
+    const curAdm = Core.state.currentAdminSubTab || 'overview';
+    items = [
+      { label: 'Главная',      icon: 'fa-gauge-high',         active: curAdm === 'overview',      onclick: "switchAdminCategory('overview')" },
+      { label: 'Пользователи', icon: 'fa-users',              active: curAdm === 'users',         onclick: "switchAdminCategory('users')" },
+      { label: 'Экономика',    icon: 'fa-coins',              active: curAdm === 'economy',       onclick: "switchAdminCategory('economy')" },
+      { label: 'Рынок',        icon: 'fa-store',              active: curAdm === 'market',        onclick: "switchAdminCategory('market')" },
+      { label: 'Кастомизация', icon: 'fa-wand-magic-sparkles',active: curAdm === 'customization', onclick: "switchAdminCategory('customization')" },
+      { label: 'Модерация',    icon: 'fa-gavel',              active: curAdm === 'moderation',    onclick: "switchAdminCategory('moderation')" },
+      { label: 'Безопасность', icon: 'fa-shield-halved',      active: curAdm === 'security',      onclick: "switchAdminCategory('security')" },
+      { label: 'Банк',         icon: 'fa-sliders',            active: curAdm === 'bank_settings', onclick: "switchAdminCategory('bank_settings')" },
+      { label: 'Питомцы',      icon: 'fa-paw',                active: curAdm === 'pets',          onclick: "switchAdminCategory('pets')" }
+    ];
   }
 
   if (items.length === 0) {

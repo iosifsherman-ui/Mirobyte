@@ -1,17 +1,5 @@
 {
-  "version": "10.2.1",
-  "codename": "Real Estate Fix, Theme-Synced Exchange Charts, 3 Starter Palettes & Background CPU Sleep",
-  "stage": "v10.2.1-release",
-  "releasedAt": "2026-12-29",
-  "buildDate": "2026-12-29",
-  "releaseName": "BANK OF MIROBYTE v10.2.1 — Исправление Недвижимости, графики Биржи, 3 быстрые палитры и оптимизация фона",
-  "buildLabel": "V10.2.1 GitHub Release",
-  "notes": "Релиз v10.2.1: исправлен импорт getRealEstateUpgradeCost (каталог Недвижимости снова полностью отображается и доступен к покупке), график Биржи переведён на плавный сплайн с адаптацией под активную палитру, в Настройках показаны 3 быстрых цветовых палитры сразу на виду над аккордеоном всех 28 тем, добавлена пауза фоновых таймеров при свёрнутой вкладке (document.hidden) и сужен MutationObserver только до каталогов.",
-  "compatibility": {
-    "firebaseRtdb": true,
-    "cloudFunctionsOptional": true,
-    "githubPages": true,
-    "preserveAccounts": true,
-    "breakingDataReset": false
-  }
+  "version": "11.2.0",
+  "releaseDate": "2026-12-29",
+  "notes": "Исправлен баг сброса ТО к 80%/85% (добавлен lastServicedMs без лишних записей в БД), перестроено настоящее ветвящееся дерево развития промыслов 3→9→27→81 (1 800 уникальных узлов для 15 отраслей с эмодзи-стикерами и непредсказуемым порядком кнопок), улучшена читаемость окна выбора веток."
 }

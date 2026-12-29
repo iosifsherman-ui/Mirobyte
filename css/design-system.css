@@ -1,5 +1,5 @@
 /* ==========================================================================
-   BANK OF MIROBYTE v10.2.1 — UNIFIED DESIGN SYSTEM
+   BANK OF MIROBYTE v11.2.0 — UNIFIED DESIGN SYSTEM
    3 Independent Axes:
    1) Color Palette   [data-site-theme="..."] (21 refined + 7 new = 28 palettes)
    2) Surface Physics [data-ui-surface="matte" | "glass" | "liquid" | "void"]
@@ -872,7 +872,7 @@ html[data-ui-perf-tier="minimal"] .mb-drawer-panel {
 }
 
 /* --------------------------------------------------------------------------
-   6. v10.2.1 POLISH: GARAGE STAGE/SPECS, FEATURED ACCORDIONS & FULL-WIDTH EARN
+   6. v11.2.0 POLISH: GARAGE STAGE/SPECS, FEATURED ACCORDIONS & FULL-WIDTH EARN
    -------------------------------------------------------------------------- */
 .rm-vehicle-stage {
   position: relative;
@@ -941,4 +941,25 @@ html[data-ui-perf-tier="minimal"] .mb-drawer-panel {
 #view-earn {
   width: 100% !important;
   max-width: 100% !important;
+}
+
+/* =========================================================================
+   v11.2.0 — Универсальные отраслевые акценты промыслов (для всех 28 тем)
+   ========================================================================= */
+.mb-ind-head {
+  position: relative;
+  overflow: hidden;
+  background:
+    radial-gradient(120% 90% at 100% 0%, var(--ind-sheen, rgba(255,255,255,0.10)) 0%, transparent 65%),
+    linear-gradient(145deg, var(--ind-bg, rgba(15,35,28,0.45)) 0%, rgba(9, 13, 18, 0.92) 100%);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+.mb-ind-bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 3px;
+  background: linear-gradient(90deg, var(--ind-c1, #10b981) 0%, var(--ind-c2, #e6c875) 100%);
+  opacity: 0.95;
 }

@@ -81,6 +81,11 @@ import {
   calculateTreasuryDepositStatus,
   calculateUserPortfolioValue
 } from './math.js';
+import {
+  evaluateBusinessBranches,
+  getNextPendingBranchMilestone,
+  getIndustryAccent
+} from './business-branches.js?v=11.2.0';
 
 // Ссылка на ядро (устанавливается из core.js при инициализации)
 let Core = null;
@@ -1384,101 +1389,137 @@ export function renderBusinessesCatalog() {
   const cardsHtml = slots.map(({ slotKey, cfg, data }, idx) => {
     const lvl = Number(data.level || 1);
     const isMaxLevel = lvl >= MAX_BUSINESS_LEVEL;
+    const isBurnedOut = Boolean(data.burnedOut);
     const nextCost = getBusinessUpgradeCost(cfg, lvl);
-    const info = calc.perSlot[slotKey] || { earned: 0, hourly: 0, condition: 100, isWornOut: false, repairCost: 0, fillPct: 0, isFull: false, isUpgrading: false, upgLeftMs: 0, upgPct: 0 };
+    const info = calc.perSlot[slotKey] || { earned: 0, hourly: 0, condition: 100, isWornOut: false, isBurnedOut: false, repairCost: 0, fillPct: 0, isFull: false, isUpgrading: false, upgLeftMs: 0, upgPct: 0 };
     const curHourly = info.hourly;
-    const nextHourly = getBusinessHourlyIncome(cfg, lvl + 1, 100, Core.appData.settings);
-    const nextDurationMs = getBusinessUpgradeDurationMs(lvl);
+    const nextHourly = getBusinessHourlyIncome(cfg, lvl + 1, 100, Core.appData.settings, data);
+    const nextDurationMs = getBusinessUpgradeDurationMs(lvl, data);
     const canAfford = (u.balance || 0) >= nextCost;
+    const acc = getIndustryAccent(cfg.id);
+    const pendingBranch = !isBurnedOut ? getNextPendingBranchMilestone(data) : null;
+    const branchEval = evaluateBusinessBranches(cfg.id, data.branches);
+    const pickedCount = branchEval.pickedCount || 0;
 
     const condColor = info.condition < 50 ? 'text-rose-400' : (info.condition < 80 ? 'text-amber-300' : 'text-emerald-300');
     const condBarColor = info.condition < 50 ? 'bg-rose-500' : (info.condition < 80 ? 'bg-amber-400' : 'bg-emerald-400');
 
-    let actionButtonHtml = '';
-    if (isMaxLevel && !info.isUpgrading) {
-      actionButtonHtml = `<div class="w-full py-2 px-3 rounded-2xl bg-amber-500/20 border border-bank-gold text-bank-gold font-royal font-black text-[11px] uppercase text-center">👑 МАКС. УРОВЕНЬ (${lvl}/${MAX_BUSINESS_LEVEL})</div>`;
-    } else if (info.isUpgrading) {
-      actionButtonHtml = `
-        <div class="p-2.5 rounded-2xl bg-amber-950/40 border border-amber-400/60 space-y-1">
-          <div class="flex items-center justify-between text-[10px] font-mono">
-            <span class="text-amber-300 font-bold"><i class="fa-solid fa-gears fa-spin mr-1"></i> Ур. ${lvl + 1}...</span>
-            <span id="bizUpgTimer-${slotKey}" class="text-white font-black">${formatCountdownHMS(info.upgLeftMs)}</span>
+    let bottomActionHtml = '';
+    if (isBurnedOut) {
+      const bailout = Number(data.bailoutCost || Math.max(1000, Math.round(calculateTotalBusinessInvestment(cfg, lvl) * 1.85)));
+      bottomActionHtml = `
+        <div class="p-2.5 rounded-2xl bg-rose-950/60 border border-rose-500/60 space-y-2">
+          <div class="flex items-center justify-between text-[11px] font-bold text-rose-200">
+            <span>🔥 ПРЕДПРИЯТИЕ СГОРЕЛО</span>
+            <button type="button" onclick="openBusinessBurnoutModal('${slotKey}')" class="underline text-[10px] text-rose-300">Детали</button>
           </div>
-          <div class="h-1.5 w-full bg-black rounded-full overflow-hidden border border-amber-500/40">
-            <div id="bizUpgBar-${slotKey}" class="h-full bg-gradient-to-r from-amber-500 to-yellow-400" style="width: ${info.upgPct.toFixed(1)}%"></div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button type="button" onclick="recoverBurnedOutBusinessSlot('${slotKey}', this)" class="tap-btn py-1.5 px-2 rounded-xl bg-amber-500/20 border border-amber-400/50 text-amber-200 font-bold text-[10px] truncate">💸 Выкуп ${formatBaity(bailout)}</button>
+            <button type="button" onclick="closeBurnedOutBusinessSlot('${slotKey}', this)" class="tap-btn py-1.5 px-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-[10px]">🗑️ Закрыть</button>
           </div>
         </div>
       `;
     } else {
-      actionButtonHtml = `
-        <button onclick="upgradeBusinessSlot('${slotKey}', this)" class="tap-btn w-full py-2 px-3 rounded-2xl font-royal font-black text-[11px] uppercase tracking-wider transition-all shadow-md flex items-center justify-between ${canAfford ? 'bg-gradient-to-r from-bank-gold to-yellow-600 text-black hover:brightness-110' : 'bg-bank-darkest border border-bank-border text-emerald-400/60'}">
-          <span><i class="fa-solid fa-arrow-up-right-dots mr-1"></i> Ур. ${lvl + 1} (${formatDurationHuman(nextDurationMs)})</span>
-          <span class="font-mono font-black">${formatBaity(nextCost)}</span>
+      const branchBtnHtml = pendingBranch ? `
+        <button type="button" onclick="openBusinessBranchModal('${slotKey}', ${pendingBranch.milestone}, ${pendingBranch.index})" class="tap-btn w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-emerald-500/25 to-bank-gold/25 hover:brightness-110 border border-bank-gold/60 text-bank-gold font-extrabold text-[11px] flex items-center justify-between">
+          <span>🌿 Выбрать ветку Ур. ${pendingBranch.milestone}</span>
+          <i class="fa-solid fa-arrow-right"></i>
         </button>
+      ` : '';
+
+      const repairBtnHtml = info.condition < 100
+        ? `<button type="button" onclick="repairBusinessSlotCondition('${slotKey}', this)" class="tap-btn py-1.5 px-2 rounded-xl ${info.isWornOut ? 'bg-gradient-to-r from-rose-600 to-amber-600 text-white font-black' : 'bg-bank-darkest hover:bg-bank-card border border-bank-gold/45 text-bank-gold font-bold'} text-[10px] flex items-center justify-between gap-1 min-w-0">
+            <span class="truncate">🔧 ТО</span>
+            <span class="font-mono flex-shrink-0">${formatBaity(info.repairCost)}</span>
+          </button>`
+        : `<div class="py-1.5 px-2 rounded-xl bg-bank-darkest/60 border border-emerald-500/25 text-emerald-300/75 font-mono text-[10px] text-center">✓ ТО 100%</div>`;
+
+      let rightBtnHtml = '';
+      if (isMaxLevel && !info.isUpgrading) {
+        rightBtnHtml = `<div class="py-1.5 px-2 rounded-xl bg-amber-500/20 border border-bank-gold/60 text-bank-gold font-bold text-[10px] text-center truncate">👑 МАКС ${lvl}/${MAX_BUSINESS_LEVEL}</div>`;
+      } else if (info.isUpgrading) {
+        rightBtnHtml = `
+          <div class="py-1 px-2 rounded-xl bg-amber-950/50 border border-amber-400/60 flex flex-col justify-center">
+            <div class="flex items-center justify-between text-[9px] font-mono">
+              <span class="text-amber-300 font-bold"><i class="fa-solid fa-gears fa-spin"></i> Ур.${lvl + 1}</span>
+              <span id="bizUpgTimer-${slotKey}" class="text-white font-black">${formatCountdownHMS(info.upgLeftMs)}</span>
+            </div>
+            <div class="h-1 w-full bg-black rounded-full overflow-hidden mt-0.5">
+              <div id="bizUpgBar-${slotKey}" class="h-full bg-gradient-to-r from-amber-500 to-yellow-400" style="width: ${info.upgPct.toFixed(1)}%"></div>
+            </div>
+          </div>
+        `;
+      } else {
+        rightBtnHtml = `
+          <button type="button" onclick="upgradeBusinessSlot('${slotKey}', this)" class="tap-btn py-1.5 px-2 rounded-xl font-extrabold text-[10px] flex items-center justify-between gap-1 min-w-0 ${canAfford ? 'bg-gradient-to-r from-bank-gold to-yellow-600 text-black shadow-sm' : 'bg-bank-darkest border border-bank-border text-emerald-400/65'}" title="Время модернизации: ${formatDurationHuman(nextDurationMs)}">
+            <span class="truncate">⬆ Ур.${lvl + 1}</span>
+            <span class="font-mono font-black flex-shrink-0">${formatBaity(nextCost)}</span>
+          </button>
+        `;
+      }
+
+      bottomActionHtml = `
+        ${branchBtnHtml}
+        <div class="grid grid-cols-2 gap-1.5">${repairBtnHtml}${rightBtnHtml}</div>
       `;
     }
 
     return `
-      <div class="rm-biz-card ${calc.isFrozenByDebt || info.isWornOut ? 'border-rose-500/75' : ''}">
-        <div class="flex items-start justify-between gap-2.5">
-          <div class="flex items-center gap-3 min-w-0">
-            <div onclick="openBusinessInspectorModal('${slotKey}')" class="rm-biz-circle">
-              <i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i>
+      <div class="rm-biz-card overflow-hidden !p-0 ${isBurnedOut || calc.isFrozenByDebt || info.isWornOut ? 'border-rose-500/80' : ''}" style="--ind-c1:${acc.c1};--ind-c2:${acc.c2};--ind-bg:${acc.bg};--ind-sheen:${acc.sheen};">
+        <div class="mb-ind-head px-3.5 pt-3 pb-2.5">
+          <div class="mb-ind-bar"></div>
+          <div class="flex items-start justify-between gap-2 relative z-10">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <div onclick="openBusinessInspectorModal('${slotKey}')" class="w-9 h-9 rounded-xl cursor-pointer flex items-center justify-center text-sm flex-shrink-0 border" style="background:rgba(0,0,0,0.42);border-color:${acc.c1}66;color:${acc.c2};">
+                <i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i>
+              </div>
+              <div class="min-w-0">
+                <h4 class="font-extrabold text-sm text-white truncate leading-tight">${escapeHtml(cfg.name)}</h4>
+                <div class="flex items-center gap-1 flex-wrap mt-0.5">
+                  <span class="text-[10px] font-semibold text-white/70">#${idx + 1}</span>
+                  <span class="px-1.5 py-0.5 rounded-full text-[9px] font-mono font-bold border" style="background:rgba(0,0,0,0.45);border-color:${acc.c1}66;color:${acc.c2};">Ур.${lvl}/${MAX_BUSINESS_LEVEL}</span>
+                  ${pickedCount > 0 && !isBurnedOut ? `<span class="px-1.5 py-0.5 rounded-full bg-black/45 border border-white/15 text-[9px] font-mono text-white/85">🌿 ${pickedCount}/4</span>` : ''}
+                  ${branchEval.synergyLabel && !isBurnedOut ? `<span class="px-1.5 py-0.5 rounded-full bg-bank-gold/20 border border-bank-gold/45 text-[9px] font-bold text-bank-gold truncate max-w-[120px]">${escapeHtml(branchEval.synergyLabel)}</span>` : ''}
+                  ${calc.isFrozenByDebt ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-700 text-[9px] font-bold text-white">❄️ Налог</span>` : (info.isWornOut && !isBurnedOut ? `<span class="px-1.5 py-0.5 rounded-full bg-rose-950 border border-rose-500 text-[9px] font-bold text-rose-300">⚠️ Износ</span>` : '')}
+                </div>
+              </div>
             </div>
-            <div class="min-w-0">
-              <h4 class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(cfg.name)}</h4>
-              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
-                <span class="text-[11px] font-semibold text-emerald-300/80">Слот #${idx + 1}</span>
-                <span class="px-2 py-0.5 rounded-full bg-bank-darkest border border-bank-gold/40 text-[10px] font-mono font-bold text-bank-gold">Стадия ${lvl} из ${MAX_BUSINESS_LEVEL}</span>
-                ${calc.isFrozenByDebt ? `<span class="px-2 py-0.5 rounded-full bg-rose-700 text-[9px] font-bold text-white">❄️ 72ч Налог</span>` : (info.isWornOut ? `<span class="px-2 py-0.5 rounded-full bg-rose-950 border border-rose-500 text-[9px] font-bold text-rose-300 animate-pulse">⚠️ Износ 60%</span>` : '')}
+            <div class="flex items-center gap-1 flex-shrink-0">
+              ${!isBurnedOut ? `<button onclick="openCreateP2PAuctionModal('business|${slotKey}')" class="w-7 h-7 rounded-full bg-black/40 hover:bg-black/60 border border-white/15 text-bank-gold flex items-center justify-center text-[11px]" title="На 24ч Аукцион"><i class="fa-solid fa-gavel"></i></button>` : ''}
+              <button onclick="openBusinessInspectorModal('${slotKey}')" class="w-7 h-7 rounded-full bg-black/40 hover:bg-black/60 border border-white/15 text-white/85 flex items-center justify-center text-[11px]" title="Инспектор"><i class="fa-solid fa-chevron-right"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="p-3 space-y-2">
+          <div class="flex items-baseline justify-between gap-2">
+            <div class="text-base sm:text-lg font-extrabold rm-num ${isBurnedOut || calc.isFrozenByDebt || info.isWornOut ? 'text-rose-300' : 'text-white'}">+${formatBaity(curHourly)}<span class="text-[11px] font-semibold text-emerald-400/75">/ч</span></div>
+            ${!isMaxLevel && !isBurnedOut ? `<div class="text-[10px] font-mono text-bank-gold/90">Ур.${lvl + 1}: +${formatBaity(nextHourly)}/ч</div>` : ''}
+          </div>
+
+          <div class="p-2.5 rounded-xl bg-bank-darkest/85 border border-bank-border/45 space-y-1.5">
+            <div class="space-y-0.5">
+              <div class="flex items-center justify-between text-[10px]">
+                <span class="text-emerald-300/75">Касса</span>
+                <span id="bizAccText-${slotKey}" class="font-mono text-bank-gold font-bold">${formatBaity(info.earned, { decimals: 2 })}</span>
+              </div>
+              <div class="h-1 w-full bg-black/70 rounded-full overflow-hidden">
+                <div id="bizFillBar-${slotKey}" class="h-full bg-gradient-to-r from-emerald-500 to-bank-gold" style="width: ${info.fillPct.toFixed(1)}%"></div>
+              </div>
+            </div>
+            <div class="space-y-0.5">
+              <div class="flex items-center justify-between text-[10px] font-mono">
+                <span class="text-emerald-400/75">Снабжение</span>
+                <span id="bizCondText-${slotKey}" class="font-bold ${condColor}">${info.condition}%</span>
+              </div>
+              <div class="h-1 w-full bg-black/70 rounded-full overflow-hidden">
+                <div id="bizCondBar-${slotKey}" class="h-full ${condBarColor} transition-all" style="width: ${info.condition}%"></div>
               </div>
             </div>
           </div>
-          <div class="flex items-center gap-1.5 flex-shrink-0">
-            <button onclick="openCreateP2PAuctionModal('business|${slotKey}')" class="w-8 h-8 rounded-full bg-bank-darkest hover:bg-bank-card border border-bank-gold/40 text-bank-gold flex items-center justify-center text-xs transition-all" title="Выставить на 24ч Аукцион">
-              <i class="fa-solid fa-gavel"></i>
-            </button>
-            <button onclick="openBusinessInspectorModal('${slotKey}')" class="w-8 h-8 rounded-full bg-bank-darkest hover:bg-bank-card border border-bank-border text-emerald-300 flex items-center justify-center text-xs transition-all" title="Инспектор компании">
-              <i class="fa-solid fa-chevron-right"></i>
-            </button>
-          </div>
-        </div>
 
-        <div class="flex items-end justify-between gap-2 px-1">
-          <div>
-            <div class="text-[10px] text-emerald-400/75 font-medium">Доход в час</div>
-            <div class="text-lg sm:text-xl font-extrabold rm-num ${calc.isFrozenByDebt || info.isWornOut ? 'text-rose-300' : 'text-white'}">+${formatBaity(curHourly)} <span class="text-xs font-semibold text-emerald-400/75">/ч</span></div>
-          </div>
-          ${!isMaxLevel ? `<div class="text-right"><div class="text-[10px] text-emerald-400/70">На Ур. ${lvl + 1}</div><div class="text-xs font-mono font-bold text-bank-gold">+${formatBaity(nextHourly)}/ч</div></div>` : ''}
+          ${bottomActionHtml}
         </div>
-
-        <div class="p-3 rounded-2xl bg-bank-darkest/85 border border-bank-border/50 space-y-2">
-          <div class="space-y-1">
-            <div class="flex items-center justify-between text-[11px]">
-              <span class="text-emerald-300/80 font-medium">Касса предприятия</span>
-              <span id="bizAccText-${slotKey}" class="font-mono text-bank-gold font-bold">${formatBaity(info.earned, { decimals: 2 })}</span>
-            </div>
-            <div class="h-1.5 w-full bg-black/70 rounded-full overflow-hidden">
-              <div id="bizFillBar-${slotKey}" class="h-full bg-gradient-to-r from-emerald-500 to-bank-gold" style="width: ${info.fillPct.toFixed(1)}%"></div>
-            </div>
-          </div>
-          <div class="pt-1.5 border-t border-bank-border/40 space-y-1">
-            <div class="flex items-center justify-between text-[10px] font-mono">
-              <span class="text-emerald-400/80"><i class="fa-solid fa-screwdriver-wrench text-[9px] mr-1 text-bank-gold"></i>Снабжение</span>
-              <span id="bizCondText-${slotKey}" class="font-bold ${condColor}">${info.condition}%</span>
-            </div>
-            <div class="h-1.5 w-full bg-black/70 rounded-full overflow-hidden">
-              <div id="bizCondBar-${slotKey}" class="h-full ${condBarColor} transition-all" style="width: ${info.condition}%"></div>
-            </div>
-            ${info.condition < 100 ? `
-              <button type="button" onclick="repairBusinessSlotCondition('${slotKey}', this)" class="mt-1.5 w-full py-1.5 px-3 rounded-xl ${info.isWornOut ? 'bg-gradient-to-r from-rose-600 to-amber-600 text-white font-black' : 'bg-bank-surface hover:bg-bank-card border border-bank-gold/40 text-bank-gold font-bold'} text-[10px] transition-all flex items-center justify-between">
-                <span>🔧 Обслужить до 100%</span>
-                <span class="font-mono">${formatBaity(info.repairCost)}</span>
-              </button>
-            ` : ''}
-          </div>
-        </div>
-        ${actionButtonHtml}
       </div>
     `;
   }).join('');
@@ -2649,14 +2690,14 @@ export function renderRealEstateShop() {
 
     return `
       <div class="rm-property-card group ${count > 0 ? 'ring-1 ring-bank-gold/45' : ''}">
-        <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-40 sm:h-48 overflow-hidden bg-black relative">
+        <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-32 sm:h-40 overflow-hidden bg-black relative">
           <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
           <div class="rm-vehicle-scrim"></div>
           ${item.propertyType ? `<span class="rm-vehicle-tier-pill absolute top-2.5 left-2.5 max-w-[56%] truncate">${escapeHtml(item.propertyType)}</span>` : ''}
           <span class="rm-vehicle-tier-pill absolute top-2.5 right-2.5 text-emerald-300">+${formatBaity(effUnitHourly)}/ч</span>
           ${count > 0 ? `<span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-bank-gold text-black text-[10px] font-mono font-extrabold shadow">В собственности ×${count} • Ур.${effLvl}/5</span>` : ''}
         </div>
-        <div class="p-3.5 sm:p-4 flex flex-col justify-between flex-1 gap-3">
+        <div class="p-3 sm:p-3.5 flex flex-col justify-between flex-1 gap-2">
           <div>
             <div class="flex items-baseline justify-between gap-2">
               <div class="font-extrabold text-base sm:text-lg text-white rm-num">${formatBaity(dynPrice)}</div>

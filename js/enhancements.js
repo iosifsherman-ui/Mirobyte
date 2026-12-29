@@ -969,12 +969,13 @@ export function updateDecorationEditorLivePreview() {
   const dec = { title, description: desc, price, category, slot, rarity, primaryColor, secondaryColor, useGradient, gradientAngle, sticker, stickerScale, stickerPosition, imageUrl };
   const rarCfg = DECORATION_RARITIES[rarity] || DECORATION_RARITIES.epic;
   const bgStyle = getDecorationVisualStyle(dec);
-  const imgSrc = getDecorationImageWithFallback(dec);
+  const { url: imgSrc, fallback: imgFallback } = getDecorationImageWithFallback(dec);
   const slotLabel = DECORATION_SLOTS[slot]?.label || 'Украшение';
   const u = getActiveUser();
   const sampleFrameStyle = buildFrameInlineStyle(Core?.appData?.settings?.frameStyles?.[u?.avatarFrame || 'default'] || DEFAULT_FRAME_STYLE_CONFIG);
-  const userAvatarHtml = u?.avatarUrl
-    ? `<img src="${escapeHtml(u.avatarUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
+  const safeAvatarUrl = sanitizeImageUrl(u?.avatar || u?.avatarUrl || '');
+  const userAvatarHtml = safeAvatarUrl
+    ? `<img src="${escapeHtml(safeAvatarUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
     : `<i class="fa-solid fa-user-astronaut text-2xl text-bank-gold"></i>`;
 
   const avatarRealWidget = `
@@ -1028,7 +1029,7 @@ export function updateDecorationEditorLivePreview() {
           <div class="text-[10px] font-royal font-bold uppercase text-emerald-400">2. Коллекция владельца</div>
           <div class="p-3 rounded-2xl bg-bank-darkest border flex items-center gap-3" style="border-color:${primaryColor}88;">
             <div class="w-16 h-16 rounded-2xl overflow-hidden flex-shrink-0 border flex items-center justify-center p-1" style="background:${bgStyle}; border-color:${primaryColor};">
-              <img src="${escapeHtml(imgSrc)}" class="w-full h-full object-contain">
+              <img src="${escapeHtml(imgSrc)}" onerror="this.onerror=null;this.src='${escapeJsAttr(imgFallback)}'" class="w-full h-full object-contain">
             </div>
             <div class="min-w-0 flex-1 space-y-1">
               <div class="text-xs font-royal font-black text-white truncate">${escapeHtml(title)}</div>
@@ -1297,7 +1298,9 @@ export function switchAdminCategory(catKey) {
   if (resolved === 'moderation') Core.renderAdminAllMailsView();
   if (resolved === 'security') { Core.renderAdminSecurityLogs(); Core.renderAdminTransactionsTable(); }
   if (resolved === 'bank_settings') Core.populateAdminCasinoForm();
-
+  if (typeof window !== 'undefined' && typeof window.renderMobileContextSubNav === 'function') {
+    window.renderMobileContextSubNav();
+  }
 }
 
 export function filterAdminFeatures(query) {
@@ -1916,8 +1919,9 @@ function renderPersonalizationLivePreviewHtml(u, activeBucket, isMobPreview) {
   const theme = { label: tMeta.name, previewBg: pBg, previewSurface: pSurf, previewAccent: pAccent };
   const eq = getEquippedDecorationsResolved(u);
   const frameStyle = buildFrameInlineStyle(Core?.appData?.settings?.frameStyles?.[u?.avatarFrame || 'default'] || DEFAULT_FRAME_STYLE_CONFIG);
-  const avatarHtml = u?.avatarUrl
-    ? `<img src="${escapeHtml(u.avatarUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
+  const _safeAvUrl = sanitizeImageUrl(u?.avatar || u?.avatarUrl || '');
+  const avatarHtml = _safeAvUrl
+    ? `<img src="${escapeHtml(_safeAvUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
     : `<i class="fa-solid fa-user-astronaut text-lg text-bank-gold"></i>`;
   const badgeSnap = eq.avatar_badge?.snapshot;
   const crestSnap = (eq.avatar_crest || eq.avatar_frame)?.snapshot;
@@ -2594,9 +2598,25 @@ export function initAdminFrameEditorUI() {
   loadAdminFrameStyleIntoEditor(sel.value || 'default');
 }
 
+const BUILTIN_FRAME_STYLE_DEFAULTS = {
+  default:            { thicknessPx: 2, radiusPx: 16, strokeColor: '#e6c875', glowIntensity: 10, accentDecor: 'none' },
+  autumn_gold:        { thicknessPx: 3, radiusPx: 16, strokeColor: '#facc15', glowIntensity: 16, accentDecor: 'none' },
+  royal_crown_badge:  { thicknessPx: 3, radiusPx: 16, strokeColor: '#ffd700', glowIntensity: 18, accentDecor: 'none' },
+  emerald_gem_badge:  { thicknessPx: 3, radiusPx: 16, strokeColor: '#10b981', glowIntensity: 18, accentDecor: 'none' },
+  imperial_gold:      { thicknessPx: 3, radiusPx: 16, strokeColor: '#ffd700', glowIntensity: 18, accentDecor: 'none' },
+  emerald_crown:      { thicknessPx: 3, radiusPx: 16, strokeColor: '#10b981', glowIntensity: 18, accentDecor: 'none' },
+  ruby_fire:          { thicknessPx: 3, radiusPx: 16, strokeColor: '#f43f5e', glowIntensity: 18, accentDecor: 'none' },
+  diamond_boyar:      { thicknessPx: 3, radiusPx: 16, strokeColor: '#38bdf8', glowIntensity: 20, accentDecor: 'none' },
+  amethyst_tsar:      { thicknessPx: 3, radiusPx: 16, strokeColor: '#c084fc', glowIntensity: 22, accentDecor: 'none' },
+  dragon_emerald:     { thicknessPx: 3, radiusPx: 16, strokeColor: '#34d399', glowIntensity: 22, accentDecor: 'corners' },
+  planetary_lord:     { thicknessPx: 3, radiusPx: 16, strokeColor: '#38bdf8', glowIntensity: 24, accentDecor: 'corners' },
+  galactic_emperor:   { thicknessPx: 3, radiusPx: 16, strokeColor: '#f472b6', glowIntensity: 26, accentDecor: 'corners' }
+};
+
 export function loadAdminFrameStyleIntoEditor(frameId) {
   const saved = Core?.appData?.settings?.frameStyles?.[frameId];
-  const cfg = normalizeFrameStyleConfig(saved);
+  const baseDef = BUILTIN_FRAME_STYLE_DEFAULTS[frameId] || DEFAULT_FRAME_STYLE_CONFIG;
+  const cfg = normalizeFrameStyleConfig(saved || baseDef);
   const setVal = (id, v) => { const el = document.getElementById(id); if (el) el.value = v; };
   setVal('frameEdThickness', cfg.thicknessPx);
   setVal('frameEdRadius', cfg.radiusPx);
@@ -2609,6 +2629,9 @@ export function loadAdminFrameStyleIntoEditor(frameId) {
 export function updateFrameEditorLivePreview() {
   const box = document.getElementById('frameEdLivePreviewBox');
   if (!box) return;
+  const frameId = document.getElementById('frameEdTargetSelect')?.value || 'default';
+  const frameMeta = PRIVILEGE_FRAMES_CATALOG.find(f => f.id === frameId);
+  const badgeEmoji = frameMeta?.badgeEmoji || '';
   const cfg = normalizeFrameStyleConfig({
     thicknessPx: document.getElementById('frameEdThickness')?.value,
     radiusPx: document.getElementById('frameEdRadius')?.value,
@@ -2623,18 +2646,21 @@ export function updateFrameEditorLivePreview() {
 
   const styleStr = buildFrameInlineStyle(cfg);
   const u = getActiveUser();
-  const avHtml = u?.avatarUrl
-    ? `<img src="${escapeHtml(u.avatarUrl)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
+  const safeAv = sanitizeImageUrl(u?.avatar || u?.avatarUrl || '');
+  const avHtml = safeAv
+    ? `<img src="${escapeHtml(safeAv)}" loading="lazy" decoding="async" class="w-full h-full object-cover">`
     : `<i class="fa-solid fa-user-astronaut text-2xl text-bank-gold"></i>`;
 
   box.innerHTML = `
     <div class="flex items-center justify-center gap-5 p-4 rounded-2xl bg-bank-darkest border border-bank-border">
       <div class="relative">
         <div class="w-16 h-16 overflow-hidden bg-black flex items-center justify-center transition-all" style="${styleStr}">${avHtml}</div>
+        ${badgeEmoji ? `<span class="avatar-corner-badge">${badgeEmoji}</span>` : ''}
         ${cfg.accentDecor === 'corners' ? `<span class="absolute -top-1.5 -right-1.5 text-xs" style="color:${cfg.strokeColor};">✦</span><span class="absolute -bottom-1.5 -left-1.5 text-xs" style="color:${cfg.strokeColor};">✦</span>` : ''}
       </div>
       <div class="relative">
         <div class="w-12 h-12 overflow-hidden bg-black flex items-center justify-center transition-all" style="${styleStr}">${avHtml}</div>
+        ${badgeEmoji ? `<span class="avatar-corner-badge" style="font-size:10px;">${badgeEmoji}</span>` : ''}
         <span class="absolute -bottom-1 -right-1 w-5 h-5 rounded-full bg-bank-gold text-black border border-black flex items-center justify-center text-[10px]">💎</span>
       </div>
       <div class="text-[11px] text-emerald-200 space-y-0.5">

@@ -1,5 +1,5 @@
 // =========================================================================
-// BANK OF MIROBYTE v10.2.1 — ADAPTIVE GLASS & LIQUID GLASS PERFORMANCE ENGINE
+// BANK OF MIROBYTE v11.2.0 — ADAPTIVE GLASS & LIQUID GLASS PERFORMANCE ENGINE
 // =========================================================================
 // Управляемый механизм отложенного применения эффектов (progressive enhancement):
 // 1. Один общий IntersectionObserver активирует backdrop-filter (.mb-glass-live)

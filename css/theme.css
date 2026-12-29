@@ -305,22 +305,28 @@
     }
 /* VIP Avatar Frames */
     .avatar-frame-default {
-      box-shadow: 0 0 0 2px rgba(230, 200, 117, 0.65);
+      border: 2px solid rgba(230, 200, 117, 0.65);
+      box-shadow: 0 0 10px rgba(230, 200, 117, 0.3);
     }
     .avatar-frame-imperial_gold {
-      box-shadow: 0 0 0 3px #ffd700, 0 0 16px rgba(255, 215, 0, 0.85), inset 0 0 8px rgba(255, 215, 0, 0.5);
+      border: 2px solid #ffd700;
+      box-shadow: 0 0 16px rgba(255, 215, 0, 0.85), inset 0 0 8px rgba(255, 215, 0, 0.45);
     }
     .avatar-frame-emerald_crown {
-      box-shadow: 0 0 0 3px #10b981, 0 0 18px rgba(16, 185, 129, 0.9);
+      border: 2px solid #10b981;
+      box-shadow: 0 0 18px rgba(16, 185, 129, 0.85), inset 0 0 6px rgba(16, 185, 129, 0.35);
     }
     .avatar-frame-ruby_fire {
-      box-shadow: 0 0 0 3px #f43f5e, 0 0 18px rgba(244, 63, 94, 0.9);
+      border: 2px solid #f43f5e;
+      box-shadow: 0 0 18px rgba(244, 63, 94, 0.85), inset 0 0 6px rgba(244, 63, 94, 0.35);
     }
     .avatar-frame-diamond_boyar {
-      box-shadow: 0 0 0 3px #38bdf8, 0 0 20px rgba(56, 189, 248, 0.95);
+      border: 2px solid #38bdf8;
+      box-shadow: 0 0 20px rgba(56, 189, 248, 0.9), inset 0 0 6px rgba(56, 189, 248, 0.35);
     }
     .avatar-frame-amethyst_tsar {
-      box-shadow: 0 0 0 3px #c084fc, 0 0 22px rgba(192, 132, 252, 0.95);
+      border: 2px solid #c084fc;
+      box-shadow: 0 0 22px rgba(192, 132, 252, 0.9), inset 0 0 6px rgba(192, 132, 252, 0.35);
     }
     .avatar-frame-autumn_gold {
       border: 2px solid #facc15;
@@ -1320,22 +1326,22 @@ section,
   font-weight: 700;
   white-space: nowrap;
   flex-shrink: 0;
-  border: 1px solid rgba(26, 71, 53, 0.9);
-  background: rgba(5, 17, 12, 0.88);
-  color: #a7f3d0;
+  border: 1px solid var(--rm-border, rgba(255, 255, 255, 0.12));
+  background: var(--rm-surface-2, rgba(255, 255, 255, 0.06));
+  color: var(--rm-text-main, #e5e7eb);
   transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease, transform 0.15s ease;
 }
 .mb-admin-pill:hover {
-  border-color: rgba(230, 200, 117, 0.65);
-  background: rgba(18, 53, 40, 0.92);
-  color: #ffffff;
+  border-color: var(--rm-accent-primary, #e6c875);
+  background: var(--rm-surface-3, rgba(255, 255, 255, 0.12));
+  color: var(--rm-text-strong, #ffffff);
 }
 .mb-admin-pill.is-active {
-  background: linear-gradient(135deg, #f3dc97 0%, #e6c875 55%, #c9a13d 100%);
-  color: #05110c;
-  border-color: #ffd700;
+  background: var(--rm-accent-primary, #e6c875);
+  color: var(--rm-accent-ink, #090d12);
+  border-color: var(--rm-accent-primary, #e6c875);
   font-weight: 900;
-  box-shadow: 0 6px 18px -6px rgba(230, 200, 117, 0.55);
+  box-shadow: 0 6px 18px -6px rgba(0, 0, 0, 0.45);
 }
 
 /* ========================================================================= */
@@ -2855,9 +2861,10 @@ html[data-site-theme]:not([data-site-theme="imperial_emerald"]):not([data-site-t
 #routeView-profile a.rounded-2xl {
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 6px 18px rgba(0, 0, 0, 0.26);
 }
-/* Keep explicit decorative avatar frames intact! */
+/* Keep explicit decorative avatar frames intact without white default border */
 [class*="avatar-frame-"] {
-  border-width: revert !important;
+  border-style: solid;
+  outline: none;
 }
 
 /* 5. Fix Side Rail Overlap (Shift Entire #phoneShellWrapper cleanly!) + Sub-Menu Popover */

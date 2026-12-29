@@ -1,3 +1,4 @@
+import { evaluateBusinessBranches, getDecodedSecretBusinesses } from './business-branches.js?v=11.2.0';
 // =========================================================================
 // FILE: js/math.js
 // BANK OF MIROBYTE — Математическое ядро, формулы, каталоги и криптография
@@ -160,16 +161,16 @@ export const BAITY_UNITS = [
 ];
 
 export const DEFAULT_BUSINESS_CATALOG = [
-  { id: 'chip_forge', name: 'Кузница микросхем', tier: '1. Малое предприятие', icon: 'fa-microchip', baseCost: 150, baseHourly: 22, desc: 'Пайка кремниевых плат и базовых кристаллов Миробайта' },
-  { id: 'traffic_guild', name: 'Торговая Гильдия Трафика', tier: '2. Купеческая артель', icon: 'fa-network-wired', baseCost: 650, baseHourly: 85, desc: 'Магистральные оптоволоконные караваны и купеческие шлюзы' },
-  { id: 'crypto_manufactory', name: 'Боярская Крипто-Мануфактура', tier: '3. Средняя мануфактура', icon: 'fa-server', baseCost: 2400, baseHourly: 320, desc: 'Вычислительные фермы под охраной стрелецких брандмауэров' },
-  { id: 'imperial_datacenter', name: 'Императорский Дата-Центр «Миробайт»', tier: '4. Крупный узел', icon: 'fa-building-shield', baseCost: 9500, baseHourly: 1250, desc: 'Квантовое ядро Государственного Банка с высокой рентой' },
-  { id: 'caravan_logistics', name: 'Логистический Холдинг «Экспресс-Караван»', tier: '5. Торговый холдинг', icon: 'fa-truck-fast', baseCost: 85000, baseHourly: 9500, desc: 'Межрегиональные воздушные и сухопутные грузоперевозки Империи' },
-  { id: 'sherman_construction_trust', name: 'Имперский Строительный Трест «Шерманстрой»', tier: '6. Строительный трест', icon: 'fa-city', baseCost: 1200000, baseHourly: 120000, desc: 'Возведение небоскрёбов, мостов и правительственных кварталов' },
-  { id: 'cyber_bank_syndicate', name: 'Финансово-Промышленный Синдикат', tier: '7. Инвестиционный синдикат', icon: 'fa-landmark', baseCost: 15000000, baseHourly: 1350000, desc: 'Межбанковский клиринг, управление капиталом и лизинг заводов' },
-  { id: 'telecom_6g', name: 'Телекоммуникационная Корпорация «МироСвязь»', tier: '8. Мега-Корпорация', icon: 'fa-satellite-dish', baseCost: 250000000, baseHourly: 18000000, desc: 'Спутниковая группировка связи и квантовый телеграф всей Империи' },
-  { id: 'imperial_oil_extraction', name: 'Нефтегазовая Корпорация «Чёрное Золото»', tier: '9. Сырьевой Гигант', icon: 'fa-oil-well', baseCost: 2500000000, baseHourly: 125000000, desc: 'Глубоководные буровые платформы и перерабатывающие заводы' },
-  { id: 'orbital_energy_complex', name: 'Орбитальный Термоядерный Комплекс «Гелиос»', tier: '10. Высшая Имперская Корпорация', icon: 'fa-sun', baseCost: 25000000000, baseHourly: 250000000, desc: 'Космические солнечные электростанции и термоядерные реакторы' }
+  { id: 'chip_forge', name: 'Мастерская электроники', tier: '1. Малое предприятие', icon: 'fa-microchip', baseCost: 250, baseHourly: 18, desc: 'Пайка кремниевых плат и базовых кристаллов' },
+  { id: 'traffic_guild', name: 'Сеть магазинов и сервисов', tier: '2. Розничная сеть', icon: 'fa-store', baseCost: 1400, baseHourly: 85, desc: 'Магазины у дома, кофейни и сфера услуг' },
+  { id: 'crypto_manufactory', name: 'Вычислительная ферма', tier: '3. Техно-мануфактура', icon: 'fa-server', baseCost: 7500, baseHourly: 390, desc: 'Серверные стойки и промышленная обработка данных' },
+  { id: 'imperial_datacenter', name: 'Империя Дата-Центров', tier: '4. Облачный узел', icon: 'fa-building-shield', baseCost: 42000, baseHourly: 1850, desc: 'Облачный хостинг, хранение данных и ИИ-кластеры' },
+  { id: 'caravan_logistics', name: 'Логистика и Доставка', tier: '5. Транспортный холдинг', icon: 'fa-truck-fast', baseCost: 260000, baseHourly: 9800, desc: 'Городская доставка, фуры и экспресс-перевозки' },
+  { id: 'sherman_construction_trust', name: 'Строительная компания', tier: '6. Девелопер', icon: 'fa-city', baseCost: 2200000, baseHourly: 72000, desc: 'Жилые кварталы, бизнес-центры и элитные резиденции' },
+  { id: 'cyber_bank_syndicate', name: 'Коммерческий Банк', tier: '7. Финансовый холдинг', icon: 'fa-landmark', baseCost: 24000000, baseHourly: 680000, desc: 'Вклады, кредитование и межбанковский клиринг' },
+  { id: 'telecom_6g', name: 'Оператор связи и Спутников', tier: '8. Телеком-гигант', icon: 'fa-satellite-dish', baseCost: 320000000, baseHourly: 7600000, desc: 'Мобильные сети, оптоволокно и спутниковый интернет' },
+  { id: 'imperial_oil_extraction', name: 'Энергетика и Нефтегаз', tier: '9. Энергогигант', icon: 'fa-oil-well', baseCost: 3800000000, baseHourly: 74000000, desc: 'Добыча сырья, переработка и электростанции' },
+  { id: 'orbital_energy_complex', name: 'Аэрокосмическая корпорация', tier: '10. Высшая корпорация', icon: 'fa-sun', baseCost: 45000000000, baseHourly: 720000000, desc: 'Запуски ракет, спутники и орбитальные реакторы' }
 ];
 
 export const DEFAULT_SETTINGS = {
@@ -279,19 +280,19 @@ export const REAL_ESTATE_CATALOG = [
 ];
 
 export const COSMIC_EMPIRE_CATALOG = [
-  { id: 'cos_leo_relay_sat', category: 'cosmos', tier: 1, tierLabel: 'Начальный объект', title: 'Орбитальный Спутник-Реле «Миробайт-1»', subtitle: 'Низкая орбита • Макс. отдача баз: 2.2%/ч', info: 'Доступный старт в космосе! Постройте внутри модули Добычи, Науки и Энергии (1–5 ур.) с поэтапным строительством.', price: 1500000, maxHourlyRatePct: 2.2, prestige: 60, image: 'https://images.unsplash.com/photo-1446776858070-70c3d5ed6758?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_orbital_lab', category: 'cosmos', tier: 2, tierLabel: 'Развитая станция', title: 'Орбитальная Станция «Заря-Орбита»', subtitle: 'Научно-промышленный модуль • Макс. отдача баз: 3.2%/ч', info: 'Орбитальная платформа с солнечными батареями и исследовательскими отсеками (1–5 ур.).', price: 18000000, maxHourlyRatePct: 3.2, prestige: 420, image: 'https://images.unsplash.com/photo-1454789548928-9efd52dc4031?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_lunar_outpost', category: 'cosmos', tier: 3, tierLabel: 'Лунный форпост', title: 'Лунный Форпост «Тихо-Альфа»', subtitle: 'Купольная станция на Луне • Макс. отдача баз: 2.9%/ч', info: 'Первая постоянная колония на спутнике с добычей гелия-3 и поэтапной модернизацией.', price: 180000000, maxHourlyRatePct: 2.9, prestige: 3200, image: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_mars_colony', category: 'cosmos', tier: 4, tierLabel: 'Межпланетный комплекс', title: 'Марсианский Комплекс «Арес-Прайм»', subtitle: 'Купольный город на Марсе • Макс. отдача баз: 2.7%/ч', info: 'Крупный межпланетный промышленный узел с переработкой руды и автономной энергетикой.', price: 2500000000, maxHourlyRatePct: 2.7, prestige: 28000, image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_jupiter_station', category: 'cosmos', tier: 5, tierLabel: 'Крупная база', title: 'Орбитальная Верфь «Ганимед-Док»', subtitle: 'Верфь на орбите Юпитера • Макс. отдача баз: 2.55%/ч', info: 'Тяжёлые доки для межпланетных кораблей и сбора дейтерия из атмосферы гиганта.', price: 25000000000, maxHourlyRatePct: 2.55, prestige: 75000, image: 'https://images.unsplash.com/photo-1462332420958-a05d1e002413?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_vostok_spaceport', category: 'cosmos', tier: 6, tierLabel: 'Мега-космопорт', title: 'Орбитальный Космопорт «Восток-Миробайт»', subtitle: 'Межпланетный терминал • Макс. отдача баз: 2.4%/ч', info: 'Сама локация даёт 0 ฿/ч. Постройте внутри Добычу сырья, Лабораторию и Энергоблок (1–5 ур.)!', price: 150000000000, maxHourlyRatePct: 2.4, prestige: 150000, image: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_selena_moonbase', category: 'cosmos', title: 'Лунный Сектор «Селена-1»', subtitle: 'Кратерная территория на Луне • Макс. отдача баз: 1.8%/ч', info: 'Сам участок даёт 0 ฿/ч. Раскачивайте 3 типа лунных баз до 5 уровня (налог Межпланетной Кассы 6–12%)!', price: 500000000000, maxHourlyRatePct: 1.8, prestige: 500000, image: 'https://images.unsplash.com/photo-1522030299830-16b8d3d049fe?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_psyche_gold_asteroid', category: 'cosmos', title: 'Рудный Астероид «Психея-16»', subtitle: 'Цельнометаллический астероид • Макс. отдача баз: 1.35%/ч', info: 'Без буровых баз доход 0 ฿/ч. Требует поэтапного возведения шахт и энергоблоков (1–5 ур.)!', price: 1800000000000, maxHourlyRatePct: 1.35, prestige: 1800000, image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_terraformed_eden', category: 'cosmos', title: 'Экзопланета «Новый Эдем»', subtitle: 'Суверенная планета • Макс. отдача баз: 0.95%/ч', info: 'Обратная прогрессия: триллионная стоимость требует долгой прокачки планетарных баз (1–5 ур.)!', price: 7500000000000, maxHourlyRatePct: 0.95, prestige: 7500000, image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_dyson_sphere', category: 'cosmos', title: 'Кольцо-Сфера Дайсона «Гелиос-Прайм»', subtitle: 'Мегаструктура вокруг звезды • Макс. отдача баз: 0.65%/ч', info: 'Высшая астроинженерия. Доход генерируют только прокачанные коллекторы и энергоблоки (1–5 ур.)!', price: 35000000000000, maxHourlyRatePct: 0.65, prestige: 35000000, image: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_imperial_star_system', category: 'cosmos', title: 'Звёздная Система «Императорский Престол»', subtitle: 'Созвездие из 7 планет • Макс. отдача баз: 0.42%/ч', info: 'Абсолютный эндгейм для мульти-триллионеров (150 T₿). Поэтапная раскачка 15 уровней баз!', price: 150000000000000, maxHourlyRatePct: 0.42, prestige: 150000000, image: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_galactic_citadel', category: 'cosmos', title: 'Галактическая Цитадель «Миробайт-Альфа»', subtitle: 'Столица звёздного сектора • Макс. отдача баз: 0.36%/ч', info: 'Мегацитадель вокруг сверхмассивного маяка для главных титанов эпохи (500 T₿)!', price: 500000000000000, maxHourlyRatePct: 0.36, prestige: 500000000, image: 'https://images.unsplash.com/photo-1462332420958-a05d1e002413?auto=format&fit=crop&w=800&q=80' },
-  { id: 'cos_supercluster_throne', category: 'cosmos', title: 'Трон Сверхскопления Галактик', subtitle: 'Владение Бесконечности • Макс. отдача баз: 0.30%/ч', info: 'Символ абсолютного господства над целым скоплением галактик (1.5 Q₿)!', price: 1500000000000000, maxHourlyRatePct: 0.30, prestige: 1500000000, image: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?auto=format&fit=crop&w=800&q=80' }
+  { id: 'cos_leo_relay_sat', category: 'cosmos', tier: 1, tierLabel: 'Начальный объект', title: 'Орбитальный Спутник-Реле «Миробайт-1»', subtitle: 'Низкая орбита • Макс. отдача баз: 8.97%/ч', info: 'Доступный старт в космосе! Постройте внутри модули Добычи, Науки и Энергии (1–5 ур.) с поэтапным строительством.', price: 1500000, maxHourlyRatePct: 7.80, prestige: 60, image: 'https://images.unsplash.com/photo-1446776858070-70c3d5ed6758?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_orbital_lab', category: 'cosmos', tier: 2, tierLabel: 'Развитая станция', title: 'Орбитальная Станция «Заря-Орбита»', subtitle: 'Научно-промышленный модуль • Макс. отдача баз: 7.82%/ч', info: 'Орбитальная платформа с солнечными батареями и исследовательскими отсеками (1–5 ур.).', price: 18000000, maxHourlyRatePct: 6.80, prestige: 420, image: 'https://images.unsplash.com/photo-1454789548928-9efd52dc4031?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_lunar_outpost', category: 'cosmos', tier: 3, tierLabel: 'Лунный форпост', title: 'Лунный Форпост «Тихо-Альфа»', subtitle: 'Купольная станция на Луне • Макс. отдача баз: 6.67%/ч', info: 'Первая постоянная колония на спутнике с добычей гелия-3 и поэтапной модернизацией.', price: 180000000, maxHourlyRatePct: 5.80, prestige: 3200, image: 'https://images.unsplash.com/photo-1532693322450-2cb5c511067d?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_mars_colony', category: 'cosmos', tier: 4, tierLabel: 'Межпланетный комплекс', title: 'Марсианский Комплекс «Арес-Прайм»', subtitle: 'Купольный город на Марсе • Макс. отдача баз: 5.63%/ч', info: 'Крупный межпланетный промышленный узел с переработкой руды и автономной энергетикой.', price: 2500000000, maxHourlyRatePct: 4.90, prestige: 28000, image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_jupiter_station', category: 'cosmos', tier: 5, tierLabel: 'Крупная база', title: 'Орбитальная Верфь «Ганимед-Док»', subtitle: 'Верфь на орбите Юпитера • Макс. отдача баз: 4.71%/ч', info: 'Тяжёлые доки для межпланетных кораблей и сбора дейтерия из атмосферы гиганта.', price: 25000000000, maxHourlyRatePct: 4.10, prestige: 75000, image: 'https://images.unsplash.com/photo-1462332420958-a05d1e002413?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_vostok_spaceport', category: 'cosmos', tier: 6, tierLabel: 'Мега-космопорт', title: 'Орбитальный Космопорт «Восток-Миробайт»', subtitle: 'Межпланетный терминал • Макс. отдача баз: 3.91%/ч', info: 'Сама локация даёт 0 ฿/ч. Постройте внутри Добычу сырья, Лабораторию и Энергоблок (1–5 ур.)!', price: 150000000000, maxHourlyRatePct: 3.40, prestige: 150000, image: 'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_selena_moonbase', category: 'cosmos', title: 'Лунный Сектор «Селена-1»', subtitle: 'Кратерная территория на Луне • Макс. отдача баз: 3.22%/ч', info: 'Сам участок даёт 0 ฿/ч. Раскачивайте 3 типа лунных баз до 5 уровня (налог Межпланетной Кассы 6–12%)!', price: 500000000000, maxHourlyRatePct: 2.80, prestige: 500000, image: 'https://images.unsplash.com/photo-1522030299830-16b8d3d049fe?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_psyche_gold_asteroid', category: 'cosmos', title: 'Рудный Астероид «Психея-16»', subtitle: 'Цельнометаллический астероид • Макс. отдача баз: 2.64%/ч', info: 'Без буровых баз доход 0 ฿/ч. Требует поэтапного возведения шахт и энергоблоков (1–5 ур.)!', price: 1800000000000, maxHourlyRatePct: 2.30, prestige: 1800000, image: 'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_terraformed_eden', category: 'cosmos', title: 'Экзопланета «Новый Эдем»', subtitle: 'Суверенная планета • Макс. отдача баз: 2.13%/ч', info: 'Обратная прогрессия: триллионная стоимость требует долгой прокачки планетарных баз (1–5 ур.)!', price: 7500000000000, maxHourlyRatePct: 1.85, prestige: 7500000, image: 'https://images.unsplash.com/photo-1451187580459-43490279c0fa?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_dyson_sphere', category: 'cosmos', title: 'Кольцо-Сфера Дайсона «Гелиос-Прайм»', subtitle: 'Мегаструктура вокруг звезды • Макс. отдача баз: 1.72%/ч', info: 'Высшая астроинженерия. Доход генерируют только прокачанные коллекторы и энергоблоки (1–5 ур.)!', price: 35000000000000, maxHourlyRatePct: 1.50, prestige: 35000000, image: 'https://images.unsplash.com/photo-1462331940025-496dfbfc7564?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_imperial_star_system', category: 'cosmos', title: 'Звёздная Система «Императорский Престол»', subtitle: 'Созвездие из 7 планет • Макс. отдача баз: 1.44%/ч', info: 'Абсолютный эндгейм для мульти-триллионеров (150 T₿). Поэтапная раскачка 15 уровней баз!', price: 150000000000000, maxHourlyRatePct: 1.25, prestige: 150000000, image: 'https://images.unsplash.com/photo-1506703719100-a0f3a48c0f86?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_galactic_citadel', category: 'cosmos', title: 'Галактическая Цитадель «Миробайт-Альфа»', subtitle: 'Столица звёздного сектора • Макс. отдача баз: 1.21%/ч', info: 'Мегацитадель вокруг сверхмассивного маяка для главных титанов эпохи (500 T₿)!', price: 500000000000000, maxHourlyRatePct: 1.05, prestige: 500000000, image: 'https://images.unsplash.com/photo-1462332420958-a05d1e002413?auto=format&fit=crop&w=800&q=80' },
+  { id: 'cos_supercluster_throne', category: 'cosmos', title: 'Трон Сверхскопления Галактик', subtitle: 'Владение Бесконечности • Макс. отдача баз: 1.03%/ч', info: 'Символ абсолютного господства над целым скоплением галактик (1.5 Q₿)!', price: 1500000000000000, maxHourlyRatePct: 0.90, prestige: 1500000000, image: 'https://images.unsplash.com/photo-1419242902214-272b3f66ee7a?auto=format&fit=crop&w=800&q=80' }
 ];
 
 export const COSMIC_BASE_TYPES = [
@@ -573,16 +574,14 @@ export function mergeBusinessCatalogWithDefaults(savedCatalog) {
   return DEFAULT_BUSINESS_CATALOG.map((def, idx) => {
     const saved = byId[def.id] || savedCatalog[idx];
     if (!saved) return { ...def };
-    let fixedHourly = Number(saved.baseHourly || def.baseHourly);
-    if (def.id === 'orbital_energy_complex' && fixedHourly > 1000000000) fixedHourly = 250000000;
-    return { ...def, ...saved, id: def.id, name: saved.name || def.name, baseCost: Number(saved.baseCost || def.baseCost), baseHourly: fixedHourly };
+    return { ...def, id: def.id, name: def.name, desc: def.desc, tier: def.tier, icon: def.icon, baseCost: def.baseCost, baseHourly: def.baseHourly };
   });
 }
 
 export function getBusinessUpgradeCost(bizConfig, currentLevel) {
   const lvl = Math.max(0, Number(currentLevel || 0));
-  if (lvl === 0) return Math.round(Number(bizConfig.baseCost || 150));
-  return Math.round(Number(bizConfig.baseCost || 150) * Math.pow(1.18, lvl));
+  if (lvl === 0) return Math.round(Number(bizConfig.baseCost || 250));
+  return Math.round(Number(bizConfig.baseCost || 250) * Math.pow(1.22, lvl));
 }
 
 export function calculateTotalBusinessInvestment(bizConfig, currentLevel) {
@@ -592,47 +591,69 @@ export function calculateTotalBusinessInvestment(bizConfig, currentLevel) {
   return sum;
 }
 
-export function getBusinessHourlyIncome(bizConfig, level, conditionPercent = 100, settingsObj = null) {
+export function getBusinessHourlyIncome(bizConfig, level, conditionPercent = 100, settingsObj = null, bizData = null) {
   const lvl = Math.max(0, Number(level || 0));
   if (lvl <= 0) return 0;
+  if (bizData && bizData.burnedOut) return 0;
   let mult = Number(settingsObj?.business?.globalMultiplier || 1);
   const ev = settingsObj?.activeEvent;
   if (ev && ev.active && ev.type === 'gold_rush') mult *= 1.5;
-  const baseCost = Math.max(100, Number(bizConfig.baseCost || 150));
-  const baseHourly = Math.max(1, Number(bizConfig.baseHourly || 22));
-  const targetMaxHourly = bizConfig.id === 'chip_forge' ? baseCost * 12 : baseCost * 3.0;
+
+  // Ветка развития (если выбрана; для старых бизнесов без branches = 1.0)
+  const branchEval = bizData && Array.isArray(bizData.branches) && bizData.branches.length > 0
+    ? evaluateBusinessBranches(bizConfig.id, bizData.branches)
+    : null;
+  if (branchEval && branchEval.isBurnedOut) return 0;
+  const branchMult = branchEval ? branchEval.incomeMult : 1.0;
+
+  const baseCost = Math.max(100, Number(bizConfig.baseCost || 250));
+  const baseHourly = Math.max(1, Number(bizConfig.baseHourly || 18));
+  // v11.2.0: более сдержанная кривая (до 1М -> 1Млрд -> 1Трлн нужно осмысленно качать ветки и уровни)
+  const targetMaxHourly = bizConfig.id === 'chip_forge' ? baseCost * 2.6 : (bizConfig.secret ? baseCost * 1.15 : baseCost * 1.45);
   let rawHourly = baseHourly;
   if (lvl > 1) {
     const progress = (lvl - 1) / (MAX_BUSINESS_LEVEL - 1);
-    rawHourly = baseHourly + (targetMaxHourly - baseHourly) * Math.pow(progress, 1.35);
+    rawHourly = baseHourly + (targetMaxHourly - baseHourly) * Math.pow(progress, 1.48);
   }
-  const wearMultiplier = Number(conditionPercent ?? 100) < 50 ? 0.60 : 1.0;
-  return Math.max(1, Math.round(rawHourly * mult * wearMultiplier));
+  const wearMultiplier = Number(conditionPercent ?? 100) < 50 ? 0.55 : 1.0;
+  return Math.max(1, Math.round(rawHourly * mult * wearMultiplier * branchMult));
 }
 
 export function computeEffectiveSlotCondition(bData, nowMs) {
+  if (bData && bData.burnedOut) return 0;
   const baseCond = (bData && bData.condition !== undefined && bData.condition !== null) ? Number(bData.condition) : 100;
-  const lastCol = Number(bData?.lastCollected || nowMs);
-  const elapsedHours = Math.max(0, (nowMs - lastCol) / 3600000);
-  const timeDecay = Math.min(10, Math.floor(elapsedHours * 0.42));
+  const refTime = Math.max(Number(bData?.lastCollected || 0), Number(bData?.lastServicedMs || 0)) || nowMs;
+  const elapsedHours = Math.max(0, (nowMs - refTime) / 3600000);
+  const lvl = Math.max(1, Number(bData?.level || 1));
+  const branchEval = (bData && Array.isArray(bData.branches) && bData.branches.length > 0)
+    ? evaluateBusinessBranches(bData.typeId || '', bData.branches)
+    : null;
+  const wearMult = branchEval ? branchEval.wearMult : 1.0;
+  // На старших уровнях износ растёт постепенно быстрее (без лишних записей в БД — чистый расчёт от времени)
+  const levelWearScale = 1 + (lvl - 1) * 0.045;
+  const timeDecay = Math.min(35, Math.floor(elapsedHours * 0.45 * levelWearScale * wearMult));
   return Math.max(0, Math.min(100, Math.round(baseCond - timeDecay)));
 }
 
-export function getSlotMaintenanceCost(bizConfig, level, currentCondition, settingsObj = null) {
+export function getSlotMaintenanceCost(bizConfig, level, currentCondition, settingsObj = null, bizData = null) {
   const wearMissing = Math.max(0, 100 - Number(currentCondition ?? 100));
   if (wearMissing <= 0) return 0;
-  const nominalHourly = getBusinessHourlyIncome(bizConfig, level, 100, settingsObj);
-  return Math.max(10, Math.round(nominalHourly * 0.45 * (wearMissing / 20)));
+  const nominalHourly = getBusinessHourlyIncome(bizConfig, level, 100, settingsObj, bizData);
+  return Math.max(10, Math.round(nominalHourly * 0.52 * (wearMissing / 20)));
 }
 
-export function getBusinessUpgradeDurationMs(currentLevel) {
+export function getBusinessUpgradeDurationMs(currentLevel, bizData = null) {
   const lvl = Math.max(1, Number(currentLevel || 1));
-  return Math.min(24 * 3600 * 1000, BASE_UPGRADE_DURATION_MS * Math.pow(1.45, lvl - 1));
+  const branchEval = (bizData && Array.isArray(bizData.branches) && bizData.branches.length > 0)
+    ? evaluateBusinessBranches(bizData.typeId || '', bizData.branches)
+    : null;
+  const timeMult = branchEval ? branchEval.timeMult : 1.0;
+  return Math.min(24 * 3600 * 1000, Math.round(BASE_UPGRADE_DURATION_MS * Math.pow(1.48, lvl - 1) * timeMult));
 }
 
 export function getUserBusinessSlotsEntries(userObj, settingsObj = null) {
   if (!userObj || !userObj.businesses || typeof userObj.businesses !== 'object') return [];
-  const catalog = mergeBusinessCatalogWithDefaults(settingsObj?.business?.catalog);
+  const catalog = [...mergeBusinessCatalogWithDefaults(settingsObj?.business?.catalog), ...getDecodedSecretBusinesses(settingsObj)];
   const entries = [];
   Object.entries(userObj.businesses).forEach(([slotKey, bData]) => {
     if (!bData || Number(bData.level || 0) < 1) return;
@@ -801,8 +822,9 @@ export function calculateUserPendingBusinessRevenue(userObj, loansMap = {}, sett
     const lvl = Number(data.level || 1);
     const condition = computeEffectiveSlotCondition(data, nowMs);
     const isWornOut = condition < 50;
-    const hourly = isFrozenByDebt ? 0 : getBusinessHourlyIncome(cfg, lvl, condition, settingsObj);
-    const nominalHourly = getBusinessHourlyIncome(cfg, lvl, 100, settingsObj);
+    const isBurnedOut = Boolean(data.burnedOut);
+    const hourly = (isFrozenByDebt || isBurnedOut) ? 0 : getBusinessHourlyIncome(cfg, lvl, condition, settingsObj, data);
+    const nominalHourly = isBurnedOut ? 0 : getBusinessHourlyIncome(cfg, lvl, 100, settingsObj, data);
     totalHourly += hourly;
 
     const lastCol = Number(data.lastCollected || nowMs);
@@ -814,10 +836,10 @@ export function calculateUserPendingBusinessRevenue(userObj, loansMap = {}, sett
     const upgLeftMs = isUpgrading ? Math.max(0, upgEnd - nowMs) : 0;
     const upgTotalMs = (upgEnd > upgStart && upgStart > 0) ? (upgEnd - upgStart) : getBusinessUpgradeDurationMs(lvl);
     const upgPct = isUpgrading ? Math.min(100, Math.max(0, ((nowMs - upgStart) / Math.max(1, upgTotalMs)) * 100)) : 0;
-    const repairCost = getSlotMaintenanceCost(cfg, lvl, condition, settingsObj);
+    const repairCost = isBurnedOut ? 0 : getSlotMaintenanceCost(cfg, lvl, condition, settingsObj, data);
 
     perSlot[slotKey] = {
-      earned, hourly, nominalHourly, condition, isWornOut, repairCost,
+      earned, hourly, nominalHourly, condition, isWornOut, isBurnedOut, repairCost,
       fillPct, elapsedMs, isFull: elapsedMs >= maxMs, isUpgrading, upgLeftMs, upgPct
     };
     totalRaw += earned;

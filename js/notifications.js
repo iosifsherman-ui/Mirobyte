@@ -189,6 +189,46 @@ export function collectUserNotifications(username, appData = null) {
     });
   });
 
+  // 1.5. Уведомление об обновлении версии (ТОЛЬКО в Центре уведомлений; исчезает навсегда после прочтения)
+  const pendingUpd = typeof window !== 'undefined' ? window.__mbPendingAppUpdate : null;
+  if (pendingUpd && pendingUpd.version) {
+    const updKey = `app_update_avail_${pendingUpd.version}`;
+    if (!localReadMap[updKey] && !seenKeys.has(updKey)) {
+      seenKeys.add(updKey);
+      combined.push({
+        id: updKey,
+        _dbKey: null,
+        dedupeKey: updKey,
+        category: 'system',
+        title: `🚀 Доступна версия BANK OF MIROBYTE v${pendingUpd.version}`,
+        text: pendingUpd.notes || 'Обновите страницу, чтобы применить свежую версию приложения.',
+        timestampMs: Date.now(),
+        timestamp: pendingUpd.releaseDate || 'Сейчас',
+        read: false,
+        localOnly: true,
+        deepLink: null
+      });
+    }
+  }
+  const curVer = Core?.APP_VERSION || '11.2.0';
+  const relKey = `app_release_${curVer}`;
+  if (!localReadMap[relKey] && !seenKeys.has(relKey)) {
+    seenKeys.add(relKey);
+    combined.push({
+      id: relKey,
+      _dbKey: null,
+      dedupeKey: relKey,
+      category: 'system',
+      title: `✨ Обновление BANK OF MIROBYTE v${curVer}`,
+      text: 'Добавлены деревья развития промыслов (Ур. 5/10/15/20), фатальные связки сгорания, новый баланс Космоса и экономики, а также компактные карточки с отраслевыми цветами.',
+      timestampMs: Date.now() - 1000,
+      timestamp: 'v' + curVer,
+      read: false,
+      localOnly: true,
+      deepLink: { route: '/earn' }
+    });
+  }
+
   // 2. Локальные уведомления о новых достижениях MIROBYTE HONORS
   const honorItems = readJsonMap(HONOR_NOTIF_STORAGE_PREFIX + low, []);
   if (Array.isArray(honorItems)) {
