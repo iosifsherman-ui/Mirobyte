@@ -1947,27 +1947,32 @@ export function renderMarketBusinessesShop() {
     const canAfford = (u.balance || 0) >= cost;
 
     return `
-      <div class="p-3.5 rounded-2xl bg-bank-darkest border border-emerald-500/40 hover:border-bank-gold/60 transition-all flex flex-col justify-between space-y-2.5">
+      <div class="rm-biz-tile">
         <div class="flex items-start justify-between gap-2">
-          <div class="flex items-start gap-2.5 min-w-0">
-            <div class="w-10 h-10 rounded-xl bg-black border border-bank-gold/50 text-bank-gold flex items-center justify-center text-base flex-shrink-0"><i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i></div>
-            <div class="min-w-0">
-              <span class="text-[9px] font-mono uppercase text-emerald-400 block">${escapeHtml(cfg.tier)}</span>
-              <h4 class="font-royal font-bold text-xs sm:text-sm text-white truncate">${escapeHtml(cfg.name)}</h4>
-              <p class="text-[10px] text-emerald-400/75 mt-0.5 line-clamp-2">${escapeHtml(cfg.desc)}</p>
-            </div>
+          <div class="rm-biz-circle"><i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i></div>
+          <div class="flex flex-col items-end gap-1">
+            <span class="px-2 py-0.5 rounded-full bg-bank-darkest border border-bank-border/60 text-[10px] font-semibold text-emerald-300">${escapeHtml(cfg.tier)}</span>
+            ${sameTypeCount > 0 ? `<span class="px-2 py-0.5 rounded-full bg-bank-gold/15 border border-bank-gold/45 text-bank-gold font-mono text-[10px] font-bold">У вас: ${sameTypeCount}</span>` : ''}
           </div>
-          ${sameTypeCount > 0 ? `<span class="px-2 py-0.5 rounded bg-emerald-950 border border-emerald-400/50 text-emerald-300 font-mono text-[9px] font-bold flex-shrink-0">У вас: ${sameTypeCount}</span>` : ''}
         </div>
-        <div class="pt-2 border-t border-bank-border/60 flex items-center justify-between text-xs gap-2">
-          <div>
-            <span class="text-[10px] text-emerald-400/75 block">Доход ур.1: <b class="text-emerald-300 font-mono">+${formatBaity(hourly)}/ч</b></span>
-            <span class="text-[9px] text-bank-gold/80 font-mono block">Макс. ур.${MAX_BUSINESS_LEVEL}: +${formatBaity(maxHourly20)}/ч</span>
+        <div class="min-w-0">
+          <h4 class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(cfg.name)}</h4>
+          <p class="text-[11px] text-emerald-400/75 mt-0.5 line-clamp-2">${escapeHtml(cfg.desc)}</p>
+        </div>
+        <div class="rm-spec-chips">
+          <div class="rm-spec-chip">
+            <div class="text-[10px] text-emerald-400/75">Ур. 1</div>
+            <div class="text-xs font-extrabold text-emerald-300 rm-num">+${formatBaity(hourly)}/ч</div>
           </div>
-          <button type="button" onclick="openNewBusinessInstance('${cfg.id}', this)" class="tap-btn px-3 py-1.5 rounded-xl font-royal font-black text-[10px] sm:text-[11px] uppercase whitespace-nowrap ${canAfford && freeSlots > 0 ? 'bg-gradient-to-r from-bank-gold to-yellow-600 text-black shadow-md' : 'bg-bank-surface border border-bank-border text-emerald-400/60'}">
-            Открыть (${formatBaity(cost)})
-          </button>
+          <div class="rm-spec-chip">
+            <div class="text-[10px] text-emerald-400/75">Макс. Ур.${MAX_BUSINESS_LEVEL}</div>
+            <div class="text-xs font-extrabold text-bank-gold rm-num">+${formatBaity(maxHourly20)}/ч</div>
+          </div>
         </div>
+        <button type="button" onclick="openNewBusinessInstance('${cfg.id}', this)" class="tap-btn w-full py-2.5 px-3 rounded-xl font-extrabold text-xs flex items-center justify-between ${canAfford && freeSlots > 0 ? 'rm-cta-primary bg-bank-gold text-black shadow-md' : 'bg-bank-darkest border border-bank-border text-emerald-400/60'}">
+          <span>Открыть бизнес</span>
+          <span class="font-mono">от ${formatBaity(cost)}</span>
+        </button>
       </div>
     `;
   }).join('');
@@ -8235,13 +8240,31 @@ document.addEventListener('click', (e) => {
 });
 
 setInterval(() => {
+  if (typeof document !== 'undefined' && document.hidden) return;
   updateRealtimeBusinessAndHackCounters();
   checkAndFinalizeCourtTransfers();
   checkAndFinalizeExpiredP2PAuctions();
 }, 1000);
 
-setInterval(() => { triggerMarketTick(false); }, 20000);
-setInterval(() => { runDeviceTaxAndCarWearCycle(); }, 15000);
+setInterval(() => {
+  if (typeof document !== 'undefined' && document.hidden) return;
+  triggerMarketTick(false);
+}, 20000);
+
+setInterval(() => {
+  if (typeof document !== 'undefined' && document.hidden) return;
+  runDeviceTaxAndCarWearCycle();
+}, 15000);
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      updateRealtimeBusinessAndHackCounters();
+      checkAndFinalizeCourtTransfers();
+      checkAndFinalizeExpiredP2PAuctions();
+    }
+  });
+}
 
 // Глобальный проброс ВСЕХ функций в window для работы HTML onclick/onsubmit/oninput
 Object.assign(window, {

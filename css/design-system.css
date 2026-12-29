@@ -1,0 +1,944 @@
+/* ==========================================================================
+   BANK OF MIROBYTE v10.2.1 — UNIFIED DESIGN SYSTEM
+   3 Independent Axes:
+   1) Color Palette   [data-site-theme="..."] (21 refined + 7 new = 28 palettes)
+   2) Surface Physics [data-ui-surface="matte" | "glass" | "liquid" | "void"]
+   3) Typography      [data-ui-font="imperial" | "sovereign_serif" | "modern_fintech" | "nordic_clean" | "cyber_bauhaus" | "classic_system"]
+   + Unified Cohesive Layout, Collapsible Settings Accordions,
+     Consistent Liquid Glass across ALL panels & Fast-Scroll Optimization
+   ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   1. TYPOGRAPHY SYSTEM (6 Independent Cyrillic-Verified Font Pairings)
+   -------------------------------------------------------------------------- */
+:root,
+html[data-ui-font="imperial"] {
+  --mb-font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --mb-font-display: 'Cinzel', 'Cormorant Garamond', Georgia, serif;
+  --mb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+html[data-ui-font="sovereign_serif"] {
+  --mb-font-sans: 'Manrope', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mb-font-display: 'Cormorant Garamond', 'Cinzel', Georgia, serif;
+  --mb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html[data-ui-font="modern_fintech"] {
+  --mb-font-sans: 'Inter', 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mb-font-display: 'Unbounded', 'Plus Jakarta Sans', 'Inter', sans-serif;
+  --mb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html[data-ui-font="nordic_clean"] {
+  --mb-font-sans: 'Manrope', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mb-font-display: 'Manrope', 'Inter', -apple-system, sans-serif;
+  --mb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html[data-ui-font="cyber_bauhaus"] {
+  --mb-font-sans: 'Golos Text', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --mb-font-display: 'Jura', 'Unbounded', 'Golos Text', sans-serif;
+  --mb-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, monospace;
+}
+
+html[data-ui-font="classic_system"] {
+  --mb-font-sans: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --mb-font-display: Georgia, 'Times New Roman', serif;
+  --mb-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+body {
+  font-family: var(--mb-font-sans) !important;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+.font-royal,
+h1, h2, h3,
+#mobileHeaderBrandTitle {
+  font-family: var(--mb-font-display) !important;
+}
+
+.font-mono,
+.rm-num,
+#userBalanceDisplay,
+#totalPendingBusinessRevenue,
+#totalPendingRealEstateRent,
+#totalPendingCosmicRent,
+#marketUserCashLabel,
+#marketPortfolioTotalLabel {
+  font-variant-numeric: tabular-nums;
+}
+
+html[data-ui-font="sovereign_serif"] .font-royal { letter-spacing: 0.02em; }
+html[data-ui-font="modern_fintech"] .font-royal { letter-spacing: -0.02em; }
+html[data-ui-font="cyber_bauhaus"] .font-royal { letter-spacing: 0.03em; }
+
+/* Comfortable Mobile Typography Boost (slightly larger & clearer on phones) */
+@media (max-width: 767px) {
+  html {
+    font-size: 16.5px;
+  }
+  body {
+    line-height: 1.44;
+  }
+  .text-\[9px\],
+  .text-\[9\.5px\] {
+    font-size: 10.75px !important;
+  }
+  .text-\[10px\] {
+    font-size: 11.25px !important;
+  }
+  .text-\[11px\] {
+    font-size: 12px !important;
+  }
+}
+
+/* --------------------------------------------------------------------------
+   2. COLOR PALETTES — REFINED EXISTING + 7 NEW REFERENCE PALETTES
+   -------------------------------------------------------------------------- */
+[data-site-theme="arrakis_dune"] {
+  --mb-void-rgb: 14 9 5;
+  --mb-darkest-rgb: 22 14 8;
+  --mb-dark-rgb: 34 22 12;
+  --mb-surface-rgb: 48 32 18;
+  --mb-card-rgb: 64 43 24;
+  --mb-border-rgb: 146 98 46;
+  --mb-gold-rgb: 245 186 65;
+  --mb-gold-bright-rgb: 254 240 168;
+  --mb-emerald-rgb: 96 196 244;
+  --mb-neon-rgb: 232 148 36;
+  --mb-glow-1: rgba(245, 186, 65, 0.16);
+  --mb-glow-2: rgba(96, 196, 244, 0.11);
+  --mb-glow-3: rgba(184, 92, 56, 0.10);
+  --mb-gold-grad: linear-gradient(135deg, #fef0a8 0%, #f5ba41 52%, #c97d22 100%);
+}
+
+[data-site-theme="eva_unit01"] {
+  --mb-void-rgb: 11 7 22;
+  --mb-darkest-rgb: 18 11 34;
+  --mb-dark-rgb: 29 18 54;
+  --mb-surface-rgb: 41 25 74;
+  --mb-card-rgb: 55 34 96;
+  --mb-border-rgb: 138 72 224;
+  --mb-gold-rgb: 176 238 66;
+  --mb-gold-bright-rgb: 228 252 168;
+  --mb-emerald-rgb: 196 150 255;
+  --mb-neon-rgb: 163 230 53;
+  --mb-glow-1: rgba(138, 72, 224, 0.22);
+  --mb-glow-2: rgba(176, 238, 66, 0.14);
+  --mb-glow-3: rgba(196, 150, 255, 0.14);
+  --mb-gold-grad: linear-gradient(135deg, #e4fca8 0%, #b0ee42 52%, #7ac418 100%);
+}
+
+[data-site-theme="crimson_eclipse"] {
+  --mb-void-rgb: 14 17 28;
+  --mb-darkest-rgb: 20 26 42;
+  --mb-dark-rgb: 31 40 64;
+  --mb-surface-rgb: 44 52 76;
+  --mb-card-rgb: 66 28 46;
+  --mb-border-rgb: 188 51 69;
+  --mb-gold-rgb: 254 190 132;
+  --mb-gold-bright-rgb: 255 224 194;
+  --mb-emerald-rgb: 235 76 92;
+  --mb-neon-rgb: 188 51 69;
+  --mb-glow-1: rgba(235, 76, 92, 0.20);
+  --mb-glow-2: rgba(254, 190, 132, 0.14);
+  --mb-glow-3: rgba(31, 40, 64, 0.24);
+  --mb-gold-grad: linear-gradient(135deg, #ffe0c2 0%, #febe84 52%, #e63946 100%);
+}
+
+[data-site-theme="nordic_slate"] {
+  --mb-void-rgb: 6 14 24;
+  --mb-darkest-rgb: 10 22 36;
+  --mb-dark-rgb: 16 36 58;
+  --mb-surface-rgb: 23 51 79;
+  --mb-card-rgb: 31 67 102;
+  --mb-border-rgb: 98 156 202;
+  --mb-gold-rgb: 196 226 248;
+  --mb-gold-bright-rgb: 236 246 254;
+  --mb-emerald-rgb: 126 186 226;
+  --mb-neon-rgb: 147 197 232;
+  --mb-glow-1: rgba(147, 197, 232, 0.20);
+  --mb-glow-2: rgba(56, 114, 166, 0.18);
+  --mb-glow-3: rgba(216, 235, 247, 0.12);
+  --mb-gold-grad: linear-gradient(135deg, #ecf6fe 0%, #a8d4f2 52%, #4a89be 100%);
+}
+
+[data-site-theme="monochrome_bw"] {
+  --mb-void-rgb: 9 9 11;
+  --mb-darkest-rgb: 15 15 18;
+  --mb-dark-rgb: 24 24 28;
+  --mb-surface-rgb: 34 34 40;
+  --mb-card-rgb: 48 48 56;
+  --mb-border-rgb: 107 107 115;
+  --mb-gold-rgb: 244 244 248;
+  --mb-gold-bright-rgb: 255 255 255;
+  --mb-emerald-rgb: 217 217 222;
+  --mb-neon-rgb: 168 168 176;
+  --mb-glow-1: rgba(255, 255, 255, 0.11);
+  --mb-glow-2: rgba(217, 217, 217, 0.08);
+  --mb-glow-3: rgba(107, 107, 107, 0.09);
+  --mb-gold-grad: linear-gradient(135deg, #ffffff 0%, #d9d9d9 55%, #8a8a92 100%);
+}
+
+[data-site-theme="deep_teal_vault"] {
+  --mb-void-rgb: 5 31 32;
+  --mb-darkest-rgb: 11 43 38;
+  --mb-dark-rgb: 18 52 46;
+  --mb-surface-rgb: 22 56 50;
+  --mb-card-rgb: 35 83 71;
+  --mb-border-rgb: 110 156 132;
+  --mb-gold-rgb: 142 182 155;
+  --mb-gold-bright-rgb: 218 241 222;
+  --mb-emerald-rgb: 142 182 155;
+  --mb-neon-rgb: 174 214 186;
+  --mb-glow-1: rgba(142, 182, 155, 0.18);
+  --mb-glow-2: rgba(35, 83, 71, 0.28);
+  --mb-glow-3: rgba(218, 241, 222, 0.10);
+  --mb-gold-grad: linear-gradient(135deg, #daf1de 0%, #8eb69b 55%, #3d7a67 100%);
+}
+
+[data-site-theme="claret_imperial"] {
+  --mb-void-rgb: 12 10 42;
+  --mb-darkest-rgb: 18 14 58;
+  --mb-dark-rgb: 32 16 62;
+  --mb-surface-rgb: 52 18 64;
+  --mb-card-rgb: 92 16 48;
+  --mb-border-rgb: 188 51 69;
+  --mb-gold-rgb: 254 225 125;
+  --mb-gold-bright-rgb: 255 242 192;
+  --mb-emerald-rgb: 228 96 122;
+  --mb-neon-rgb: 188 51 69;
+  --mb-glow-1: rgba(153, 0, 51, 0.26);
+  --mb-glow-2: rgba(254, 225, 125, 0.15);
+  --mb-glow-3: rgba(12, 10, 62, 0.30);
+  --mb-gold-grad: linear-gradient(135deg, #fff2c0 0%, #fee17d 50%, #bc3345 100%);
+}
+
+[data-site-theme="attica_obsidian"] {
+  --mb-void-rgb: 16 15 20;
+  --mb-darkest-rgb: 22 20 28;
+  --mb-dark-rgb: 32 30 35;
+  --mb-surface-rgb: 42 41 46;
+  --mb-card-rgb: 56 58 60;
+  --mb-border-rgb: 128 154 136;
+  --mb-gold-rgb: 161 188 169;
+  --mb-gold-bright-rgb: 226 236 229;
+  --mb-emerald-rgb: 161 188 169;
+  --mb-neon-rgb: 196 218 202;
+  --mb-glow-1: rgba(161, 188, 169, 0.16);
+  --mb-glow-2: rgba(226, 236, 229, 0.08);
+  --mb-glow-3: rgba(32, 30, 31, 0.24);
+  --mb-gold-grad: linear-gradient(135deg, #e2ece5 0%, #a1bca9 58%, #5e7866 100%);
+}
+
+[data-site-theme="royal_amethyst"] {
+  --mb-void-rgb: 11 7 32;
+  --mb-darkest-rgb: 19 11 46;
+  --mb-dark-rgb: 37 19 64;
+  --mb-surface-rgb: 50 26 88;
+  --mb-card-rgb: 74 36 132;
+  --mb-border-rgb: 146 98 228;
+  --mb-gold-rgb: 209 184 255;
+  --mb-gold-bright-rgb: 242 239 255;
+  --mb-emerald-rgb: 174 132 248;
+  --mb-neon-rgb: 106 46 200;
+  --mb-glow-1: rgba(106, 46, 200, 0.26);
+  --mb-glow-2: rgba(209, 184, 255, 0.16);
+  --mb-glow-3: rgba(37, 19, 64, 0.28);
+  --mb-gold-grad: linear-gradient(135deg, #f2efff 0%, #d1b8ff 50%, #8a5cf6 100%);
+}
+
+[data-site-theme="amber_sovereign"] {
+  --mb-void-rgb: 20 8 4;
+  --mb-darkest-rgb: 32 12 6;
+  --mb-dark-rgb: 52 18 8;
+  --mb-surface-rgb: 76 24 10;
+  --mb-card-rgb: 102 32 12;
+  --mb-border-rgb: 228 130 0;
+  --mb-gold-rgb: 254 225 125;
+  --mb-gold-bright-rgb: 255 244 202;
+  --mb-emerald-rgb: 242 158 56;
+  --mb-neon-rgb: 228 130 0;
+  --mb-glow-1: rgba(228, 130, 0, 0.24);
+  --mb-glow-2: rgba(254, 225, 125, 0.14);
+  --mb-glow-3: rgba(102, 0, 0, 0.26);
+  --mb-gold-grad: linear-gradient(135deg, #fff4ca 0%, #fee17d 45%, #e48200 100%);
+}
+
+[data-site-theme="nordic_lagoon"] {
+  --mb-void-rgb: 4 24 36;
+  --mb-darkest-rgb: 4 32 46;
+  --mb-dark-rgb: 4 54 85;
+  --mb-surface-rgb: 8 74 108;
+  --mb-card-rgb: 14 98 130;
+  --mb-border-rgb: 46 156 178;
+  --mb-gold-rgb: 142 224 242;
+  --mb-gold-bright-rgb: 227 242 250;
+  --mb-emerald-rgb: 56 196 192;
+  --mb-neon-rgb: 23 134 132;
+  --mb-glow-1: rgba(23, 134, 132, 0.24);
+  --mb-glow-2: rgba(142, 224, 242, 0.16);
+  --mb-glow-3: rgba(2, 94, 131, 0.24);
+  --mb-gold-grad: linear-gradient(135deg, #e3f2fa 0%, #8ee0f2 52%, #178684 100%);
+}
+
+[data-site-theme="cyber_mirage"] {
+  --mb-void-rgb: 14 14 16;
+  --mb-darkest-rgb: 22 22 26;
+  --mb-dark-rgb: 31 28 42;
+  --mb-surface-rgb: 42 36 58;
+  --mb-card-rgb: 56 44 82;
+  --mb-border-rgb: 138 43 226;
+  --mb-gold-rgb: 244 246 252;
+  --mb-gold-bright-rgb: 255 255 255;
+  --mb-emerald-rgb: 178 122 255;
+  --mb-neon-rgb: 138 43 226;
+  --mb-glow-1: rgba(138, 43, 226, 0.24);
+  --mb-glow-2: rgba(244, 246, 252, 0.10);
+  --mb-glow-3: rgba(106, 46, 200, 0.20);
+  --mb-gold-grad: linear-gradient(135deg, #ffffff 0%, #e4d8ff 50%, #8a2be2 100%);
+}
+
+/* Dynamic Palette Integration: Logo, QR & Scanner */
+#mobileHeaderBrandTitle,
+.gold-gradient-text {
+  background: var(--mb-gold-grad, linear-gradient(135deg, rgb(var(--mb-gold-bright-rgb)) 0%, rgb(var(--mb-gold-rgb)) 100%)) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  -webkit-text-fill-color: transparent !important;
+}
+#qrScannedResultBox {
+  background: linear-gradient(145deg, rgb(var(--mb-surface-rgb) / 0.96), rgb(var(--mb-darkest-rgb) / 0.98)) !important;
+  border-color: rgb(var(--mb-gold-rgb) / 0.72) !important;
+}
+#qrInvoiceSummaryBadge {
+  background: rgb(var(--mb-darkest-rgb) / 0.92) !important;
+  border-color: rgb(var(--mb-gold-rgb) / 0.45) !important;
+  color: rgb(var(--mb-gold-bright-rgb)) !important;
+}
+#qrCodeRenderBox {
+  border-radius: 16px;
+  box-shadow: 0 0 0 2px rgb(var(--mb-gold-rgb) / 0.35), 0 12px 28px rgba(0, 0, 0, 0.35);
+}
+#qrScannerOverlay .border-emerald-400,
+#qrScannerOverlay .border-emerald-500 {
+  border-color: rgb(var(--mb-gold-rgb)) !important;
+}
+#qrScannerOverlay .bg-emerald-400,
+#qrScannerOverlay .bg-emerald-500 {
+  background-color: rgb(var(--mb-gold-rgb)) !important;
+  box-shadow: 0 0 14px rgb(var(--mb-gold-rgb) / 0.85) !important;
+}
+
+/* Monochrome B/W Zero-Color-Bleed Polish */
+[data-site-theme="monochrome_bw"] .text-emerald-300,
+[data-site-theme="monochrome_bw"] .text-emerald-400,
+[data-site-theme="monochrome_bw"] .text-emerald-200 {
+  color: #d9d9de !important;
+}
+[data-site-theme="monochrome_bw"] .bg-bank-gold,
+[data-site-theme="monochrome_bw"] .rm-cta-primary {
+  background: #f4f4f8 !important;
+  color: #0b0b0d !important;
+}
+[data-site-theme="monochrome_bw"] .rm-cat-circle,
+[data-site-theme="monochrome_bw"] .rm-ticker-circle,
+[data-site-theme="monochrome_bw"] .rm-upgrade-icon-box,
+[data-site-theme="monochrome_bw"] .rm-honor-emblem {
+  background: rgba(255, 255, 255, 0.12) !important;
+  color: #ffffff !important;
+  border-color: rgba(255, 255, 255, 0.24) !important;
+}
+[data-site-theme="monochrome_bw"] .rm-kpi-bar {
+  background: #ffffff !important;
+}
+
+/* --------------------------------------------------------------------------
+   3. COLLAPSIBLE SETTINGS ACCORDIONS (Palette & Font Panels with Arrow)
+   -------------------------------------------------------------------------- */
+.mb-settings-accordion {
+  border-radius: 18px;
+  background: rgb(var(--mb-darkest-rgb) / 0.92);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.34);
+  overflow: hidden;
+  transition: border-color 0.16s ease;
+}
+.mb-settings-accordion[open] {
+  border-color: rgb(var(--mb-gold-rgb) / 0.48);
+}
+.mb-settings-accordion > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 13px 16px;
+  user-select: none;
+}
+.mb-settings-accordion > summary::-webkit-details-marker {
+  display: none;
+}
+.mb-acc-chevron {
+  width: 28px;
+  height: 28px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--mb-surface-rgb) / 0.72);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.34);
+  color: rgb(var(--mb-gold-rgb));
+  font-size: 11px;
+  flex-shrink: 0;
+  transition: transform 0.2s ease, background-color 0.16s ease;
+}
+.mb-settings-accordion[open] .mb-acc-chevron {
+  transform: rotate(180deg);
+  background: rgb(var(--mb-gold-rgb) / 0.18);
+}
+.mb-settings-accordion-body {
+  padding: 0 14px 14px 14px;
+  border-top: 1px solid rgb(var(--mb-border-rgb) / 0.20);
+  padding-top: 12px;
+}
+
+/* --------------------------------------------------------------------------
+   4. UNIFIED COMPACT COMPONENTS & RAISED BUSINESS INSPECTOR MODAL
+   -------------------------------------------------------------------------- */
+.rm-quick-action-strip {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+}
+.rm-quick-action-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 10px 6px;
+  border-radius: 16px;
+  background: rgb(var(--mb-surface-rgb) / 0.84);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.36);
+  color: rgb(var(--mb-gold-bright-rgb));
+  font-size: 11px;
+  font-weight: 700;
+  transition: transform 0.14s ease, border-color 0.14s ease, background-color 0.14s ease;
+}
+.rm-quick-action-btn:hover {
+  transform: translateY(-1px);
+  border-color: rgb(var(--mb-gold-rgb) / 0.65);
+  background: rgb(var(--mb-card-rgb) / 0.92);
+}
+.rm-quick-action-btn i {
+  font-size: 15px;
+  color: rgb(var(--mb-gold-rgb));
+}
+
+.rm-cat-tile,
+.rm-biz-tile {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgb(var(--mb-surface-rgb) / 0.88);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.36);
+  text-align: left;
+  transition: transform 0.15s ease, border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.rm-cat-tile:hover,
+.rm-biz-tile:hover {
+  transform: translateY(-1.5px);
+  border-color: rgb(var(--mb-gold-rgb) / 0.6);
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.26);
+}
+.rm-cat-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--mb-gold-rgb) / 0.15);
+  border: 1px solid rgb(var(--mb-gold-rgb) / 0.34);
+  color: rgb(var(--mb-gold-bright-rgb));
+  font-size: 15px;
+  flex-shrink: 0;
+}
+
+.rm-vehicle-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgb(var(--mb-surface-rgb) / 0.92);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.38);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.24);
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 300px 340px;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.rm-vehicle-card:hover {
+  transform: translateY(-2px);
+  border-color: rgb(var(--mb-gold-rgb) / 0.58);
+}
+.rm-vehicle-scrim {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(0,0,0,0.08) 0%, rgba(0,0,0,0.18) 52%, rgba(0,0,0,0.82) 100%);
+  pointer-events: none;
+}
+.rm-vehicle-tier-pill {
+  padding: 3px 9px;
+  border-radius: 999px;
+  font-size: 10px;
+  font-weight: 700;
+  background: rgba(8, 10, 14, 0.72);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #f8fafc;
+}
+
+.rm-property-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  overflow: hidden;
+  background: rgb(var(--mb-surface-rgb) / 0.92);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.38);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.22);
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 310px 410px;
+  transition: transform 0.16s ease, border-color 0.16s ease;
+}
+.rm-property-card:hover {
+  transform: translateY(-2px);
+  border-color: rgb(var(--mb-gold-rgb) / 0.55);
+}
+.rm-property-upgrade-row {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 11px;
+  border-radius: 14px;
+  background: rgb(var(--mb-darkest-rgb) / 0.85);
+  border: 1px solid rgb(var(--mb-gold-rgb) / 0.38);
+  text-align: left;
+  transition: background-color 0.14s ease, border-color 0.14s ease;
+}
+.rm-property-upgrade-row:hover {
+  background: rgb(var(--mb-card-rgb) / 0.9);
+  border-color: rgb(var(--mb-gold-rgb) / 0.75);
+}
+.rm-upgrade-icon-box {
+  width: 32px;
+  height: 32px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--mb-gold-rgb) / 0.16);
+  border: 1px solid rgb(var(--mb-gold-rgb) / 0.38);
+  color: rgb(var(--mb-gold-bright-rgb));
+  flex-shrink: 0;
+}
+
+.rm-biz-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 14px;
+  border-radius: 18px;
+  background: rgb(var(--mb-surface-rgb) / 0.92);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.38);
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 300px 210px;
+  transition: border-color 0.15s ease, transform 0.15s ease;
+}
+.rm-biz-card:hover {
+  border-color: rgb(var(--mb-gold-rgb) / 0.58);
+}
+
+/* Compact Exchange Ticker Row (7-8 companies clearly visible) */
+#marketAssetsList {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.rm-ticker-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 8px 11px;
+  border-radius: 14px;
+  background: rgb(var(--mb-surface-rgb) / 0.84);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.30);
+  cursor: pointer;
+  contain: layout style paint;
+  transition: border-color 0.13s ease, background-color 0.13s ease;
+}
+.rm-ticker-row:hover {
+  border-color: rgb(var(--mb-gold-rgb) / 0.5);
+  background: rgb(var(--mb-card-rgb) / 0.86);
+}
+.rm-ticker-row.is-selected {
+  border-color: rgb(var(--mb-gold-rgb) / 0.85);
+  background: linear-gradient(135deg, rgb(var(--mb-card-rgb) / 0.95), rgb(var(--mb-surface-rgb) / 0.92));
+  box-shadow: 0 0 0 1px rgb(var(--mb-gold-rgb) / 0.35);
+}
+.rm-ticker-circle {
+  width: 34px;
+  height: 34px;
+  border-radius: 11px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--mb-gold-rgb) / 0.14);
+  border: 1px solid rgb(var(--mb-gold-rgb) / 0.32);
+  color: rgb(var(--mb-gold-bright-rgb));
+  font-size: 13px;
+  flex-shrink: 0;
+}
+
+.rm-art-card {
+  display: flex;
+  flex-direction: column;
+  border-radius: 18px;
+  overflow: hidden;
+  background: rgb(var(--mb-surface-rgb) / 0.92);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.38);
+  contain: layout style paint;
+  content-visibility: auto;
+  contain-intrinsic-size: 260px 320px;
+}
+
+.rm-kpi-pill {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: 14px;
+  background: rgb(var(--mb-darkest-rgb) / 0.85);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.30);
+}
+.rm-kpi-bar {
+  width: 3.5px;
+  align-self: stretch;
+  border-radius: 999px;
+  background: rgb(var(--mb-gold-rgb));
+  flex-shrink: 0;
+}
+
+.rm-honor-pill {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px 14px;
+  border-radius: 18px;
+  background: rgb(var(--mb-surface-rgb) / 0.88);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.34);
+}
+.rm-honor-emblem {
+  width: 44px;
+  height: 44px;
+  border-radius: 14px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: rgb(var(--mb-gold-rgb) / 0.15);
+  border: 1px solid rgb(var(--mb-gold-rgb) / 0.35);
+  flex-shrink: 0;
+}
+
+/* Raised Business Inspector Modal (opens high & visible without needing to scroll down) */
+#businessInspectorModal {
+  background: rgba(2, 6, 4, 0.56) !important;
+  align-items: center !important;
+  justify-content: center !important;
+  padding: 12px !important;
+}
+#businessInspectorDrawer {
+  width: 100% !important;
+  max-width: 520px !important;
+  max-height: 92vh !important;
+  border-radius: 24px !important;
+  border: 1.5px solid rgb(var(--mb-gold-rgb) / 0.55) !important;
+  margin: auto !important;
+}
+@media (min-width: 640px) {
+  #businessInspectorModal {
+    align-items: stretch !important;
+    justify-content: flex-end !important;
+    padding: 12px !important;
+  }
+  #businessInspectorDrawer {
+    height: calc(100vh - 24px) !important;
+    max-height: calc(100vh - 24px) !important;
+    border-radius: 24px !important;
+    margin: 0 !important;
+  }
+}
+
+/* Custom Card Background / Gradient Protection */
+#citizenMainCard:not([class*="from-"]):not([style*="background-image"]) {
+  background: linear-gradient(145deg, rgb(var(--mb-card-rgb) / 0.96) 0%, rgb(var(--mb-darkest-rgb) / 0.98) 100%);
+  border: 1px solid rgb(var(--mb-gold-rgb) / 0.42);
+}
+
+/* --------------------------------------------------------------------------
+   5. CONSISTENT LIQUID GLASS & GLASS ACROSS ALL PANELS + FAST-SCROLL ENGINE
+   -------------------------------------------------------------------------- */
+html[data-ui-bg="glow"] body,
+html[data-ui-bg="orbs"] body {
+  background-attachment: scroll !important;
+  background-image: none !important;
+  position: relative;
+}
+html[data-ui-bg="glow"] body::before,
+html[data-ui-bg="orbs"] body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  transform: translateZ(0);
+}
+html[data-ui-bg="glow"] body::before {
+  background:
+    radial-gradient(ellipse 85% 55% at 15% -5%, rgb(var(--mb-emerald-rgb) / 0.22) 0%, transparent 62%),
+    radial-gradient(ellipse 75% 55% at 88% 18%, rgb(var(--mb-gold-rgb) / 0.16) 0%, transparent 60%),
+    radial-gradient(ellipse 80% 60% at 50% 105%, rgb(var(--mb-surface-rgb) / 0.42) 0%, transparent 68%),
+    linear-gradient(165deg, rgb(var(--mb-darkest-rgb)) 0%, rgb(var(--mb-void-rgb)) 52%, rgb(var(--mb-dark-rgb) / 0.85) 100%);
+}
+html[data-ui-bg="orbs"] body::before {
+  background:
+    radial-gradient(circle at 12% 14%, rgb(var(--mb-emerald-rgb) / 0.28) 0%, transparent 46%),
+    radial-gradient(circle at 86% 24%, rgb(var(--mb-gold-rgb) / 0.22) 0%, transparent 48%),
+    radial-gradient(circle at 24% 82%, rgb(var(--mb-neon-rgb) / 0.20) 0%, transparent 50%),
+    radial-gradient(circle at 82% 88%, rgb(var(--mb-surface-rgb) / 0.50) 0%, transparent 54%),
+    linear-gradient(155deg, rgb(var(--mb-darkest-rgb)) 0%, rgb(var(--mb-void-rgb)) 48%, rgb(var(--mb-dark-rgb)) 100%);
+}
+
+/* ALL panels in GLASS mode get cohesive frosted translucent depth */
+html[data-ui-surface="glass"] .guilloche-panel,
+html[data-ui-surface="glass"] .guilloche-gold:not(#citizenMainCard),
+html[data-ui-surface="glass"] .rm-property-card,
+html[data-ui-surface="glass"] .rm-vehicle-card,
+html[data-ui-surface="glass"] .rm-biz-card,
+html[data-ui-surface="glass"] .rm-art-card,
+html[data-ui-surface="glass"] .rm-cat-tile,
+html[data-ui-surface="glass"] .rm-biz-tile,
+html[data-ui-surface="glass"] .rm-ticker-row,
+html[data-ui-surface="glass"] .rm-quick-action-btn,
+html[data-ui-surface="glass"] .rm-honor-pill,
+html[data-ui-surface="glass"] .mb-settings-accordion,
+html[data-ui-surface="glass"] #businessInspectorDrawer {
+  background: linear-gradient(155deg, rgb(var(--mb-surface-rgb) / calc(var(--ui-card-opacity, 0.50) * 0.84)), rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.50) * 0.94))) !important;
+  border: 1px solid rgba(255, 255, 255, 0.18) !important;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 8px 22px rgba(0, 0, 0, 0.24) !important;
+}
+
+/* ALL panels in LIQUID GLASS mode get unmistakable liquid specular sheen, rim glow & depth! */
+html[data-ui-surface="liquid"] .guilloche-panel,
+html[data-ui-surface="liquid"] .guilloche-gold:not(#citizenMainCard),
+html[data-ui-surface="liquid"] .rm-property-card,
+html[data-ui-surface="liquid"] .rm-vehicle-card,
+html[data-ui-surface="liquid"] .rm-biz-card,
+html[data-ui-surface="liquid"] .rm-art-card,
+html[data-ui-surface="liquid"] .rm-cat-tile,
+html[data-ui-surface="liquid"] .rm-biz-tile,
+html[data-ui-surface="liquid"] .rm-ticker-row,
+html[data-ui-surface="liquid"] .rm-quick-action-btn,
+html[data-ui-surface="liquid"] .rm-honor-pill,
+html[data-ui-surface="liquid"] .mb-settings-accordion,
+html[data-ui-surface="liquid"] #businessInspectorDrawer {
+  background:
+    radial-gradient(120% 80% at 14% 0%, rgba(255, 255, 255, 0.20) 0%, rgba(255, 255, 255, 0.04) 42%, transparent 72%),
+    linear-gradient(160deg, rgb(var(--mb-card-rgb) / calc(var(--ui-card-opacity, 0.52) * 0.82)) 0%, rgb(var(--mb-darkest-rgb) / calc(var(--ui-card-opacity, 0.52) * 0.92)) 100%) !important;
+  border: 1px solid rgba(255, 255, 255, 0.26) !important;
+  box-shadow:
+    inset 0 1.5px 1.5px rgba(255, 255, 255, 0.44),
+    inset 0 -1.5px 2px rgb(var(--mb-gold-rgb) / 0.24),
+    0 10px 26px rgba(0, 0, 0, 0.32) !important;
+}
+
+/* Deferred Viewport-Only backdrop-filter (offscreen cards stay zero-cost but still look 100% liquid/glass!) */
+html[data-ui-surface="glass"] .guilloche-panel:not(.mb-glass-live),
+html[data-ui-surface="glass"] .guilloche-gold:not(#citizenMainCard):not(.mb-glass-live),
+html[data-ui-surface="liquid"] .guilloche-panel:not(.mb-glass-live),
+html[data-ui-surface="liquid"] .guilloche-gold:not(#citizenMainCard):not(.mb-glass-live) {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+html[data-ui-surface="glass"] .mb-glass-live {
+  backdrop-filter: blur(min(var(--ui-card-blur-eff, 12px), 12px)) saturate(1.24) !important;
+  -webkit-backdrop-filter: blur(min(var(--ui-card-blur-eff, 12px), 12px)) saturate(1.24) !important;
+}
+html[data-ui-surface="liquid"] .mb-glass-live {
+  backdrop-filter: blur(min(var(--ui-card-blur-eff, 12px), 12px)) saturate(1.32) !important;
+  -webkit-backdrop-filter: blur(min(var(--ui-card-blur-eff, 12px), 12px)) saturate(1.32) !important;
+}
+
+/* Matte & Void surfaces on all unified cards */
+html[data-ui-surface="matte"] .rm-property-card,
+html[data-ui-surface="matte"] .rm-vehicle-card,
+html[data-ui-surface="matte"] .rm-biz-card,
+html[data-ui-surface="matte"] .rm-art-card,
+html[data-ui-surface="matte"] .rm-cat-tile,
+html[data-ui-surface="matte"] .rm-biz-tile,
+html[data-ui-surface="matte"] .rm-ticker-row,
+html[data-ui-surface="matte"] .rm-quick-action-btn,
+html[data-ui-surface="matte"] .mb-settings-accordion {
+  background: rgb(var(--mb-darkest-rgb)) !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.30) !important;
+}
+
+html[data-ui-surface="void"] .rm-property-card,
+html[data-ui-surface="void"] .rm-vehicle-card,
+html[data-ui-surface="void"] .rm-biz-card,
+html[data-ui-surface="void"] .rm-art-card,
+html[data-ui-surface="void"] .rm-cat-tile,
+html[data-ui-surface="void"] .rm-biz-tile,
+html[data-ui-surface="void"] .rm-ticker-row,
+html[data-ui-surface="void"] .rm-quick-action-btn,
+html[data-ui-surface="void"] .mb-settings-accordion {
+  background: #050507 !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  border: 1px solid rgba(255, 255, 255, 0.14) !important;
+}
+
+/* Fast-Scroll GPU Protection: temporarily pause backdrop-filter & transitions during rapid scroll flicks!
+   (Liquid translucent sheen stays visible so there is zero harsh flicker, while FPS stays smooth!) */
+html[data-ui-scrolling="1"] .mb-glass-live,
+html[data-ui-scrolling="1"] .guilloche-panel,
+html[data-ui-scrolling="1"] .guilloche-gold {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+html[data-ui-scrolling="1"] .rm-property-card,
+html[data-ui-scrolling="1"] .rm-vehicle-card,
+html[data-ui-scrolling="1"] .rm-biz-card,
+html[data-ui-scrolling="1"] .rm-art-card,
+html[data-ui-scrolling="1"] .rm-cat-tile,
+html[data-ui-scrolling="1"] .rm-ticker-row {
+  transition: none !important;
+}
+
+/* Adaptive Performance Tiers */
+html[data-ui-perf-tier="balanced"] .mb-glass-live {
+  backdrop-filter: blur(7px) saturate(1.16) !important;
+  -webkit-backdrop-filter: blur(7px) saturate(1.16) !important;
+}
+html[data-ui-perf-tier="minimal"] .guilloche-panel,
+html[data-ui-perf-tier="minimal"] .guilloche-gold,
+html[data-ui-perf-tier="minimal"] .mb-glass-live,
+html[data-ui-perf-tier="minimal"] header,
+html[data-ui-perf-tier="minimal"] .mb-mobile-dock,
+html[data-ui-perf-tier="minimal"] .mb-drawer-panel {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.30) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (max-width: 639px) {
+  .rm-quick-action-strip { gap: 6px; }
+  .rm-quick-action-btn { padding: 9px 4px; font-size: 11px; }
+  .rm-ticker-row { padding: 8px 10px; gap: 8px; }
+  .rm-ticker-circle { width: 32px; height: 32px; font-size: 12px; }
+}
+
+/* --------------------------------------------------------------------------
+   6. v10.2.1 POLISH: GARAGE STAGE/SPECS, FEATURED ACCORDIONS & FULL-WIDTH EARN
+   -------------------------------------------------------------------------- */
+.rm-vehicle-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  background: #080a0c;
+  flex-shrink: 0;
+}
+.rm-vehicle-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.rm-vehicle-body {
+  padding: 13px 14px 14px;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  gap: 8px;
+}
+.rm-spec-chips {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.rm-spec-chip {
+  padding: 7px 10px;
+  border-radius: 12px;
+  background: rgb(var(--mb-darkest-rgb) / 0.85);
+  border: 1px solid rgb(var(--mb-border-rgb) / 0.34);
+}
+
+/* Prominent Featured Settings Accordions (Palette & Font — instantly noticeable!) */
+.mb-settings-accordion-featured {
+  background: linear-gradient(135deg, rgb(var(--mb-gold-rgb) / 0.16) 0%, rgb(var(--mb-surface-rgb) / 0.92) 55%, rgb(var(--mb-darkest-rgb) / 0.96) 100%) !important;
+  border: 1.5px solid rgb(var(--mb-gold-rgb) / 0.65) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28), inset 0 1px 0 rgb(var(--mb-gold-bright-rgb) / 0.25) !important;
+}
+.mb-settings-accordion-featured > summary {
+  padding: 15px 16px;
+}
+.mb-acc-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 11px;
+  border-radius: 999px;
+  background: rgb(var(--mb-gold-rgb) / 0.20);
+  border: 1px solid rgb(var(--mb-gold-rgb) / 0.55);
+  color: rgb(var(--mb-gold-bright-rgb));
+  font-size: 11px;
+  font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.mb-settings-accordion[open] .mb-acc-pill i {
+  transform: rotate(180deg);
+}
+.mb-acc-pill i {
+  transition: transform 0.2s ease;
+}
+
+/* Full-width Earn (Доход) view */
+#view-earn {
+  width: 100% !important;
+  max-width: 100% !important;
+}

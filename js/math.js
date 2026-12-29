@@ -1779,6 +1779,8 @@ export const DEFAULT_DEVICE_PREFS = {
     navStyle: 'icons',        // icons | standard | compact
     accentTheme: 'emerald',
     uiPreset: 'deep_matte',
+    uiTheme: 'original',      // original | richman
+    uiFont: 'imperial',       // imperial | sovereign_serif | modern_fintech | nordic_clean | cyber_bauhaus | classic_system
     uiSurface: 'matte',       // glass | liquid | matte | void
     headerPlacement: 'top',   // top | edge
     uiPerfLite: false,
@@ -1801,6 +1803,8 @@ export const DEFAULT_DEVICE_PREFS = {
     headerPlacement: 'top',   // top | edge
     uiPerfLite: false,
     accentTheme: 'emerald',
+    uiTheme: 'original',
+    uiFont: 'imperial',
     uiPreset: 'deep_matte',
     uiSurface: 'matte',
     uiCardOpacity: 0.96,
@@ -1856,6 +1860,8 @@ function normalizeUiStyleBucket(b) {
   const rawSurface = src.uiSurface === 'soft' ? 'liquid' : src.uiSurface;
   const rawPreset = src.uiPreset === 'airy_minimal' ? 'liquid_bubble' : src.uiPreset;
   return {
+    uiTheme: ['original', 'richman'].includes(src.uiTheme) ? src.uiTheme : 'original',
+    uiFont: ['imperial', 'sovereign_serif', 'modern_fintech', 'nordic_clean', 'cyber_bauhaus', 'classic_system'].includes(src.uiFont) ? src.uiFont : 'imperial',
     uiPreset: ['liquid_bubble', 'emerald_glass', 'deep_matte', 'oled_void', 'custom'].includes(rawPreset) ? rawPreset : 'deep_matte',
     uiSurface: ['glass', 'liquid', 'matte', 'void'].includes(rawSurface) ? rawSurface : 'matte',
     uiCardOpacity: Number.isFinite(rawOpacity) ? Math.min(1, Math.max(0.35, Math.round(rawOpacity * 100) / 100)) : 0.96,

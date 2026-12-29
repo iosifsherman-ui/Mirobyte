@@ -958,9 +958,9 @@ export function renderHonorsCatalogModal() {
     const rewardText = h.rewardLabel || `+${rewardPts} престижа`;
     const pct = Math.max(0, Math.min(100, Math.round(Number(h.percent || 0))));
     return `
-      <article class="mb-ach-card ${rm.badgeCls || ''} ${h.unlocked ? 'is-unlocked' : 'is-locked'}">
+      <article class="mb-ach-card rm-honor-pill flex-col items-stretch ${rm.badgeCls || ''} ${h.unlocked ? 'is-unlocked' : 'is-locked'}">
         <div class="mb-ach-head">
-          <div class="mb-ach-icon" aria-hidden="true">
+          <div class="mb-ach-icon rm-honor-emblem" aria-hidden="true">
             <i class="fa-solid ${escapeHtml(h.icon || 'fa-trophy')}"></i>
           </div>
           <div class="mb-ach-title-wrap">

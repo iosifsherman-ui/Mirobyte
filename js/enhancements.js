@@ -53,6 +53,7 @@ import {
   applyActiveDeviceTheme,
   renderDualDeviceThemeSelectors
 } from './themes.js';
+import { refreshSurfacePerfEngine } from './surface-perf.js';
 import { renderProfileHeadersShop, renderSettingsProfileHeadersBlock } from './profile-headers-catalog.js';
 
 let Core = null;
@@ -2052,6 +2053,71 @@ function renderSettingsDeviceTab(dp) {
       </div>
     </div>
 
+    <!-- 2. ЦВЕТОВАЯ ПАЛИТРА: 3 БАЗОВЫХ ЦВЕТА СРАЗУ НА ВИДУ + РАСКРЫТИЕ ВСЕХ 28 -->
+    ${(() => {
+      const activeMeta = getSiteThemeMeta(activeThemeKey);
+      const sw = activeMeta?.swatches || ['#05110c', '#0d281e', '#e6c875', '#10b981'];
+      const baseStarterKeys = ['imperial_emerald', 'attica_obsidian', 'deep_teal_vault'];
+      const starterKeys = baseStarterKeys.includes(activeThemeKey)
+        ? baseStarterKeys
+        : [activeThemeKey, 'imperial_emerald', 'attica_obsidian'];
+      const starterCardsHtml = starterKeys.map(tKey => {
+        const m = getSiteThemeMeta(tKey);
+        if (!m) return '';
+        const mSw = m.swatches || ['#05110c', '#0d281e', '#e6c875', '#10b981'];
+        const isAct = tKey === activeThemeKey;
+        return `
+          <button type="button" onclick="selectSiteThemeForDevice('${bucketKey}', '${tKey}')"
+            class="tap-btn p-2.5 rounded-2xl text-left transition-all border ${isAct ? 'ring-2 ring-bank-gold border-bank-gold/80 shadow-lg' : 'border-white/15 hover:border-bank-gold/50'}"
+            style="background: linear-gradient(145deg, ${mSw[1]} 0%, ${mSw[0]} 100%);">
+            <div class="flex items-center justify-between gap-1.5 mb-2">
+              <div class="flex items-center gap-1">
+                <span class="w-4 h-4 rounded-full border border-white/25 shadow-sm" style="background:${mSw[2]};"></span>
+                <span class="w-3.5 h-3.5 rounded-full border border-white/20 shadow-sm" style="background:${mSw[3]};"></span>
+              </div>
+              ${isAct ? '<span class="text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-bank-gold text-black">✓</span>' : ''}
+            </div>
+            <div class="text-xs font-royal font-extrabold text-white truncate">${escapeHtml(m.name || tKey)}</div>
+            <div class="text-[10px] text-white/70 truncate mt-0.5">${isAct ? 'Активна сейчас' : 'Нажмите, чтобы выбрать'}</div>
+          </button>
+        `;
+      }).join('');
+      return `
+      <div class="p-4 rounded-2xl bg-bank-darkest border border-bank-gold/30 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <div class="text-sm sm:text-base font-royal font-extrabold text-white">🎨 Цветовая гамма (${isMob ? 'Телефон' : 'ПК'})</div>
+            <div class="text-[11px] text-emerald-300/80">3 быстрых палитры сразу под рукой — ниже открываются все 28</div>
+          </div>
+          <span class="text-[10px] font-mono font-bold px-2 py-1 rounded-full bg-bank-gold/15 border border-bank-gold/40 text-bank-gold whitespace-nowrap">28 тем</span>
+        </div>
+        <div class="grid grid-cols-3 gap-2 sm:gap-2.5">
+          ${starterCardsHtml}
+        </div>
+        <details class="mb-settings-accordion mb-settings-accordion-featured">
+          <summary>
+            <div class="flex items-center gap-3 min-w-0">
+              <div class="flex items-center gap-1 px-2.5 py-2 rounded-xl bg-black/45 border border-white/15 flex-shrink-0">
+                <span class="w-3.5 h-3.5 rounded-full shadow-sm" style="background:${sw[2]};"></span>
+                <span class="w-3 h-3 rounded-full shadow-sm" style="background:${sw[3]};"></span>
+                <span class="w-2.5 h-2.5 rounded-full border border-white/20" style="background:${sw[1]};"></span>
+              </div>
+              <div class="min-w-0">
+                <div class="text-sm sm:text-base font-royal font-extrabold text-white truncate">Все цветовые палитры (28)</div>
+                <div class="text-xs text-bank-gold font-semibold truncate mt-0.5">Выбрана: ${escapeHtml(activeMeta?.name || activeThemeKey)}</div>
+              </div>
+            </div>
+            <span class="mb-acc-pill" aria-hidden="true">Открыть все <i class="fa-solid fa-chevron-down text-[10px]"></i></span>
+          </summary>
+          <div class="mb-settings-accordion-body space-y-2.5">
+            <p class="text-[10px] text-emerald-300/75">Независима от физики поверхности и шрифта. Динамически окрашивает логотип, QR, сканер, графики и карточки.</p>
+            <div id="${isMob ? 'siteThemeSelectorMobileRoot' : 'siteThemeSelectorDesktopRoot'}"></div>
+          </div>
+        </details>
+      </div>
+      `;
+    })()}
+
     <!-- 2. МАТЕРИАЛ, ПРОЗРАЧНОСТЬ, РАЗМЫТИЕ И ФОН -->
     <div class="p-4 rounded-2xl bg-bank-darkest space-y-4">
       <div class="text-xs font-royal font-bold text-bank-gold">🪟 Физика поверхностей и атмосфера фона</div>
@@ -2113,7 +2179,7 @@ function renderSettingsDeviceTab(dp) {
         <label class="flex items-center justify-between gap-3 p-2.5 rounded-xl bg-white/5 cursor-pointer">
           <div>
             <div class="text-xs font-bold text-white">⚡ Оптимизация (Lite)</div>
-            <div class="text-[10px] text-emerald-300/75">Отключает тяжёлое размытие для плавных 60 FPS.</div>
+            <div class="text-[10px] text-emerald-300/75">Отключает размытие полностью. В обычном режиме работает адаптивный движок видимых карточек.</div>
           </div>
           <input type="checkbox" ${cur.uiPerfLite ? 'checked' : ''} onchange="saveDevicePrefSetting('${bucketKey}', 'uiPerfLite', this.checked)" class="mb-switch">
         </label>
@@ -2139,6 +2205,52 @@ function renderSettingsDeviceTab(dp) {
         </div>
       </div>
     </div>
+
+    <!-- 5. ШРИФТ (РАСКРЫВАЮЩАЯСЯ ПАНЕЛЬ — 6 КИРИЛЛИЧЕСКИХ СОЧЕТАНИЙ) -->
+    ${(() => {
+      const fontList = [
+        { id: 'imperial', name: 'Имперский Стандарт', pair: 'Cinzel + Plus Jakarta Sans', sample: 'Капитал 12 450 ฿' },
+        { id: 'sovereign_serif', name: 'Суверенная Антиква', pair: 'Cormorant + Manrope', sample: 'Капитал 12 450 ฿' },
+        { id: 'modern_fintech', name: 'Современный Финтех', pair: 'Unbounded + Inter', sample: 'Капитал 12 450 ฿' },
+        { id: 'nordic_clean', name: 'Скандинавский Минимал', pair: 'Manrope + Inter', sample: 'Капитал 12 450 ฿' },
+        { id: 'cyber_bauhaus', name: 'Техно Баухаус', pair: 'Jura + Golos Text', sample: 'Капитал 12 450 ฿' },
+        { id: 'classic_system', name: 'Локальный Системный', pair: 'Системные (0 мс)', sample: 'Капитал 12 450 ฿' }
+      ];
+      const curFontId = cur.uiFont || 'imperial';
+      const activeFont = fontList.find(x => x.id === curFontId) || fontList[0];
+      return `
+      <details class="mb-settings-accordion mb-settings-accordion-featured">
+        <summary>
+          <div class="flex items-center gap-3 min-w-0">
+            <div class="w-10 h-10 rounded-xl bg-black/45 border border-white/15 flex items-center justify-center font-royal font-extrabold text-bank-gold text-base flex-shrink-0">Аа</div>
+            <div class="min-w-0">
+              <div class="text-sm sm:text-base font-royal font-extrabold text-white truncate">✒️ Шрифты (${isMob ? 'Телефон' : 'ПК'} • 6 пар)</div>
+              <div class="text-xs text-bank-gold font-semibold truncate mt-0.5">${activeFont.name} • ${activeFont.pair}</div>
+            </div>
+          </div>
+          <span class="mb-acc-pill" aria-hidden="true">Выбрать <i class="fa-solid fa-chevron-down text-[10px]"></i></span>
+        </summary>
+        <div class="mb-settings-accordion-body space-y-3">
+          <p class="text-xs text-emerald-200/80">Сдержанные имперские и современные пары с полной поддержкой кириллицы, ₽/฿ и табличных цифр.</p>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
+            ${fontList.map(f => {
+              const isAct = curFontId === f.id;
+              return `
+                <button type="button" onclick="saveDevicePrefSetting('${bucketKey}', 'uiFont', '${f.id}')" class="tap-btn p-3 rounded-2xl text-left transition-all ${isAct ? 'bg-emerald-500/20 ring-2 ring-bank-gold/75 text-white' : 'bg-white/5 hover:bg-white/10 text-emerald-100'}">
+                  <div class="flex items-center justify-between gap-1.5">
+                    <span class="text-xs sm:text-sm font-bold truncate">${f.name}</span>
+                    ${isAct ? '<span class="text-bank-gold text-xs font-black">✓</span>' : ''}
+                  </div>
+                  <div class="text-[11px] text-emerald-300/80 mt-1 truncate">${f.pair}</div>
+                  <div class="text-xs font-mono text-bank-gold mt-1.5">${f.sample}</div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      </details>
+      `;
+    })()}
 
     <!-- 3. ПАРАМЕТРЫ И НАВИГАЦИЯ ДЛЯ ВЫБРАННОГО УСТРОЙСТВА -->
     ${!isMob ? `
@@ -2283,14 +2395,6 @@ function renderSettingsDeviceTab(dp) {
       </div>
     </div>
 
-    <!-- 5. 12 ЦВЕТОВЫХ ТЕМ -->
-    <div class="p-4 rounded-2xl bg-bank-darkest space-y-2.5">
-      <div>
-        <div class="text-xs font-royal font-bold text-bank-gold">🎨 Цветовая палитра (${isMob ? 'Телефон' : 'Компьютер'} • 21 тема)</div>
-        <p class="text-[10px] text-emerald-300/75">Совместима со всеми настройками стекла, размытия и скругления.</p>
-      </div>
-      <div id="${isMob ? 'siteThemeSelectorMobileRoot' : 'siteThemeSelectorDesktopRoot'}"></div>
-    </div>
   `;
   renderDualDeviceThemeSelectors();
 }
@@ -2417,7 +2521,7 @@ export function applyActiveDevicePrefsToDOM() {
 
   const themeKey = applyActiveDeviceTheme(u);
 
-  const uiSig = `${active.uiSurface}|${active.uiCardOpacity}|${active.uiCardBlur}|${active.uiSheen}|${active.uiBg}|${active.uiRadius}|${active.uiDensity}|${active.headerPlacement}|${active.uiPerfLite}|${hw.petsBanner}|${hw.transferCompact}|${hw.miniAnalytics}|${hw.incomeMarket}`;
+  const uiSig = `${active.uiTheme || 'original'}|${active.uiFont || 'imperial'}|${active.uiSurface}|${active.uiCardOpacity}|${active.uiCardBlur}|${active.uiSheen}|${active.uiBg}|${active.uiRadius}|${active.uiDensity}|${active.headerPlacement}|${active.uiPerfLite}|${hw.petsBanner}|${hw.transferCompact}|${hw.miniAnalytics}|${hw.incomeMarket}`;
   const sig = mobile
     ? `m|${themeKey}|${active.uiScale}|${active.cardSize}|${active.blockDensity}|${active.navStyle}|${uiSig}`
     : `d|${themeKey}|${active.uiScale}|${active.containerWidth}|${active.cardDensity}|${active.navStyle || 'icons'}|${uiSig}`;
@@ -2430,6 +2534,8 @@ export function applyActiveDevicePrefsToDOM() {
 
   // V8.5.1 Design System tokens on <html> (zero-lag atomic swap)
   rootEl.classList.add('mb-theme-switching');
+  rootEl.dataset.uiTheme = active.uiTheme || 'original';
+  rootEl.dataset.uiFont = active.uiFont || 'imperial';
   rootEl.dataset.uiSurface = active.uiSurface || 'matte';
   rootEl.dataset.uiBg = active.uiBg || 'glow';
   rootEl.dataset.uiRadius = active.uiRadius || 'balanced';
@@ -2437,7 +2543,7 @@ export function applyActiveDevicePrefsToDOM() {
   rootEl.dataset.uiSheen = active.uiSheen === false ? 'off' : 'on';
   rootEl.dataset.uiHeader = active.headerPlacement === 'edge' ? 'edge' : 'top';
   rootEl.dataset.uiPerf = active.uiPerfLite ? 'lite' : 'full';
-  requestAnimationFrame(() => requestAnimationFrame(() => rootEl.classList.remove('mb-theme-switching')));
+  requestAnimationFrame(() => requestAnimationFrame(() => { rootEl.classList.remove('mb-theme-switching'); refreshSurfacePerfEngine(); }));
   if (typeof window !== 'undefined' && typeof window.syncEdgeHeaderPill === 'function') {
     window.syncEdgeHeaderPill(active.headerPlacement === 'edge');
   }

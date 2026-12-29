@@ -2388,7 +2388,7 @@ async function init() {
     const hTab = readPetsTabFromHash();
     if (hTab && hTab !== state.tab) switchTab(hTab, { skipHash: true });
   });
-  setInterval(() => { if (!state.serverMode) runLocalAutoFeedCycle({ silent: true }); if (state.tab === 'kennel') renderKennel(); renderHeaderStats(); }, 60000);
+  setInterval(() => { if (document.hidden) return; if (!state.serverMode) runLocalAutoFeedCycle({ silent: true }); if (state.tab === 'kennel') renderKennel(); renderHeaderStats(); }, 60000);
 }
 
 document.addEventListener('DOMContentLoaded', init);
@@ -2442,6 +2442,7 @@ window.__petsShelter = shelterPet;
 
 // Ежесекундный тикер для обратного отсчёта в Качалочке
 setInterval(() => {
+  if (document.hidden) return;
   if (settleCompletedTrainings()) {
     if (state.tab === 'kennel') renderKennel();
     renderHeaderStats();
@@ -2720,3 +2721,12 @@ window.__petsReturnToCard = returnPetToCard;
 window.__petsBuyAutoFeed = buyAutoFeed;
 window.__petsRunAutoFeed = runAutoFeedNow;
 window.__petsSetMarketType = setMarketTypeFilter;
+
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) {
+      if (settleCompletedTrainings() && state.tab === 'kennel') renderKennel();
+      renderHeaderStats();
+    }
+  });
+}

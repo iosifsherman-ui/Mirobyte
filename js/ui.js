@@ -71,6 +71,7 @@ import {
   calculateUserTaxDeclaration,
   calculateUserPendingBusinessRevenue,
   calculateUserRealEstateRent,
+  getRealEstateUpgradeCost,
   getCosmicBaseUpgradeCost,
   getCosmicLocationHourlyYield,
   calculateUserCosmicRent,
@@ -1418,62 +1419,63 @@ export function renderBusinessesCatalog() {
     }
 
     return `
-      <div class="p-3.5 sm:p-5 rounded-3xl bg-bank-surface/95 border ${calc.isFrozenByDebt || info.isWornOut ? 'border-rose-500/80' : 'border-emerald-500/60'} shadow-lg guilloche-panel flex flex-col justify-between space-y-2.5">
-        <div class="flex items-start justify-between gap-2">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <div onclick="openBusinessInspectorModal('${slotKey}')" class="cursor-pointer w-10 h-10 sm:w-12 sm:h-12 rounded-2xl bg-bank-darkest border border-bank-gold/60 text-bank-gold flex items-center justify-center text-base sm:text-xl flex-shrink-0 shadow-md">
+      <div class="rm-biz-card ${calc.isFrozenByDebt || info.isWornOut ? 'border-rose-500/75' : ''}">
+        <div class="flex items-start justify-between gap-2.5">
+          <div class="flex items-center gap-3 min-w-0">
+            <div onclick="openBusinessInspectorModal('${slotKey}')" class="rm-biz-circle">
               <i class="fa-solid ${sanitizeFaIcon(cfg.icon)}"></i>
             </div>
             <div class="min-w-0">
-              <div class="flex items-center gap-1 flex-wrap">
-                <span class="px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-500/40 text-[8px] font-mono text-emerald-300 uppercase">#${idx + 1}</span>
-                <span class="px-1.5 py-0.5 rounded bg-bank-darkest border border-bank-gold/50 text-[9px] font-mono font-bold text-bank-gold">Ур. ${lvl}/${MAX_BUSINESS_LEVEL}</span>
-                ${calc.isFrozenByDebt ? `<span class="px-1.5 py-0.5 rounded bg-rose-700 text-[8px] font-mono font-black text-white">❄️ 72ч НАЛОГ</span>` : (info.isWornOut ? `<span class="px-1.5 py-0.5 rounded bg-rose-950 border border-rose-500 text-[8px] font-mono font-bold text-rose-300 animate-pulse">⚠️ ИЗНОС (60%)</span>` : '')}
+              <h4 class="font-extrabold text-sm sm:text-base text-white truncate">${escapeHtml(cfg.name)}</h4>
+              <div class="flex items-center gap-1.5 flex-wrap mt-0.5">
+                <span class="text-[11px] font-semibold text-emerald-300/80">Слот #${idx + 1}</span>
+                <span class="px-2 py-0.5 rounded-full bg-bank-darkest border border-bank-gold/40 text-[10px] font-mono font-bold text-bank-gold">Стадия ${lvl} из ${MAX_BUSINESS_LEVEL}</span>
+                ${calc.isFrozenByDebt ? `<span class="px-2 py-0.5 rounded-full bg-rose-700 text-[9px] font-bold text-white">❄️ 72ч Налог</span>` : (info.isWornOut ? `<span class="px-2 py-0.5 rounded-full bg-rose-950 border border-rose-500 text-[9px] font-bold text-rose-300 animate-pulse">⚠️ Износ 60%</span>` : '')}
               </div>
-              <h4 class="font-royal font-black text-xs sm:text-base text-white mt-0.5 truncate">${escapeHtml(cfg.name)}</h4>
             </div>
           </div>
-          <div class="flex gap-1 flex-shrink-0">
-            <button onclick="openCreateP2PAuctionModal('business|${slotKey}')" class="px-2 py-1 rounded-xl bg-bank-darkest hover:bg-amber-950 border border-bank-gold/50 text-bank-gold text-[10px] font-bold" title="Выставить на 24ч Аукцион">
-              🔨 Аукцион
+          <div class="flex items-center gap-1.5 flex-shrink-0">
+            <button onclick="openCreateP2PAuctionModal('business|${slotKey}')" class="w-8 h-8 rounded-full bg-bank-darkest hover:bg-bank-card border border-bank-gold/40 text-bank-gold flex items-center justify-center text-xs transition-all" title="Выставить на 24ч Аукцион">
+              <i class="fa-solid fa-gavel"></i>
             </button>
-            <button onclick="openBusinessInspectorModal('${slotKey}')" class="px-2 py-1 rounded-xl bg-bank-darkest hover:bg-rose-950/60 border border-bank-border text-emerald-300 text-[10px] font-bold">
-              <i class="fa-solid fa-gear"></i>
+            <button onclick="openBusinessInspectorModal('${slotKey}')" class="w-8 h-8 rounded-full bg-bank-darkest hover:bg-bank-card border border-bank-border text-emerald-300 flex items-center justify-center text-xs transition-all" title="Инспектор компании">
+              <i class="fa-solid fa-chevron-right"></i>
             </button>
           </div>
         </div>
 
-        <div class="p-2.5 rounded-2xl bg-bank-darkest/90 border border-bank-border space-y-1.5">
-          <div class="flex items-center justify-between text-[11px]">
-            <span class="text-emerald-400/80">Доход:</span>
-            <span class="font-mono font-bold ${calc.isFrozenByDebt || info.isWornOut ? 'text-rose-300' : 'text-emerald-300'}">+${formatBaity(curHourly)}/ч ${calc.isFrozenByDebt ? '(Заморожен)' : (info.isWornOut ? '(60%)' : '')}</span>
+        <div class="flex items-end justify-between gap-2 px-1">
+          <div>
+            <div class="text-[10px] text-emerald-400/75 font-medium">Доход в час</div>
+            <div class="text-lg sm:text-xl font-extrabold rm-num ${calc.isFrozenByDebt || info.isWornOut ? 'text-rose-300' : 'text-white'}">+${formatBaity(curHourly)} <span class="text-xs font-semibold text-emerald-400/75">/ч</span></div>
           </div>
-          ${!isMaxLevel ? `<div class="flex items-center justify-between text-[10px]"><span class="text-emerald-400/70">На Ур. ${lvl + 1}:</span><span class="font-mono text-bank-gold">+${formatBaity(nextHourly)}/ч</span></div>` : ''}
-          
-          <div class="pt-1 border-t border-bank-border/60 space-y-1">
+          ${!isMaxLevel ? `<div class="text-right"><div class="text-[10px] text-emerald-400/70">На Ур. ${lvl + 1}</div><div class="text-xs font-mono font-bold text-bank-gold">+${formatBaity(nextHourly)}/ч</div></div>` : ''}
+        </div>
+
+        <div class="p-3 rounded-2xl bg-bank-darkest/85 border border-bank-border/50 space-y-2">
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-[11px]">
+              <span class="text-emerald-300/80 font-medium">Касса предприятия</span>
+              <span id="bizAccText-${slotKey}" class="font-mono text-bank-gold font-bold">${formatBaity(info.earned, { decimals: 2 })}</span>
+            </div>
+            <div class="h-1.5 w-full bg-black/70 rounded-full overflow-hidden">
+              <div id="bizFillBar-${slotKey}" class="h-full bg-gradient-to-r from-emerald-500 to-bank-gold" style="width: ${info.fillPct.toFixed(1)}%"></div>
+            </div>
+          </div>
+          <div class="pt-1.5 border-t border-bank-border/40 space-y-1">
             <div class="flex items-center justify-between text-[10px] font-mono">
-              <span class="text-emerald-400/80"><i class="fa-solid fa-screwdriver-wrench text-[9px] mr-1 text-bank-gold"></i>Состояние снабжения:</span>
+              <span class="text-emerald-400/80"><i class="fa-solid fa-screwdriver-wrench text-[9px] mr-1 text-bank-gold"></i>Снабжение</span>
               <span id="bizCondText-${slotKey}" class="font-bold ${condColor}">${info.condition}%</span>
             </div>
-            <div class="h-1.5 w-full bg-black rounded-full overflow-hidden">
+            <div class="h-1.5 w-full bg-black/70 rounded-full overflow-hidden">
               <div id="bizCondBar-${slotKey}" class="h-full ${condBarColor} transition-all" style="width: ${info.condition}%"></div>
             </div>
             ${info.condition < 100 ? `
-              <button type="button" onclick="repairBusinessSlotCondition('${slotKey}', this)" class="mt-1 w-full py-1 px-2 rounded-xl ${info.isWornOut ? 'bg-gradient-to-r from-rose-600 to-amber-600 text-white font-black' : 'bg-bank-surface hover:bg-bank-card border border-bank-gold/40 text-bank-gold font-bold'} text-[10px] uppercase transition-all flex items-center justify-between">
-                <span>🔧 Обслужить / Снабдить до 100%</span>
+              <button type="button" onclick="repairBusinessSlotCondition('${slotKey}', this)" class="mt-1.5 w-full py-1.5 px-3 rounded-xl ${info.isWornOut ? 'bg-gradient-to-r from-rose-600 to-amber-600 text-white font-black' : 'bg-bank-surface hover:bg-bank-card border border-bank-gold/40 text-bank-gold font-bold'} text-[10px] transition-all flex items-center justify-between">
+                <span>🔧 Обслужить до 100%</span>
                 <span class="font-mono">${formatBaity(info.repairCost)}</span>
               </button>
             ` : ''}
-          </div>
-
-          <div class="pt-1 border-t border-bank-border/60 space-y-1">
-            <div class="flex justify-between text-[10px] font-mono">
-              <span class="text-emerald-400">Касса:</span>
-              <span id="bizAccText-${slotKey}" class="text-bank-gold font-bold">${formatBaity(info.earned, { decimals: 2 })}</span>
-            </div>
-            <div class="h-1.5 w-full bg-black rounded-full overflow-hidden">
-              <div id="bizFillBar-${slotKey}" class="h-full bg-gradient-to-r from-emerald-500 to-bank-gold" style="width: ${info.fillPct.toFixed(1)}%"></div>
-            </div>
           </div>
         </div>
         ${actionButtonHtml}
@@ -1875,28 +1877,28 @@ export function renderMarketView() {
       const ownedQty = Number((u.portfolio && u.portfolio[asset.id]) || 0);
 
       const item = document.createElement('div');
-      item.className = `p-2.5 sm:p-3 rounded-2xl border cursor-pointer transition-all flex items-center justify-between ${isSel ? 'bg-bank-card border-bank-gold shadow-lg ring-1 ring-bank-gold/50' : 'bg-bank-darkest/80 border-bank-border hover:border-bank-gold/40'}`;
+      item.className = `rm-ticker-row ${isSel ? 'is-selected' : ''}`;
       item.onclick = () => {
         Core.state.selectedMarketAssetId = asset.id;
         marketHoverIndex = null;
         renderMarketView();
       };
       item.innerHTML = `
-        <div class="flex items-center gap-2 min-w-0">
-          <div class="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-black border border-bank-gold/40 flex items-center justify-center text-bank-gold flex-shrink-0">
-            <i class="fa-solid ${sanitizeFaIcon(asset.icon)} text-xs sm:text-sm"></i>
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="rm-ticker-circle">
+            <i class="fa-solid ${sanitizeFaIcon(asset.icon)}"></i>
           </div>
           <div class="truncate">
-            <div class="text-xs font-bold text-white flex items-center gap-1">
+            <div class="text-xs sm:text-[13px] font-bold text-white flex items-center gap-1.5 leading-tight">
               <span class="truncate">${escapeHtml(asset.name)}</span>
-              ${ownedQty > 0 ? `<span class="px-1.5 py-0.2 bg-emerald-900 text-emerald-300 rounded text-[9px] font-mono">${ownedQty.toLocaleString()} шт.</span>` : ''}
+              ${ownedQty > 0 ? `<span class="px-1.5 py-0.5 bg-bank-gold/15 border border-bank-gold/40 text-bank-gold rounded-full text-[9px] font-mono font-bold">${ownedQty.toLocaleString()} шт.</span>` : ''}
             </div>
-            <div class="text-[9px] sm:text-[10px] font-mono text-emerald-400/70">${asset.id} • Див: ${Number(asset.dividendHourlyPct || 0.45).toFixed(2)}%/ч</div>
+            <div class="text-[10px] font-mono text-emerald-400/75 leading-tight mt-0.5">${asset.id} • Див. ${Number(asset.dividendHourlyPct || 0.45).toFixed(2)}%/ч</div>
           </div>
         </div>
         <div class="text-right flex-shrink-0 ml-2">
-          <div class="font-royal font-bold text-xs sm:text-sm text-bank-gold">${formatBaity(asset.price || 0)}</div>
-          <div class="text-[9px] sm:text-[10px] font-mono font-bold ${isUp ? 'text-emerald-400' : 'text-rose-400'}">${isUp ? '▲+' : '▼'}${pct}%</div>
+          <div class="font-extrabold text-xs sm:text-[13px] text-white rm-num leading-tight">${formatBaity(asset.price || 0)}</div>
+          <div class="text-[10px] font-mono font-bold leading-tight mt-0.5 ${isUp ? 'text-emerald-400' : 'text-rose-400'}">${isUp ? '▲ +' : '▼ '}${pct}%</div>
         </div>
       `;
       frag.appendChild(item);
@@ -2101,99 +2103,198 @@ export function drawMarketXYChart(asset) {
   const rect = canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return;
 
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
   ctx.scale(dpr, dpr);
   const w = rect.width, h = rect.height;
   ctx.clearRect(0, 0, w, h);
 
-  const rawHist = Array.isArray(asset.history) && asset.history.length >= 2 ? asset.history : [Math.round(asset.price * 0.94), asset.price];
-  const points = rawHist.slice(-MAX_CHART_POINTS);
-  const minVal = Math.max(1, Math.floor(Math.min(...points) * 0.92));
-  const maxVal = Math.ceil(Math.max(...points) * 1.08);
+  // Динамические цвета из активной палитры (единый стиль с графиком баланса)
+  const cs = getComputedStyle(document.documentElement);
+  const rgbGold = (cs.getPropertyValue('--mb-gold-rgb') || '230 200 117').trim().replace(/\s+/g, ', ');
+  const rgbGoldBright = (cs.getPropertyValue('--mb-gold-bright-rgb') || '255 245 200').trim().replace(/\s+/g, ', ');
+  const rgbAccent = (cs.getPropertyValue('--mb-emerald-rgb') || '16 185 129').trim().replace(/\s+/g, ', ');
+  const rgbBorder = (cs.getPropertyValue('--mb-border-rgb') || '60 90 80').trim().replace(/\s+/g, ', ');
+  const rgbDark = (cs.getPropertyValue('--mb-darkest-rgb') || '12 20 18').trim().replace(/\s+/g, ', ');
+
+  const rawHist = Array.isArray(asset.history) && asset.history.length >= 2
+    ? asset.history
+    : [Math.round(asset.price * 0.94), asset.price];
+  const points = rawHist.slice(-MAX_CHART_POINTS).map(v => Number(v || 0));
+  const rawMin = Math.min(...points);
+  const rawMax = Math.max(...points);
+  const span = Math.max(5, rawMax - rawMin);
+  const minVal = Math.max(1, Math.floor(rawMin - span * 0.14));
+  const maxVal = Math.ceil(rawMax + span * 0.16);
   const valRange = Math.max(5, maxVal - minVal);
 
-  const padLeft = 64, padRight = 18, padTop = 22, padBottom = 34;
-  const plotW = w - padLeft - padRight, plotH = h - padTop - padBottom;
+  const padLeft = Math.max(48, Math.min(64, w * 0.14));
+  const padRight = 16;
+  const padTop = 26;
+  const padBottom = 28;
+  const plotW = Math.max(40, w - padLeft - padRight);
+  const plotH = Math.max(40, h - padTop - padBottom);
   const getX = (idx) => padLeft + (idx / Math.max(1, points.length - 1)) * plotW;
   const getY = (val) => padTop + plotH - ((val - minVal) / valRange) * plotH;
 
-  if (Core.userPrefs.showXYGrid) {
-    ctx.strokeStyle = 'rgba(26, 71, 53, 0.45)';
+  const isPositive = points[points.length - 1] >= points[0];
+  const lineRgb = isPositive ? rgbGold : '244, 63, 94';
+  const fillAccentRgb = isPositive ? rgbAccent : '244, 63, 94';
+
+  // Мягкий градиентный фон области графика
+  const bgGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+  bgGrad.addColorStop(0, `rgba(${fillAccentRgb}, 0.06)`);
+  bgGrad.addColorStop(1, `rgba(${rgbDark}, 0.0)`);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(padLeft, padTop, plotW, plotH);
+
+  // Горизонтальная пунктирная сетка + компактные подписи Y
+  if (Core.userPrefs.showXYGrid !== false) {
     ctx.lineWidth = 1;
-    ctx.setLineDash([3, 3]);
+    ctx.setLineDash([2, 4]);
     for (let i = 0; i <= 4; i++) {
       const yVal = minVal + (valRange / 4) * i;
-      const py = getY(yVal);
-      ctx.beginPath(); ctx.moveTo(padLeft, py); ctx.lineTo(w - padRight, py); ctx.stroke();
-      ctx.fillStyle = '#6ee7b7'; ctx.font = '600 9px monospace'; ctx.textAlign = 'right';
-      ctx.fillText(formatBaity(Math.round(yVal)), padLeft - 6, py + 3);
+      const py = Math.round(getY(yVal)) + 0.5;
+      ctx.strokeStyle = i === 0 ? `rgba(${rgbBorder}, 0.45)` : `rgba(${rgbBorder}, 0.22)`;
+      ctx.beginPath();
+      ctx.moveTo(padLeft, py);
+      ctx.lineTo(w - padRight, py);
+      ctx.stroke();
+
+      ctx.fillStyle = `rgba(${rgbGoldBright}, 0.68)`;
+      ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
+      ctx.textAlign = 'right';
+      ctx.fillText(formatCompactChartVal(yVal), padLeft - 7, py + 3);
     }
     ctx.setLineDash([]);
   }
 
-  ctx.strokeStyle = '#e6c875'; ctx.lineWidth = 1.5;
-  ctx.beginPath(); ctx.moveTo(padLeft, padTop); ctx.lineTo(padLeft, padTop + plotH); ctx.lineTo(w - padRight, padTop + plotH); ctx.stroke();
-
-  ctx.fillStyle = '#e6c875';
-  ctx.font = '700 10px Cinzel, serif';
+  // Заголовок оси слева сверху
+  ctx.fillStyle = `rgba(${rgbGold}, 0.92)`;
+  ctx.font = '700 10px sans-serif';
   ctx.textAlign = 'left';
-  ctx.fillText('Заработок (฿)', 6, 13);
-  ctx.textAlign = 'right';
-  ctx.fillText('Время →', w - padRight, h - 8);
+  ctx.fillText(`${asset.id || 'Курс'} (฿)`, padLeft, 14);
 
-  ctx.fillStyle = '#6ee7b7';
-  ctx.font = '600 9px monospace';
+  // Подписи оси X
+  ctx.fillStyle = `rgba(${rgbGoldBright}, 0.58)`;
+  ctx.font = '500 9.5px ui-monospace, SFMono-Regular, monospace';
   ctx.textAlign = 'center';
-  for (let i = 0; i < points.length; i += Math.max(1, Math.floor(points.length / 5))) {
-    ctx.fillText(`T${i + 1}`, getX(i), padTop + plotH + 14);
+  const stepX = Math.max(1, Math.ceil(points.length / 5));
+  for (let i = 0; i < points.length; i += stepX) {
+    ctx.fillText(`T${i + 1}`, getX(i), padTop + plotH + 16);
+  }
+  if ((points.length - 1) % stepX !== 0) {
+    const lastI = points.length - 1;
+    ctx.fillText('Сейчас', Math.min(w - padRight - 14, getX(lastI)), padTop + plotH + 16);
   }
 
-  const isPositive = points[points.length - 1] >= points[0];
-  const lineColor = isPositive ? '#10b981' : '#f43f5e';
-  const grad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
-  grad.addColorStop(0, isPositive ? 'rgba(16, 185, 129, 0.36)' : 'rgba(244, 63, 94, 0.34)');
-  grad.addColorStop(1, 'rgba(5, 17, 12, 0.0)');
+  // Плавная кривая (quadratic midpoints)
+  const pts = points.map((v, i) => ({ x: getX(i), y: getY(v), val: v }));
+  const traceCurve = () => {
+    ctx.beginPath();
+    ctx.moveTo(pts[0].x, pts[0].y);
+    if (pts.length === 2) {
+      ctx.lineTo(pts[1].x, pts[1].y);
+    } else {
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+        const my = (pts[i].y + pts[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last.x, last.y);
+    }
+  };
 
-  ctx.beginPath();
-  ctx.moveTo(getX(0), getY(points[0]));
-  for (let i = 1; i < points.length; i++) ctx.lineTo(getX(i), getY(points[i]));
-  ctx.lineTo(getX(points.length - 1), padTop + plotH);
-  ctx.lineTo(getX(0), padTop + plotH);
+  // Градиентная заливка под кривой
+  traceCurve();
+  ctx.lineTo(pts[pts.length - 1].x, padTop + plotH);
+  ctx.lineTo(pts[0].x, padTop + plotH);
   ctx.closePath();
-  ctx.fillStyle = grad; ctx.fill();
+  const areaGrad = ctx.createLinearGradient(0, padTop, 0, padTop + plotH);
+  areaGrad.addColorStop(0, `rgba(${lineRgb}, 0.30)`);
+  areaGrad.addColorStop(0.65, `rgba(${fillAccentRgb}, 0.10)`);
+  areaGrad.addColorStop(1, `rgba(${fillAccentRgb}, 0.0)`);
+  ctx.fillStyle = areaGrad;
+  ctx.fill();
 
-  ctx.beginPath();
-  ctx.moveTo(getX(0), getY(points[0]));
-  for (let i = 1; i < points.length; i++) ctx.lineTo(getX(i), getY(points[i]));
-  ctx.strokeStyle = lineColor; ctx.lineWidth = 2.5; ctx.stroke();
+  // Основная аккуратная плавная линия
+  traceCurve();
+  ctx.strokeStyle = `rgb(${lineRgb})`;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
 
+  // Линия средней цены покупки (если акция в портфеле)
   const curUser = Core.state.currentUser ? Core.findUser(Core.state.currentUser) : null;
   const heldQty = Number(curUser?.portfolio?.[asset.id] || 0);
   const userAvgBuy = Number(curUser?.portfolioMeta?.[asset.id]?.avgBuyPrice || 0);
   if (heldQty > 0 && userAvgBuy >= minVal && userAvgBuy <= maxVal) {
-    const avgY = getY(userAvgBuy);
+    const avgY = Math.round(getY(userAvgBuy)) + 0.5;
     ctx.save();
-    ctx.strokeStyle = 'rgba(56, 189, 248, 0.85)';
-    ctx.lineWidth = 1.4;
+    ctx.strokeStyle = `rgba(${rgbAccent}, 0.85)`;
+    ctx.lineWidth = 1.3;
     ctx.setLineDash([5, 4]);
     ctx.beginPath();
     ctx.moveTo(padLeft, avgY);
     ctx.lineTo(w - padRight, avgY);
     ctx.stroke();
-    ctx.fillStyle = '#38bdf8';
-    ctx.font = '700 9px monospace';
+    ctx.fillStyle = `rgb(${rgbGoldBright})`;
+    ctx.font = '700 9.5px ui-monospace, SFMono-Regular, monospace';
     ctx.textAlign = 'left';
-    ctx.fillText(`Ср. покупка: ${formatBaity(Math.round(userAvgBuy))}`, padLeft + 6, Math.max(padTop + 10, avgY - 4));
+    ctx.fillText(`Ср. вход: ${formatBaity(Math.round(userAvgBuy))}`, padLeft + 6, Math.max(padTop + 12, avgY - 5));
     ctx.restore();
   }
 
-  points.forEach((val, idx) => {
+  // Активный узел (наведение или последний тик)
+  const activeIdx = (marketHoverIndex !== null && marketHoverIndex >= 0 && marketHoverIndex < pts.length)
+    ? marketHoverIndex
+    : pts.length - 1;
+  const ap = pts[activeIdx];
+
+  if (marketHoverIndex !== null && marketHoverIndex >= 0 && marketHoverIndex < pts.length) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(${lineRgb}, 0.42)`;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
     ctx.beginPath();
-    ctx.arc(getX(idx), getY(val), marketHoverIndex === idx ? 5 : 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = marketHoverIndex === idx ? '#ffd700' : '#e6c875';
-    ctx.fill();
-  });
+    ctx.moveTo(ap.x, padTop);
+    ctx.lineTo(ap.x, padTop + plotH);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Ореол и точка
+  ctx.beginPath();
+  ctx.arc(ap.x, ap.y, 7.5, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(${lineRgb}, 0.24)`;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(ap.x, ap.y, 3.8, 0, Math.PI * 2);
+  ctx.fillStyle = `rgb(${rgbGoldBright})`;
+  ctx.fill();
+  ctx.strokeStyle = `rgb(${rgbDark})`;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Аккуратный бейдж значения справа сверху
+  const pillText = `${formatBaity(Math.round(ap.val))} • ${activeIdx === pts.length - 1 ? 'Сейчас' : 'T' + (activeIdx + 1)}`;
+  ctx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+  const tw = ctx.measureText(pillText).width + 14;
+  const px = Math.max(padLeft, w - padRight - tw);
+  ctx.fillStyle = `rgba(${rgbDark}, 0.88)`;
+  ctx.strokeStyle = `rgba(${lineRgb}, 0.58)`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(px, 3, tw, 18, 9) : ctx.rect(px, 3, tw, 18);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = `rgb(${rgbGoldBright})`;
+  ctx.textAlign = 'center';
+  ctx.fillText(pillText, px + tw * 0.5, 15);
 
   const handlePointer = (clientX) => {
     const r = canvas.getBoundingClientRect();
@@ -2206,12 +2307,18 @@ export function drawMarketXYChart(asset) {
     if (marketHoverIndex !== closestIdx) {
       marketHoverIndex = closestIdx;
       const lbl = document.getElementById('xyChartHoverCoords');
-      if (lbl) lbl.innerText = `[Время X:${closestIdx + 1}, Заработок Y:${formatBaity(points[closestIdx])}]`;
+      if (lbl) lbl.innerText = `[Тик T${closestIdx + 1} • Курс: ${formatBaity(points[closestIdx])}]`;
       drawMarketXYChart(asset);
     }
   };
   canvas.onmousemove = (ev) => handlePointer(ev.clientX);
   canvas.ontouchmove = (ev) => { if (ev.touches && ev.touches[0]) handlePointer(ev.touches[0].clientX); };
+  canvas.onmouseleave = () => {
+    if (marketHoverIndex !== null) {
+      marketHoverIndex = null;
+      drawMarketXYChart(asset);
+    }
+  };
 }
 
 export function renderPrivilegeShop() {
@@ -2338,28 +2445,33 @@ export function renderLuxuryArtShop() {
     const dynPrice = getDynamicShopPrice(item.id, item.price, 'art');
     const fallbackSvg = generateRoyalArtSvgDataUrl('crown', item.title);
     return `
-      <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? 'border-emerald-500/70' : 'border-amber-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
-        <div>
-          <div onclick="openAssetPhotoInspectorModal('${item.id}', 'art')" class="cursor-pointer w-full h-44 sm:h-56 rounded-xl sm:rounded-2xl overflow-hidden bg-[#050d0a] border border-bank-gold/40 shadow-inner mb-2 relative flex items-center justify-center p-1.5">
-            <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-lg group-hover:scale-[1.03] transition-transform duration-300 shadow-lg" loading="lazy">
-            ${item.genre ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-amber-500/40 text-amber-200 text-[8px] font-mono uppercase">${escapeHtml(item.genre)}</span>` : ''}
-            <span class="absolute top-1.5 right-1.5 px-1.5 py-0.5 rounded-lg bg-black/80 border border-bank-gold/30 text-bank-gold text-[9px]" title="Открыть целиком"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
-            ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🖼️ ×${ownedCount}</span>` : ''}
-          </div>
-          <div class="text-[9px] font-mono text-amber-300 uppercase truncate">${escapeHtml(item.author)}</div>
-          <h4 class="font-royal font-black text-xs sm:text-base text-white truncate">${escapeHtml(item.title)}</h4>
-          <p class="text-[10px] text-emerald-300/80 mt-0.5 hidden sm:block">${escapeHtml(item.info)}</p>
+      <div class="rm-art-card group ${ownedCount > 0 ? 'ring-1 ring-bank-gold/50' : ''}">
+        <div onclick="openAssetPhotoInspectorModal('${item.id}', 'art')" class="cursor-pointer w-full h-48 sm:h-56 overflow-hidden bg-bank-darkest relative flex items-center justify-center p-3">
+          <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" class="max-w-full max-h-full w-auto h-auto object-contain rounded-xl group-hover:scale-[1.04] transition-transform duration-300 shadow-2xl" loading="lazy">
+          ${item.genre ? `<span class="rm-vehicle-tier-pill absolute top-2.5 left-2.5">${escapeHtml(item.genre)}</span>` : ''}
+          <span class="rm-vehicle-tier-pill absolute top-2.5 right-2.5" title="Открыть целиком"><i class="fa-solid fa-magnifying-glass-plus"></i></span>
+          ${ownedCount > 0 ? `<span class="absolute bottom-2.5 left-2.5 px-2.5 py-0.5 rounded-full bg-bank-gold text-black text-[10px] font-mono font-extrabold shadow">В коллекции ×${ownedCount}</span>` : ''}
         </div>
-        <div class="pt-2 border-t border-bank-border/60 space-y-1.5">
-          <div class="font-royal font-black text-xs sm:text-base text-bank-gold">${formatBaity(dynPrice)}</div>
-          <div class="flex items-center gap-1">
-            <button onclick="buyLuxuryCatalogAsset('${item.id}', 'art', this)" class="tap-btn flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-md">
-              ${ownedCount > 0 ? '+1 шт.' : 'Купить'}
-            </button>
-            ${ownedCount > 0 ? `
-              <button onclick="openCreateP2PAuctionModal('art|${item.id}')" class="tap-btn py-1.5 px-2 rounded-xl bg-bank-surface border border-bank-gold/50 text-bank-gold font-bold text-[10px]" title="На 24ч Аукцион">🔨</button>
-              <button onclick="sellLuxuryOrVaultAsset('art', '${item.id}', this)" class="tap-btn py-1.5 px-2 rounded-xl bg-rose-950/80 hover:bg-rose-800 border border-rose-500/50 text-rose-200 font-bold text-[10px]" title="Продать (-25%)">💰</button>
-            ` : ''}
+        <div class="p-3.5 sm:p-4 flex flex-col justify-between flex-1 gap-3">
+          <div>
+            <div class="text-[11px] font-semibold text-bank-gold/85 truncate">${escapeHtml(item.author)}</div>
+            <h4 class="font-extrabold text-sm sm:text-base text-white truncate mt-0.5">${escapeHtml(item.title)}</h4>
+            <p class="text-[11px] text-emerald-300/75 mt-1 line-clamp-2 hidden sm:block">${escapeHtml(item.info)}</p>
+          </div>
+          <div class="space-y-2.5 pt-2 border-t border-bank-border/40">
+            <div class="flex items-center justify-between">
+              <span class="text-[11px] text-emerald-400/75"><i class="fa-solid fa-tag mr-1 text-bank-gold"></i>Стоимость</span>
+              <span class="font-extrabold text-sm sm:text-base text-bank-gold rm-num">${formatBaity(dynPrice)}</span>
+            </div>
+            <div class="flex items-center gap-1.5">
+              <button onclick="buyLuxuryCatalogAsset('${item.id}', 'art', this)" class="rm-cta-primary tap-btn flex-1 py-2 px-3 rounded-xl bg-bank-gold text-black font-extrabold text-xs shadow-md">
+                ${ownedCount > 0 ? 'Купить ещё (+1)' : 'Купить картину'}
+              </button>
+              ${ownedCount > 0 ? `
+                <button onclick="openCreateP2PAuctionModal('art|${item.id}')" class="tap-btn py-2 px-2.5 rounded-xl bg-bank-darkest border border-bank-gold/45 text-bank-gold font-bold text-xs" title="На 24ч Аукцион">🔨</button>
+                <button onclick="sellLuxuryOrVaultAsset('art', '${item.id}', this)" class="tap-btn py-2 px-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-800 border border-rose-500/45 text-rose-200 font-bold text-xs" title="Продать (-25%)">💰</button>
+              ` : ''}
+            </div>
           </div>
         </div>
       </div>
@@ -2402,38 +2514,51 @@ export function renderLuxuryGarageShop() {
     const clsLbl = classLabels[item.carClass] || 'Премиум';
 
     return `
-      <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${ownedCount > 0 ? (carCond < 40 ? 'border-rose-500' : 'border-emerald-500/70') : 'border-sky-500/40 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
-        <div>
-          <div onclick="openAssetPhotoInspectorModal('${item.id}', 'garage')" class="cursor-pointer w-full h-28 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
-            <span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/80 border border-sky-400/50 text-sky-200 text-[8px] font-mono uppercase">${escapeHtml(clsLbl)}${item.year ? ` • ${item.year}` : ''}</span>
-            ${ownedCount > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏎️ ×${ownedCount} (${carCond}%)</span>` : ''}
-          </div>
-          <div class="text-[9px] font-mono text-sky-300 uppercase truncate">${escapeHtml(item.subtitle)}</div>
-          <h4 class="font-royal font-black text-xs sm:text-base text-white truncate">${escapeHtml(item.title)}</h4>
-          <p class="text-[10px] text-emerald-300/80 mt-0.5 hidden sm:block">${escapeHtml(item.info)}</p>
+      <div class="rm-vehicle-card group ${ownedCount > 0 && carCond < 40 ? 'border-rose-500/80' : ''}">
+        <div onclick="openAssetPhotoInspectorModal('${item.id}', 'garage')" class="rm-vehicle-stage cursor-pointer">
+          <img src="${escapeHtml(sanitizeImageUrl(item.image, fallbackSvg))}" onerror="this.onerror=null;this.src='${escapeJsAttr(fallbackSvg)}'" alt="${escapeHtml(item.title)}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300">
+          <div class="rm-vehicle-scrim"></div>
+          <span class="rm-vehicle-tier-pill absolute top-2.5 right-2.5 z-10">${escapeHtml(clsLbl)}${item.year ? ` • ${item.year}` : ''}</span>
+          ${ownedCount > 0 ? `<span class="absolute bottom-2.5 left-2.5 z-10 px-2.5 py-0.5 rounded-full bg-bank-gold text-black text-[10px] font-mono font-extrabold shadow">В гараже ×${ownedCount}</span>` : ''}
         </div>
-        ${ownedCount > 0 ? `
-          <div class="p-2 rounded-xl bg-bank-surface/90 border border-bank-border space-y-1 text-[10px]">
-            <div class="flex justify-between font-mono">
-              <span class="text-emerald-300">Состояние:</span>
-              <span class="font-bold ${carCond < 40 ? 'text-rose-400 animate-pulse' : 'text-bank-gold'}">${carCond}% (при 0% — утиль)</span>
+
+        <div class="rm-vehicle-body">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <h4 class="font-extrabold text-sm sm:text-base text-white leading-snug">${escapeHtml(item.title)}</h4>
+              <div class="text-[11px] text-emerald-300/80 mt-0.5">${escapeHtml(item.subtitle || clsLbl)}</div>
             </div>
-            <div class="h-1.5 w-full bg-black rounded-full overflow-hidden">
-              <div class="h-full ${carCond < 40 ? 'bg-rose-500' : 'bg-sky-400'}" style="width: ${carCond}%"></div>
+            <div class="text-right flex-shrink-0">
+              <div class="font-mono font-extrabold text-sm sm:text-base text-bank-gold rm-num whitespace-nowrap">${formatBaity(dynPrice)}</div>
             </div>
-            ${carCond < 100 ? `<button type="button" onclick="serviceSingleCar('${firstCar.instanceId || firstCar.id}', this)" class="w-full py-1 rounded-lg bg-sky-500 hover:bg-sky-400 text-black font-royal font-black uppercase text-[9px]">🔧 Провести ТО (${formatBaity(srvCost)})</button>` : ''}
           </div>
-        ` : ''}
-        <div class="pt-2 border-t border-bank-border/60 space-y-1.5">
-          <div class="font-royal font-black text-xs sm:text-base text-bank-gold">${formatBaity(dynPrice)}</div>
-          <div class="flex items-center gap-1">
-            <button onclick="buyLuxuryCatalogAsset('${item.id}', 'garage', this)" class="tap-btn flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-sky-400 to-blue-600 text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-md">
-              ${ownedCount > 0 ? '+1 шт.' : 'Купить'}
+          ${item.info ? `<p class="text-[11px] text-emerald-300/75 leading-snug line-clamp-2">${escapeHtml(item.info)}</p>` : ''}
+          ${ownedCount > 0 ? `
+            <div class="space-y-2 pt-0.5">
+              <div class="rm-spec-chips">
+                <div class="rm-spec-chip">
+                  <div class="text-[10px] text-emerald-400/75">Состояние</div>
+                  <div class="text-xs font-extrabold rm-num ${carCond < 40 ? 'text-rose-400 animate-pulse' : 'text-white'}">${carCond}%</div>
+                </div>
+                <div class="rm-spec-chip">
+                  <div class="text-[10px] text-emerald-400/75">Обслуживание</div>
+                  <div class="text-xs font-extrabold rm-num text-bank-gold">${carCond < 100 ? formatBaity(srvCost) : 'Идеал'}</div>
+                </div>
+              </div>
+              <div class="h-1.5 w-full bg-black/70 rounded-full overflow-hidden">
+                <div class="h-full ${carCond < 40 ? 'bg-rose-500' : 'bg-bank-gold'}" style="width: ${carCond}%"></div>
+              </div>
+              ${carCond < 100 ? `<button type="button" onclick="serviceSingleCar('${firstCar.instanceId || firstCar.id}', this)" class="tap-btn w-full py-1.5 px-3 rounded-xl bg-bank-darkest hover:bg-bank-card border border-bank-gold/50 text-bank-gold font-bold text-xs">🔧 Провести ТО (${formatBaity(srvCost)})</button>` : ''}
+            </div>
+          ` : ''}
+          <div class="flex items-center gap-1.5 pt-1 mt-auto">
+            <button onclick="buyLuxuryCatalogAsset('${item.id}', 'garage', this)" class="rm-cta-primary tap-btn flex-1 py-2.5 px-3 rounded-xl bg-bank-gold text-black font-extrabold text-xs shadow-md">
+              ${ownedCount > 0 ? 'Купить ещё (+1)' : 'Купить авто'}
             </button>
+            <button type="button" onclick="openAssetPhotoInspectorModal('${item.id}', 'garage')" class="tap-btn py-2.5 px-3 rounded-xl bg-bank-darkest border border-bank-border text-emerald-200 font-bold text-xs" title="Осмотр">👁️</button>
             ${ownedCount > 0 ? `
-              <button onclick="openCreateP2PAuctionModal('garage|${firstCar.instanceId || firstCar.id}')" class="tap-btn py-1.5 px-2 rounded-xl bg-bank-surface border border-bank-gold/50 text-bank-gold font-bold text-[10px]" title="На 24ч Аукцион">🔨</button>
-              <button onclick="sellLuxuryOrVaultAsset('garage', '${item.id}', this)" class="tap-btn py-1.5 px-2 rounded-xl bg-rose-950/80 hover:bg-rose-800 border border-rose-500/50 text-rose-200 font-bold text-[10px]" title="Продать (-25%)">💰</button>
+              <button onclick="openCreateP2PAuctionModal('garage|${firstCar.instanceId || firstCar.id}')" class="tap-btn py-2.5 px-3 rounded-xl bg-bank-darkest border border-bank-gold/45 text-bank-gold font-bold text-xs" title="На 24ч Аукцион">🔨</button>
+              <button onclick="sellLuxuryOrVaultAsset('garage', '${item.id}', this)" class="tap-btn py-2.5 px-3 rounded-xl bg-rose-950/80 hover:bg-rose-800 border border-rose-500/45 text-rose-200 font-bold text-xs" title="Продать (-25%)">💰</button>
             ` : ''}
           </div>
         </div>
@@ -2496,40 +2621,59 @@ export function renderRealEstateShop() {
       } else if (effLvl < MAX_REAL_ESTATE_UPGRADE_LEVEL && info.nextUpgradeMeta) {
         const bonusPct = Math.round(Number(info.nextUpgradeMeta.yieldBonus || 0) * 100);
         upgHtml = `
-          <button type="button" onclick="upgradeRealEstateObject('${item.id}', this)" class="tap-btn w-full py-1.5 px-2 rounded-xl bg-bank-surface hover:bg-bank-card border border-bank-gold/55 text-bank-gold font-bold text-[10px] flex items-center justify-between gap-1">
-            <span class="truncate">⬆️ Ур. ${effLvl + 1}/5 (+${bonusPct}% • ${info.nextUpgradeMeta.durationMin}м)</span>
-            <span class="font-mono whitespace-nowrap">${formatBaity(info.nextUpgradeCost)}</span>
+          <button type="button" onclick="upgradeRealEstateObject('${item.id}', this)" class="rm-property-upgrade-row">
+            <div class="flex items-center gap-2.5 min-w-0">
+              <span class="rm-upgrade-icon-box"><i class="fa-solid fa-paint-roller text-xs"></i></span>
+              <div class="min-w-0">
+                <div class="text-xs font-bold text-white truncate">Улучшение Ур. ${effLvl + 1}/5</div>
+                <div class="text-[10px] text-emerald-400/75">+${bonusPct}% доход • ${info.nextUpgradeMeta.durationMin}м</div>
+              </div>
+            </div>
+            <span class="font-mono font-extrabold text-xs text-bank-gold whitespace-nowrap">${formatBaity(info.nextUpgradeCost)}</span>
           </button>
         `;
       } else {
-        upgHtml = `<div class="px-2 py-1 rounded-xl bg-emerald-950/60 border border-emerald-400/40 text-center text-[9px] font-mono text-emerald-300">★ Макс. уровень 5/5 (×${info.yieldMultiplier})</div>`;
+        upgHtml = `<div class="px-3 py-1.5 rounded-xl bg-bank-darkest border border-bank-gold/40 text-center text-[10px] font-mono font-bold text-bank-gold">★ Макс. уровень 5/5 (×${info.yieldMultiplier})</div>`;
       }
 
-      statusSectionHtml = `<div class="space-y-1.5">${rentHtml}${upgHtml}</div>`;
+      statusSectionHtml = `<div class="space-y-2">${rentHtml}${upgHtml}</div>`;
+    } else {
+      const nextPreviewCost = getRealEstateUpgradeCost(item, 0, 1, Core.appData.settings);
+      statusSectionHtml = `
+        <div class="px-2.5 py-1.5 rounded-xl bg-bank-darkest/75 border border-bank-border/40 flex items-center justify-between text-[10px]">
+          <span class="text-emerald-300/80"><i class="fa-solid fa-layer-group mr-1 text-bank-gold"></i>Доступно 5 уровней улучшений</span>
+          <span class="font-mono text-bank-gold/90">Ур.1: ${formatBaity(nextPreviewCost)}</span>
+        </div>
+      `;
     }
 
     return `
-      <div class="group p-2.5 sm:p-4 rounded-2xl sm:rounded-3xl bg-bank-darkest/95 border ${count > 0 ? 'border-emerald-400/70' : 'border-emerald-500/30 hover:border-bank-gold'} flex flex-col justify-between space-y-2 shadow-xl transition-all">
-        <div>
-          <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-32 sm:h-44 rounded-xl sm:rounded-2xl overflow-hidden bg-black border border-bank-gold/40 shadow-md mb-2 relative">
-            <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
-            ${item.propertyType ? `<span class="absolute top-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-black/85 border border-bank-gold/40 text-amber-200 text-[8px] font-mono uppercase max-w-[54%] truncate">${escapeHtml(item.propertyType)}</span>` : ''}
-            <span class="absolute top-1.5 right-1.5 px-2 py-0.5 rounded-full bg-black/85 border border-emerald-400/60 text-emerald-300 text-[9px] font-mono font-bold">+${formatBaity(effUnitHourly)}/ч (${baseRatePct}%)</span>
-            ${count > 0 ? `<span class="absolute bottom-1.5 left-1.5 px-2 py-0.5 rounded-lg bg-emerald-950/95 border border-emerald-400 text-emerald-300 text-[9px] font-mono font-black">🏢 ×${count} • Ур.${effLvl}/5</span>` : ''}
-          </div>
-          <h4 class="font-royal font-black text-xs sm:text-base text-white truncate">${escapeHtml(item.title)}</h4>
-          <p class="text-[10px] text-emerald-300/80 mt-0.5 hidden sm:block">${escapeHtml(item.info)}</p>
+      <div class="rm-property-card group ${count > 0 ? 'ring-1 ring-bank-gold/45' : ''}">
+        <div onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="cursor-pointer w-full h-40 sm:h-48 overflow-hidden bg-black relative">
+          <img src="${escapeHtml(sanitizeImageUrl(item.image, generateRoyalArtSvgDataUrl('crown', item.title)))}" alt="${escapeHtml(item.title)}" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" loading="lazy">
+          <div class="rm-vehicle-scrim"></div>
+          ${item.propertyType ? `<span class="rm-vehicle-tier-pill absolute top-2.5 left-2.5 max-w-[56%] truncate">${escapeHtml(item.propertyType)}</span>` : ''}
+          <span class="rm-vehicle-tier-pill absolute top-2.5 right-2.5 text-emerald-300">+${formatBaity(effUnitHourly)}/ч</span>
+          ${count > 0 ? `<span class="absolute bottom-2.5 left-3 px-2.5 py-0.5 rounded-full bg-bank-gold text-black text-[10px] font-mono font-extrabold shadow">В собственности ×${count} • Ур.${effLvl}/5</span>` : ''}
         </div>
-        ${statusSectionHtml}
-        <div class="pt-2 border-t border-bank-border/60 space-y-1.5">
-          <div class="font-royal font-black text-xs sm:text-base text-bank-gold">${formatBaity(dynPrice)}</div>
-          <div class="flex items-center gap-1">
-            <button onclick="buyRealEstateObject('${item.id}', this)" class="tap-btn flex-1 py-1.5 px-2 rounded-xl bg-gradient-to-r from-bank-gold to-yellow-600 text-black font-royal font-black text-[10px] sm:text-xs uppercase shadow-md">
-              ${count > 0 ? '+1 шт.' : 'Купить'}
+        <div class="p-3.5 sm:p-4 flex flex-col justify-between flex-1 gap-3">
+          <div>
+            <div class="flex items-baseline justify-between gap-2">
+              <div class="font-extrabold text-base sm:text-lg text-white rm-num">${formatBaity(dynPrice)}</div>
+              <span class="text-[11px] font-mono text-emerald-400 font-semibold">${baseRatePct}% / ч</span>
+            </div>
+            <h4 class="font-bold text-sm text-white/95 truncate mt-0.5">${escapeHtml(item.title)}</h4>
+            <p class="text-[11px] text-emerald-300/75 mt-0.5 line-clamp-2 hidden sm:block">${escapeHtml(item.info)}</p>
+          </div>
+          ${statusSectionHtml}
+          <div class="flex items-center gap-1.5 pt-1">
+            <button onclick="buyRealEstateObject('${item.id}', this)" class="rm-cta-primary tap-btn flex-1 py-2 px-3 rounded-xl bg-bank-gold text-black font-extrabold text-xs shadow-md">
+              ${count > 0 ? 'Купить ещё (+1)' : 'Купить объект'}
             </button>
+            <button type="button" onclick="openAssetPhotoInspectorModal('${item.id}', 'realestate')" class="tap-btn py-2 px-2.5 rounded-xl bg-bank-darkest border border-bank-border text-emerald-200 hover:border-bank-gold/60 font-bold text-xs" title="Просмотр объекта">👁️</button>
             ${count > 0 ? `
-              <button onclick="openCreateP2PAuctionModal('realestate|${item.id}')" class="tap-btn py-1.5 px-2 rounded-xl bg-bank-surface border border-bank-gold/50 text-bank-gold font-bold text-[10px]" title="Выставить на 24ч Аукцион">🔨</button>
-              <button onclick="sellLuxuryOrVaultAsset('realestate', '${item.id}', this)" class="tap-btn py-1.5 px-2 rounded-xl bg-rose-950/80 hover:bg-rose-800 border border-rose-500/50 text-rose-200 font-bold text-[10px]">💰</button>
+              <button onclick="openCreateP2PAuctionModal('realestate|${item.id}')" class="tap-btn py-2 px-2.5 rounded-xl bg-bank-darkest border border-bank-gold/45 text-bank-gold font-bold text-xs" title="Выставить на 24ч Аукцион">🔨</button>
+              <button onclick="sellLuxuryOrVaultAsset('realestate', '${item.id}', this)" class="tap-btn py-2 px-2.5 rounded-xl bg-rose-950/80 hover:bg-rose-800 border border-rose-500/45 text-rose-200 font-bold text-xs" title="Продать объект">💰</button>
             ` : ''}
           </div>
         </div>
@@ -3141,20 +3285,54 @@ export function renderPublicProfileTabItems(target) {
 // -------------------------------------------------------------------------
 // 10. ГРАФИК ИСТОРИИ БАЛАНСА И АДМИН-ПАНЕЛЬ (/admin)
 // -------------------------------------------------------------------------
+let balanceChartHoverIdx = null;
+let balanceChartBound = false;
+let balanceChartLastUser = null;
+
+function formatCompactChartVal(v) {
+  const n = Math.round(Number(v || 0));
+  const abs = Math.abs(n);
+  if (abs >= 1e9) return (n / 1e9).toFixed(1).replace(/\.0$/, '') + 'B';
+  if (abs >= 1e6) return (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M';
+  if (abs >= 1e4) return (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K';
+  return n.toLocaleString('ru-RU');
+}
+
+function formatShortChartTime(ts, fallbackIdx) {
+  if (!ts || !Number.isFinite(Number(ts))) return '#' + (fallbackIdx + 1);
+  const d = new Date(Number(ts));
+  if (isNaN(d.getTime())) return '#' + (fallbackIdx + 1);
+  const hh = String(d.getHours()).padStart(2, '0');
+  const mm = String(d.getMinutes()).padStart(2, '0');
+  return `${hh}:${mm}`;
+}
+
 export function drawBalanceHistoryChart(u) {
   const canvas = document.getElementById('balanceHistoryCanvas');
   if (!canvas || !u || !Core) return;
+  balanceChartLastUser = u;
   const ctx = canvas.getContext('2d'), rect = canvas.getBoundingClientRect();
   if (rect.width === 0 || rect.height === 0) return;
 
-  const dpr = window.devicePixelRatio || 1;
-  canvas.width = rect.width * dpr; canvas.height = rect.height * dpr;
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  canvas.width = Math.round(rect.width * dpr);
+  canvas.height = Math.round(rect.height * dpr);
   ctx.scale(dpr, dpr);
   const w = rect.width, h = rect.height;
   ctx.clearRect(0, 0, w, h);
 
+  // Динамические цвета из активной палитры
+  const cs = getComputedStyle(document.documentElement);
+  const rgbGold = (cs.getPropertyValue('--mb-gold-rgb') || '230 200 117').trim().replace(/\s+/g, ', ');
+  const rgbGoldBright = (cs.getPropertyValue('--mb-gold-bright-rgb') || '255 245 200').trim().replace(/\s+/g, ', ');
+  const rgbAccent = (cs.getPropertyValue('--mb-emerald-rgb') || '16 185 129').trim().replace(/\s+/g, ', ');
+  const rgbBorder = (cs.getPropertyValue('--mb-border-rgb') || '60 90 80').trim().replace(/\s+/g, ', ');
+  const rgbDark = (cs.getPropertyValue('--mb-darkest-rgb') || '12 20 18').trim().replace(/\s+/g, ', ');
+
   const uLow = u.username.toLowerCase();
-  const myTxs = (Core.appData.transactions || []).filter(t => (t.from && t.from.toLowerCase() === uLow) || (t.to && t.to.toLowerCase() === uLow)).sort((a, b) => (a.timestampMs || 0) - (b.timestampMs || 0));
+  const myTxs = (Core.appData.transactions || [])
+    .filter(t => (t.from && t.from.toLowerCase() === uLow) || (t.to && t.to.toLowerCase() === uLow))
+    .sort((a, b) => (a.timestampMs || 0) - (b.timestampMs || 0));
 
   let totalIn = 0, totalOut = 0;
   myTxs.forEach(t => {
@@ -3165,75 +3343,192 @@ export function drawBalanceHistoryChart(u) {
   const recentTxs = myTxs.slice(-(MAX_CHART_POINTS - 1));
   const nodes = [];
   let runningBal = Number(u.balance || 0);
-  nodes.unshift({ bal: runningBal });
+  nodes.unshift({ bal: runningBal, ts: Date.now() });
 
   for (let i = recentTxs.length - 1; i >= 0; i--) {
     const tx = recentTxs[i], amt = Number(tx.amount || 0), isIncoming = tx.to && tx.to.toLowerCase() === uLow;
     const prevBal = Math.max(0, isIncoming ? runningBal - amt : runningBal + amt);
-    nodes.unshift({ bal: prevBal });
+    nodes.unshift({ bal: prevBal, ts: tx.timestampMs || 0 });
     runningBal = prevBal;
   }
 
   if (nodes.length < 2) {
-    nodes.unshift({ bal: Math.max(0, runningBal - 5000) });
+    nodes.unshift({ bal: Math.max(0, runningBal - 5000), ts: Date.now() - 3600000 });
   }
 
   const finalNodes = nodes.slice(-MAX_CHART_POINTS);
   const vals = finalNodes.map(n => n.bal);
-  const minVal = Math.max(0, Math.floor(Math.min(...vals) * 0.9));
-  const maxVal = Math.max(minVal + 10, Math.ceil(Math.max(...vals) * 1.1));
+  const rawMin = Math.min(...vals);
+  const rawMax = Math.max(...vals);
+  const span = Math.max(10, rawMax - rawMin);
+  const minVal = Math.max(0, Math.floor(rawMin - span * 0.12));
+  const maxVal = Math.ceil(rawMax + span * 0.16);
   const range = Math.max(10, maxVal - minVal);
-  const padL = 68, padR = 16, padT = 24, padB = 34;
-  const plotW = w - padL - padR, plotH = h - padT - padB;
+
+  const padL = Math.max(48, Math.min(64, w * 0.14));
+  const padR = 16;
+  const padT = 26;
+  const padB = 28;
+  const plotW = Math.max(40, w - padL - padR);
+  const plotH = Math.max(40, h - padT - padB);
   const getX = (i) => padL + (i / Math.max(1, finalNodes.length - 1)) * plotW;
   const getY = (v) => padT + plotH - ((v - minVal) / range) * plotH;
 
-  ctx.strokeStyle = 'rgba(26, 71, 53, 0.45)';
+  // Привязка интерактивного hover/touch один раз
+  if (!balanceChartBound) {
+    balanceChartBound = true;
+    const updateHover = (clientX) => {
+      const r = canvas.getBoundingClientRect();
+      const x = clientX - r.left;
+      const pL = Math.max(48, Math.min(64, r.width * 0.14));
+      const pW = Math.max(40, r.width - pL - 16);
+      const count = canvas.__mbNodeCount || 2;
+      const ratio = Math.min(1, Math.max(0, (x - pL) / pW));
+      const nextIdx = Math.round(ratio * (count - 1));
+      if (nextIdx !== balanceChartHoverIdx) {
+        balanceChartHoverIdx = nextIdx;
+        if (balanceChartLastUser) drawBalanceHistoryChart(balanceChartLastUser);
+      }
+    };
+    canvas.addEventListener('mousemove', e => updateHover(e.clientX));
+    canvas.addEventListener('touchmove', e => { if (e.touches[0]) updateHover(e.touches[0].clientX); }, { passive: true });
+    canvas.addEventListener('mouseleave', () => {
+      if (balanceChartHoverIdx !== null) {
+        balanceChartHoverIdx = null;
+        if (balanceChartLastUser) drawBalanceHistoryChart(balanceChartLastUser);
+      }
+    });
+  }
+  canvas.__mbNodeCount = finalNodes.length;
+
+  // Мягкий фон графика
+  const bgGrad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+  bgGrad.addColorStop(0, `rgba(${rgbAccent}, 0.05)`);
+  bgGrad.addColorStop(1, `rgba(${rgbDark}, 0.0)`);
+  ctx.fillStyle = bgGrad;
+  ctx.fillRect(padL, padT, plotW, plotH);
+
+  // Горизонтальные линии сетки + компактные подписи Y
   ctx.lineWidth = 1;
-  ctx.setLineDash([3, 3]);
+  ctx.setLineDash([2, 4]);
   for (let i = 0; i <= 4; i++) {
     const yVal = minVal + (range / 4) * i;
-    const py = getY(yVal);
+    const py = Math.round(getY(yVal)) + 0.5;
+    ctx.strokeStyle = i === 0 ? `rgba(${rgbBorder}, 0.45)` : `rgba(${rgbBorder}, 0.22)`;
     ctx.beginPath(); ctx.moveTo(padL, py); ctx.lineTo(w - padR, py); ctx.stroke();
-    ctx.fillStyle = '#6ee7b7';
-    ctx.font = '600 9px monospace';
+
+    ctx.fillStyle = `rgba(${rgbGoldBright}, 0.68)`;
+    ctx.font = '600 10px ui-monospace, SFMono-Regular, monospace';
     ctx.textAlign = 'right';
-    ctx.fillText(formatBaity(Math.round(yVal)), padL - 6, py + 3);
+    ctx.fillText(formatCompactChartVal(yVal), padL - 7, py + 3);
   }
   ctx.setLineDash([]);
 
-  ctx.strokeStyle = '#e6c875';
-  ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(padL, padT);
-  ctx.lineTo(padL, padT + plotH);
-  ctx.lineTo(w - padR, padT + plotH);
-  ctx.stroke();
-
-  ctx.fillStyle = '#e6c875';
-  ctx.font = '700 10px Cinzel, serif';
-  ctx.textAlign = 'left';
-  ctx.fillText('Заработок (฿)', 6, 14);
-  ctx.textAlign = 'right';
-  ctx.fillText('Время →', w - padR, h - 6);
-
-  ctx.fillStyle = '#6ee7b7';
-  ctx.font = '600 9px monospace';
+  // Подписи X (время)
+  ctx.fillStyle = `rgba(${rgbGoldBright}, 0.58)`;
+  ctx.font = '500 9.5px ui-monospace, SFMono-Regular, monospace';
   ctx.textAlign = 'center';
-  for (let i = 0; i < finalNodes.length; i += Math.max(1, Math.floor(finalNodes.length / 4))) {
-    ctx.fillText(`T${i + 1}`, getX(i), padT + plotH + 14);
+  const stepX = Math.max(1, Math.ceil(finalNodes.length / 4));
+  for (let i = 0; i < finalNodes.length; i += stepX) {
+    ctx.fillText(formatShortChartTime(finalNodes[i].ts, i), getX(i), padT + plotH + 16);
+  }
+  if ((finalNodes.length - 1) % stepX !== 0) {
+    const lastI = finalNodes.length - 1;
+    ctx.fillText('Сейчас', Math.min(w - padR - 14, getX(lastI)), padT + plotH + 16);
   }
 
-  ctx.beginPath();
-  ctx.moveTo(getX(0), getY(finalNodes[0].bal));
-  for (let i = 1; i < finalNodes.length; i++) ctx.lineTo(getX(i), getY(finalNodes[i].bal));
-  ctx.strokeStyle = '#10b981'; ctx.lineWidth = 2.5; ctx.stroke();
+  // Заголовок осей
+  ctx.fillStyle = `rgba(${rgbGold}, 0.92)`;
+  ctx.font = '700 10px sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText('Баланс (฿)', padL, 14);
 
-  finalNodes.forEach((node, idx) => {
+  // Строим плавную кривую (quadratic midpoints)
+  const pts = finalNodes.map((n, i) => ({ x: getX(i), y: getY(n.bal), bal: n.bal, ts: n.ts }));
+  const traceCurve = () => {
     ctx.beginPath();
-    ctx.arc(getX(idx), getY(node.bal), 3.2, 0, Math.PI * 2);
-    ctx.fillStyle = '#e6c875'; ctx.fill();
-  });
+    ctx.moveTo(pts[0].x, pts[0].y);
+    if (pts.length === 2) {
+      ctx.lineTo(pts[1].x, pts[1].y);
+    } else {
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (pts[i].x + pts[i + 1].x) * 0.5;
+        const my = (pts[i].y + pts[i + 1].y) * 0.5;
+        ctx.quadraticCurveTo(pts[i].x, pts[i].y, mx, my);
+      }
+      const last = pts[pts.length - 1];
+      ctx.lineTo(last.x, last.y);
+    }
+  };
+
+  // Градиентная заливка под кривой
+  traceCurve();
+  ctx.lineTo(pts[pts.length - 1].x, padT + plotH);
+  ctx.lineTo(pts[0].x, padT + plotH);
+  ctx.closePath();
+  const areaGrad = ctx.createLinearGradient(0, padT, 0, padT + plotH);
+  areaGrad.addColorStop(0, `rgba(${rgbGold}, 0.30)`);
+  areaGrad.addColorStop(0.65, `rgba(${rgbAccent}, 0.10)`);
+  areaGrad.addColorStop(1, `rgba(${rgbAccent}, 0.0)`);
+  ctx.fillStyle = areaGrad;
+  ctx.fill();
+
+  // Основная плавная линия
+  traceCurve();
+  ctx.strokeStyle = `rgb(${rgbGold})`;
+  ctx.lineWidth = 2.4;
+  ctx.lineJoin = 'round';
+  ctx.lineCap = 'round';
+  ctx.stroke();
+
+  // Активная точка (hover или последняя)
+  const activeIdx = (balanceChartHoverIdx !== null && balanceChartHoverIdx < pts.length)
+    ? balanceChartHoverIdx
+    : pts.length - 1;
+  const ap = pts[activeIdx];
+
+  // Вертикальный направляющий луч при наведении
+  if (balanceChartHoverIdx !== null) {
+    ctx.save();
+    ctx.strokeStyle = `rgba(${rgbGold}, 0.42)`;
+    ctx.lineWidth = 1;
+    ctx.setLineDash([3, 3]);
+    ctx.beginPath();
+    ctx.moveTo(ap.x, padT);
+    ctx.lineTo(ap.x, padT + plotH);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Свечение и точка на активном узле
+  ctx.beginPath();
+  ctx.arc(ap.x, ap.y, 7.5, 0, Math.PI * 2);
+  ctx.fillStyle = `rgba(${rgbGold}, 0.24)`;
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.arc(ap.x, ap.y, 3.8, 0, Math.PI * 2);
+  ctx.fillStyle = `rgb(${rgbGoldBright})`;
+  ctx.fill();
+  ctx.strokeStyle = `rgb(${rgbDark})`;
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Бейдж значения справа сверху
+  const pillText = `${formatBaity(Math.round(ap.bal))} • ${activeIdx === pts.length - 1 ? 'Сейчас' : formatShortChartTime(ap.ts, activeIdx)}`;
+  ctx.font = '700 10px ui-monospace, SFMono-Regular, monospace';
+  const tw = ctx.measureText(pillText).width + 14;
+  const px = Math.max(padL, w - padR - tw);
+  ctx.fillStyle = `rgba(${rgbDark}, 0.88)`;
+  ctx.strokeStyle = `rgba(${rgbGold}, 0.55)`;
+  ctx.lineWidth = 1;
+  ctx.beginPath();
+  ctx.roundRect ? ctx.roundRect(px, 3, tw, 18, 9) : ctx.rect(px, 3, tw, 18);
+  ctx.fill();
+  ctx.stroke();
+  ctx.fillStyle = `rgb(${rgbGoldBright})`;
+  ctx.textAlign = 'center';
+  ctx.fillText(pillText, px + tw * 0.5, 15);
 
   const body = document.getElementById('statsModalBody');
   const now = Core.getServerTime();

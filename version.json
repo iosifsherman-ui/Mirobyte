@@ -1,17 +1,17 @@
 {
-  "version": "9.3.3",
-  "codename": "Mail System, Password Reset & Unified Themes",
-  "stage": "v9.3.1-release",
-  "releasedAt": "2026-12-26",
-  "buildLabel": "V9.3.1 Verified Release (Mail System, Password Reset, Pets Session Auth & Themes)",
-  "notes": "Проведена полная перепроверка всех модулей (v9.3.1): исправлен вход/регистрация без Firebase Web API Key, добавлена передача сессионных заголовков в pets.js и pets-admin.js, обновлены кэш-метки файлов, исправлены ответы радара и админ-санкций, подтверждены все 12 сценариев почты и безопасности.",
+  "version": "10.2.1",
+  "codename": "Real Estate Fix, Theme-Synced Exchange Charts, 3 Starter Palettes & Background CPU Sleep",
+  "stage": "v10.2.1-release",
+  "releasedAt": "2026-12-29",
+  "buildDate": "2026-12-29",
+  "releaseName": "BANK OF MIROBYTE v10.2.1 — Исправление Недвижимости, графики Биржи, 3 быстрые палитры и оптимизация фона",
+  "buildLabel": "V10.2.1 GitHub Release",
+  "notes": "Релиз v10.2.1: исправлен импорт getRealEstateUpgradeCost (каталог Недвижимости снова полностью отображается и доступен к покупке), график Биржи переведён на плавный сплайн с адаптацией под активную палитру, в Настройках показаны 3 быстрых цветовых палитры сразу на виду над аккордеоном всех 28 тем, добавлена пауза фоновых таймеров при свёрнутой вкладке (document.hidden) и сужен MutationObserver только до каталогов.",
   "compatibility": {
     "firebaseRtdb": true,
     "cloudFunctionsOptional": true,
     "githubPages": true,
     "preserveAccounts": true,
     "breakingDataReset": false
-  },
-  "releaseName": "Resend Email Verification, Password Recovery & Theme Surface Fix",
-  "buildDate": "2026-12-27"
+  }
 }

@@ -1,15 +1,16 @@
 <!DOCTYPE html>
-<html lang="ru">
+<html lang="ru" data-ui-theme="original" data-ui-font="imperial">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Питомцы и Стикерпаки — BANK OF MIROBYTE V8.3.0</title>
+  <title>Питомцы — BANK OF MIROBYTE v10.2.1</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800;900&family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Cormorant+Garamond:wght@600;700&family=Golos+Text:wght@400;500;600;700&family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&family=Jura:wght@600;700&family=Manrope:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Unbounded:wght@600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-  <link rel="stylesheet" href="../css/theme.css?v=9.4.0">
+  <link rel="stylesheet" href="../css/theme.css?v=10.2.1">
+  <link rel="stylesheet" href="../css/design-system.css?v=10.2.1">
 
   <script>
     tailwind.config = {
@@ -37,14 +38,15 @@
   <script type="importmap">
   {
     "imports": {
-      "./pets.js": "../js/pets.js?v=9.4.0",
-      "./pets-catalog.js": "../js/pets-catalog.js?v=9.4.0",
-      "./pets-profanity.js": "../js/pets-profanity.js?v=9.4.0",
-      "./security-config.js": "../js/security-config.js?v=9.4.0",
-      "../js/pets.js": "../js/pets.js?v=9.4.0",
-      "../js/pets-catalog.js": "../js/pets-catalog.js?v=9.4.0",
-      "../js/pets-profanity.js": "../js/pets-profanity.js?v=9.4.0",
-      "../js/security-config.js": "../js/security-config.js?v=9.4.0"
+      "./pets.js": "../js/pets.js?v=10.2.1",
+      "./pets-catalog.js": "../js/pets-catalog.js?v=10.2.1",
+      "./pets-profanity.js": "../js/pets-profanity.js?v=10.2.1",
+      "./security-config.js": "../js/security-config.js?v=10.2.1",
+      "../js/pets.js": "../js/pets.js?v=10.2.1",
+      "../js/pets-catalog.js": "../js/pets-catalog.js?v=10.2.1",
+      "../js/pets-profanity.js": "../js/pets-profanity.js?v=10.2.1",
+      "../js/security-config.js": "../js/security-config.js?v=10.2.1",
+      "../js/surface-perf.js": "../js/surface-perf.js?v=10.2.1"
     }
   }
   </script>
@@ -288,6 +290,22 @@
       }
     })();
   </script>
+<script>
+  try {
+    var _isMob = window.innerWidth < 768;
+    var _t = localStorage.getItem(_isMob ? 'mirobyte_site_theme_mobile' : 'mirobyte_site_theme_desktop') || localStorage.getItem('mirobyte_site_theme');
+    if (_t) document.documentElement.setAttribute('data-site-theme', _t);
+    var _dp = JSON.parse(localStorage.getItem('mb_device_prefs_v1') || 'null');
+    var _b = _dp && (_isMob ? _dp.mobile : _dp.desktop);
+    if (_b) {
+      if (_b.uiTheme) document.documentElement.setAttribute('data-ui-theme', _b.uiTheme);
+      if (_b.uiFont) document.documentElement.setAttribute('data-ui-font', _b.uiFont);
+      if (_b.uiSurface) document.documentElement.setAttribute('data-ui-surface', _b.uiSurface);
+      if (_b.uiBg) document.documentElement.setAttribute('data-ui-bg', _b.uiBg);
+      if (_b.uiPerfLite) document.documentElement.setAttribute('data-ui-perf', 'lite');
+    }
+  } catch (e) {}
+</script>
 </head>
 <body class="pb-20 md:pb-16">
   <div id="mbAmbientOrbs" aria-hidden="true"><span></span><span></span><span></span></div>
@@ -322,6 +340,9 @@
           <span class="text-emerald-400/70">Доход:</span>
           <b id="petsHourlyDisplay" class="text-emerald-300 ml-1">—</b>
         </div>
+        <button type="button" onclick="openPetsCustomizationModal()" class="tap-btn px-2.5 py-1.5 rounded-xl bg-bank-surface/90 border border-bank-gold/50 hover:border-bank-gold text-bank-gold font-royal font-bold text-[11px] flex items-center gap-1" title="Кастомизация (Палитра, Стекло, Шрифт)">
+          <i class="fa-solid fa-palette"></i><span class="hidden sm:inline">Вид</span>
+        </button>
       </div>
     </div>
   </header>
@@ -693,7 +714,8 @@
   <!-- Тост-уведомление -->
   <div id="petsToast" class="hidden"></div>
 
-  <script type="module" src="../js/pets.js?v=9.4.0"></script>
+  <script type="module" src="../js/surface-perf.js?v=10.2.1"></script>
+  <script type="module" src="../js/pets.js?v=10.2.1"></script>
 
   <!-- V9.1.2: ПОДРОБНАЯ КАРТОЧКА ПИТОМЦА -->
   <div id="petDetailModal" class="hidden fixed inset-0 z-[120] bg-black/80 backdrop-blur-md flex items-center justify-center p-3" onclick="if(event.target===this)this.classList.add('hidden')">
@@ -707,5 +729,118 @@
       <div id="petDetailModalBody" class="space-y-3"></div>
     </div>
   </div>
+
+  <!-- Модальное окно кастомизации внутри Питомцев (синхронизировано с основным банком) -->
+  <div id="petsCustomModal" onclick="if(event.target.id==='petsCustomModal') closePetsCustomizationModal()" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3">
+    <div class="w-full max-w-lg max-h-[88vh] overflow-y-auto custom-scrollbar rounded-3xl bg-bank-surface border border-bank-gold/55 p-4 sm:p-5 guilloche-panel space-y-4">
+      <div class="flex items-center justify-between gap-2 border-b border-bank-border/60 pb-2.5">
+        <h3 class="font-royal font-bold text-sm sm:text-base text-bank-gold">🎨 Кастомизация (Банк и Питомцы)</h3>
+        <button type="button" onclick="closePetsCustomizationModal()" class="tap-btn w-8 h-8 rounded-xl bg-bank-darkest border border-bank-border text-emerald-200 hover:text-white font-bold">✕</button>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-royal font-bold text-bank-gold">🪟 Физика поверхности</div>
+        <div id="petsSurfaceBtns" class="grid grid-cols-4 gap-1.5"></div>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-royal font-bold text-bank-gold">✒️ Шрифт</div>
+        <div id="petsFontBtns" class="grid grid-cols-2 sm:grid-cols-3 gap-1.5"></div>
+      </div>
+      <div class="space-y-2">
+        <div class="text-xs font-royal font-bold text-bank-gold">🎨 Цветовая палитра (28)</div>
+        <div id="petsPaletteGrid" class="grid grid-cols-2 sm:grid-cols-3 gap-2"></div>
+      </div>
+    </div>
+  </div>
+  <script type="module">
+    import { SITE_THEMES, applySiteTheme, getSavedSiteTheme, setSavedDeviceThemeLocal } from '../js/themes.js?v=10.2.1';
+    import { refreshSurfacePerfEngine } from '../js/surface-perf.js?v=10.2.1';
+
+    const SURFACES = [
+      { id: 'matte', label: 'Мат' },
+      { id: 'glass', label: 'Стекло' },
+      { id: 'liquid', label: 'Водное' },
+      { id: 'void', label: 'Чёрный' }
+    ];
+    const FONTS = [
+      { id: 'imperial', label: 'Имперский' },
+      { id: 'sovereign_serif', label: 'Антиква' },
+      { id: 'modern_fintech', label: 'Финтех' },
+      { id: 'nordic_clean', label: 'Сканди' },
+      { id: 'cyber_bauhaus', label: 'Баухаус' },
+      { id: 'classic_system', label: 'Системный' }
+    ];
+
+    function getBucket() { return window.innerWidth < 768 ? 'mobile' : 'desktop'; }
+    function loadDp() {
+      try {
+        const raw = JSON.parse(localStorage.getItem('mb_device_prefs_v1') || 'null');
+        return (raw && typeof raw === 'object') ? raw : { desktop: {}, mobile: {} };
+      } catch (e) { return { desktop: {}, mobile: {} }; }
+    }
+    function saveDpField(key, val) {
+      const b = getBucket();
+      const dp = loadDp();
+      if (!dp[b] || typeof dp[b] !== 'object') dp[b] = {};
+      dp[b][key] = val;
+      dp._updatedAt = Date.now();
+      try { localStorage.setItem('mb_device_prefs_v1', JSON.stringify(dp)); } catch (e) {}
+      if (key === 'uiSurface') document.documentElement.setAttribute('data-ui-surface', val);
+      if (key === 'uiFont') document.documentElement.setAttribute('data-ui-font', val);
+      refreshSurfacePerfEngine();
+      renderPetsCustomControls();
+    }
+    function renderPetsCustomControls() {
+      const b = getBucket();
+      const dp = loadDp()[b] || {};
+      const curSurf = document.documentElement.getAttribute('data-ui-surface') || dp.uiSurface || 'matte';
+      const curFont = document.documentElement.getAttribute('data-ui-font') || dp.uiFont || 'imperial';
+      const curPal = getSavedSiteTheme();
+
+      const sb = document.getElementById('petsSurfaceBtns');
+      if (sb) sb.innerHTML = SURFACES.map(s => `<button type="button" data-psurf="${s.id}" class="tap-btn py-2 px-2 rounded-xl text-xs font-bold ${curSurf === s.id ? 'bg-bank-gold text-black' : 'bg-bank-darkest border border-bank-border text-emerald-100'}">${s.label}</button>`).join('');
+
+      const fb = document.getElementById('petsFontBtns');
+      if (fb) fb.innerHTML = FONTS.map(f => `<button type="button" data-pfont="${f.id}" class="tap-btn py-2 px-2 rounded-xl text-xs font-bold ${curFont === f.id ? 'bg-bank-gold text-black' : 'bg-bank-darkest border border-bank-border text-emerald-100'}">${f.label}</button>`).join('');
+
+      const pg = document.getElementById('petsPaletteGrid');
+      if (pg) pg.innerHTML = SITE_THEMES.map(t => {
+        const act = t.id === curPal;
+        const [bg, surf, acc, sec] = t.swatches;
+        return `<button type="button" data-ppal="${t.id}" class="tap-btn p-2 rounded-xl text-left flex items-center gap-2 transition-all" style="background:${bg}; box-shadow:${act ? `0 0 0 2px ${acc}` : 'inset 0 0 0 1px rgba(255,255,255,0.12)'};"><span class="w-4 h-4 rounded-full flex-shrink-0" style="background:linear-gradient(135deg,${acc},${sec});"></span><span class="text-[11px] font-bold text-white truncate">${t.name}</span></button>`;
+      }).join('');
+    }
+
+    document.addEventListener('click', e => {
+      const sBtn = e.target.closest('[data-psurf]');
+      if (sBtn) return saveDpField('uiSurface', sBtn.dataset.psurf);
+      const fBtn = e.target.closest('[data-pfont]');
+      if (fBtn) return saveDpField('uiFont', fBtn.dataset.pfont);
+      const pBtn = e.target.closest('[data-ppal]');
+      if (pBtn) {
+        setSavedDeviceThemeLocal(getBucket(), pBtn.dataset.ppal);
+        applySiteTheme(pBtn.dataset.ppal, { persistLocal: false });
+        renderPetsCustomControls();
+      }
+    });
+
+    window.addEventListener('storage', () => {
+      const b = getBucket();
+      const dp = loadDp()[b] || {};
+      if (dp.uiSurface) document.documentElement.setAttribute('data-ui-surface', dp.uiSurface);
+      if (dp.uiFont) document.documentElement.setAttribute('data-ui-font', dp.uiFont);
+      applySiteTheme(getSavedSiteTheme(), { persistLocal: false });
+      refreshSurfacePerfEngine();
+    });
+
+    window.openPetsCustomizationModal = () => {
+      renderPetsCustomControls();
+      const m = document.getElementById('petsCustomModal');
+      if (m) { m.classList.remove('hidden'); m.classList.add('flex'); }
+    };
+    window.closePetsCustomizationModal = () => {
+      const m = document.getElementById('petsCustomModal');
+      if (m) { m.classList.add('hidden'); m.classList.remove('flex'); }
+    };
+  </script>
 </body>
 </html>

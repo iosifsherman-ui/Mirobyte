@@ -482,21 +482,33 @@ export function renderProfileDocumentHtml(vm, opts = {}) {
             <span class="text-[9px] font-mono text-emerald-400/75 uppercase">Подтверждено банком</span>
           </div>
           <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-            <div class="p-3 rounded-2xl bg-bank-darkest/90 border border-bank-gold/40">
-              <span class="text-[9px] uppercase text-emerald-400/75 block">Рейтинг</span>
-              <span class="font-royal font-black text-base sm:text-xl text-bank-gold">${vm.systemKpi.rank ? `#${vm.systemKpi.rank}` : '—'}</span>
+            <div class="rm-kpi-pill">
+              <span class="rm-kpi-bar bg-bank-gold"></span>
+              <div class="min-w-0">
+                <span class="text-[11px] font-medium text-emerald-400/75 block">Рейтинг</span>
+                <span class="font-extrabold text-base sm:text-xl text-white rm-num">${vm.systemKpi.rank ? `#${vm.systemKpi.rank}` : '—'}</span>
+              </div>
             </div>
-            <div class="p-3 rounded-2xl bg-bank-darkest/90 border border-emerald-500/40">
-              <span class="text-[9px] uppercase text-emerald-400/75 block">MIROBYTE HONORS</span>
-              <span class="font-mono font-black text-base sm:text-xl text-emerald-300">${vm.systemKpi.honorsUnlocked} / ${vm.systemKpi.honorsTotal}</span>
+            <div class="rm-kpi-pill">
+              <span class="rm-kpi-bar bg-emerald-400"></span>
+              <div class="min-w-0">
+                <span class="text-[11px] font-medium text-emerald-400/75 block">Достижения</span>
+                <span class="font-extrabold text-base sm:text-xl text-white rm-num">${vm.systemKpi.honorsUnlocked} / ${vm.systemKpi.honorsTotal}</span>
+              </div>
             </div>
-            <div class="p-3 rounded-2xl bg-bank-darkest/90 border border-amber-500/40">
-              <span class="text-[9px] uppercase text-amber-300/80 block">Легендарных</span>
-              <span class="font-mono font-black text-base sm:text-xl text-amber-300">♛ ${vm.systemKpi.legendaryCount}</span>
+            <div class="rm-kpi-pill">
+              <span class="rm-kpi-bar bg-amber-400"></span>
+              <div class="min-w-0">
+                <span class="text-[11px] font-medium text-emerald-400/75 block">Легендарных</span>
+                <span class="font-extrabold text-base sm:text-xl text-white rm-num">♛ ${vm.systemKpi.legendaryCount}</span>
+              </div>
             </div>
-            <div class="p-3 rounded-2xl bg-bank-darkest/90 border border-bank-border">
-              <span class="text-[9px] uppercase text-emerald-400/75 block">Регистрация</span>
-              <span class="font-mono font-bold text-xs sm:text-sm text-emerald-200">${escapeHtml(vm.systemKpi.registeredAt)}</span>
+            <div class="rm-kpi-pill">
+              <span class="rm-kpi-bar bg-sky-400"></span>
+              <div class="min-w-0">
+                <span class="text-[11px] font-medium text-emerald-400/75 block">Регистрация</span>
+                <span class="font-bold text-xs sm:text-sm text-white truncate block">${escapeHtml(vm.systemKpi.registeredAt)}</span>
+              </div>
             </div>
           </div>
         </div>
