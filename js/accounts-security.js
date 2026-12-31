@@ -79,7 +79,7 @@ async function buildAuthenticatedHeaders(extraHeaders = {}, includeJsonContentTy
   try {
     const activeSess = getActiveLocalSession();
     if (activeSess && activeSess.userKey && activeSess.sessionId && activeSess.sessionToken) {
-      headers['X-Session-User'] = String(activeSess.userKey);
+      headers['X-Session-User'] = encodeURIComponent(String(activeSess.userKey));
       headers['X-Session-Id'] = String(activeSess.sessionId);
       headers['X-Session-Token'] = String(activeSess.sessionToken);
     }

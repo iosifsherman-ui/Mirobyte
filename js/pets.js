@@ -314,7 +314,7 @@ function getActiveSessionHeaders() {
   try {
     const active = JSON.parse(localStorage.getItem('mb_active_session_v1') || sessionStorage.getItem('mb_active_session_v1') || 'null');
     if (active && active.userKey && active.sessionId && active.sessionToken) {
-      headers['X-Session-User'] = String(active.userKey);
+      headers['X-Session-User'] = encodeURIComponent(String(active.userKey));
       headers['X-Session-Id'] = String(active.sessionId);
       headers['X-Session-Token'] = String(active.sessionToken);
     }

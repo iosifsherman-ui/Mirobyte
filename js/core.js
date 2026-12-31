@@ -127,7 +127,7 @@ import {
   getNextPendingBranchMilestone,
   getDecodedSecretBusinesses,
   isSecretRegistryUnlocked
-} from './business-branches.js?v=11.2.0';
+} from './business-branches.js?v=11.2.1';
 
 import {
   bindCoreToUI,
@@ -477,7 +477,7 @@ export const appData = {
   petsData: {}
 };
 
-export const APP_VERSION = '11.2.0';
+export const APP_VERSION = '11.2.1';
 export const CACHE_SCHEMA_VERSION = 5;
 
 export const MirobyteCache = (() => {
@@ -2224,7 +2224,7 @@ export function openBusinessInspectorModal(slotKey) {
 
 
 // =========================================================================
-// ВЕТКИ РАЗВИТИЯ ПРОМЫСЛОВ (Ур. 5 / 10 / 15 / 20) И СГОРАНИЕ (v11.2.0)
+// ВЕТКИ РАЗВИТИЯ ПРОМЫСЛОВ (Ур. 5 / 10 / 15 / 20) И СГОРАНИЕ (v11.2.1)
 // =========================================================================
 function ensureDynamicModalRoot(id) {
   let el = document.getElementById(id);

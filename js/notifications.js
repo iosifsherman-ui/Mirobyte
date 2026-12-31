@@ -210,7 +210,7 @@ export function collectUserNotifications(username, appData = null) {
       });
     }
   }
-  const curVer = Core?.APP_VERSION || '11.2.0';
+  const curVer = Core?.APP_VERSION || '11.2.1';
   const relKey = `app_release_${curVer}`;
   if (!localReadMap[relKey] && !seenKeys.has(relKey)) {
     seenKeys.add(relKey);

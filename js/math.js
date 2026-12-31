@@ -1,4 +1,4 @@
-import { evaluateBusinessBranches, getDecodedSecretBusinesses } from './business-branches.js?v=11.2.0';
+import { evaluateBusinessBranches, getDecodedSecretBusinesses } from './business-branches.js?v=11.2.1';
 // =========================================================================
 // FILE: js/math.js
 // BANK OF MIROBYTE — Математическое ядро, формулы, каталоги и криптография
@@ -608,7 +608,7 @@ export function getBusinessHourlyIncome(bizConfig, level, conditionPercent = 100
 
   const baseCost = Math.max(100, Number(bizConfig.baseCost || 250));
   const baseHourly = Math.max(1, Number(bizConfig.baseHourly || 18));
-  // v11.2.0: более сдержанная кривая (до 1М -> 1Млрд -> 1Трлн нужно осмысленно качать ветки и уровни)
+  // v11.2.1: более сдержанная кривая (до 1М -> 1Млрд -> 1Трлн нужно осмысленно качать ветки и уровни)
   const targetMaxHourly = bizConfig.id === 'chip_forge' ? baseCost * 2.6 : (bizConfig.secret ? baseCost * 1.15 : baseCost * 1.45);
   let rawHourly = baseHourly;
   if (lvl > 1) {

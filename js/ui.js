@@ -85,7 +85,7 @@ import {
   evaluateBusinessBranches,
   getNextPendingBranchMilestone,
   getIndustryAccent
-} from './business-branches.js?v=11.2.0';
+} from './business-branches.js?v=11.2.1';
 
 // Ссылка на ядро (устанавливается из core.js при инициализации)
 let Core = null;
